@@ -26,7 +26,7 @@ const About = () => {
           {__KE_VERSION__}
           {' · '}
           {/* @ts-expect-error: global via Webpack */}
-          <a href={__KE_URL_REPO__} target='_blank' rel='noreferrer'>Source</a>
+          <a href={__KE_URL_REPO__} target='_blank' rel='noreferrer'>GitHub</a>
           {' · '}
           <a className={styles.pseudolink} onClick={toggleChangelog}>Changelog</a>
           {' · '}

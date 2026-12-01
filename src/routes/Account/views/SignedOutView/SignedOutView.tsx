@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { fetchRooms } from 'store/modules/rooms'
 import { createAccount, login } from 'store/modules/user'
 import Logo from 'components/Logo/Logo'
+import SourceLink from 'components/SourceLink/SourceLink'
 import SelectRoom from './SelectRoom/SelectRoom'
 import InputRadio from 'components/InputRadio/InputRadio'
 import Create from './Create/Create'
@@ -225,6 +226,10 @@ const SignedOutView = () => {
             onFirstFieldRef={handleFirstFieldRef}
           />
         )}
+      </div>
+
+      <div className={styles.source}>
+        <SourceLink />
       </div>
     </div>
   )

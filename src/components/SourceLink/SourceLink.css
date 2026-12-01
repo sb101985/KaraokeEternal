@@ -1,0 +1,23 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: rgba(10, 15, 28, .4);
+  color: var(--color-gray-6);
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color .15s, border-color .15s;
+
+  &:hover {
+    color: var(--color-gray-9);
+    border-color: rgba(125, 211, 252, .5);
+  }
+}
+
+.compact {
+  padding: 8px;
+}

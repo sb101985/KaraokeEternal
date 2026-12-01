@@ -95,8 +95,14 @@
   box-shadow: 0 0 8px #3ecf8e;
 }
 
-.user {
+.end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-left: auto;
+}
+
+.user {
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--glass-border);

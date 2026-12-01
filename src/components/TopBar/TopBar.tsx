@@ -5,6 +5,7 @@ import { NavLink } from 'react-router'
 import { useAppSelector } from 'store/hooks'
 import NavIcon from 'components/NavIcon/NavIcon'
 import { MARK } from 'components/Logo/mark'
+import SourceLink from 'components/SourceLink/SourceLink'
 import styles from './TopBar.css'
 
 const TopBar = () => {
@@ -40,7 +41,10 @@ const TopBar = () => {
         )}
       </nav>
 
-      {name && <div className={styles.user}>{name}</div>}
+      <div className={styles.end}>
+        <SourceLink compact />
+        {name && <div className={styles.user}>{name}</div>}
+      </div>
     </div>
   )
 }
