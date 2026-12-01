@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
+import { openRequestSong } from 'components/RequestSong/openRequestSong'
 import { openQueueSinger } from 'components/QueueSinger/openQueueSinger'
 import { ensureState } from 'redux-optimistic-ui'
 import type { Artist, Song } from 'shared/types'
@@ -33,6 +34,7 @@ const ROW_HEIGHT_RESULT_HEADING = 24
 const ROW_HEIGHT_SONG_WITH_ARTIST = 68 // 64px + 4px margin
 const ROW_HEIGHT_PROVIDER_SPINNER = 52
 const ROW_HEIGHT_PROVIDER_SEARCH_BUTTON = 64
+const ROW_HEIGHT_REQUEST = 112
 
 interface SearchResultsProps {
   ui: RootState['ui']
@@ -61,6 +63,8 @@ interface CustomRowProps {
   showProviderSearchButton: boolean
   providerSearchBtnIdx: number
   providerHeadingIdx: number
+  requestIdx: number
+  query: string
   onSongQueue: (id: number) => void
   onSongInfo: (id: number) => void
   onSongStar: (id: number) => void
@@ -94,6 +98,8 @@ const RowComponent = ({
   showProviderSearchButton,
   providerSearchBtnIdx,
   providerHeadingIdx,
+  requestIdx,
+  query,
   onSongQueue,
   onSongInfo,
   onSongStar,
@@ -101,6 +107,25 @@ const RowComponent = ({
   onProviderSearch,
   onProviderSearchCancel,
 }: RowComponentProps<CustomRowProps>) => {
+  // Baylor Lab: last row — ask Singarr for a song that isn't in the library
+  if (index === requestIdx) {
+    return (
+      <div key='request' style={style} className={styles.requestRow}>
+        <div className={styles.requestCard}>
+          <div className={styles.requestText}>
+            <strong>{songsResult.length ? 'Not the one you want?' : 'Not in the library yet'}</strong>
+            <span>
+              We’ll find a karaoke version online and add it, usually in a few minutes.
+            </span>
+          </div>
+          <button type='button' className={styles.requestBtn} onClick={() => openRequestSong({ title: query })}>
+            Request a song
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   if (index === 0) {
     return (
       <div key='songsHeading' style={style} className={styles.songsHeading}>
@@ -336,10 +361,13 @@ const SearchResults = ({ ui }: SearchResultsProps) => {
     ? 1 + (isProviderSearchActive ? 1 : 0) + filteredProviderResults.length + providerErrors.length
     : 0
   const buttonRowCount = showProviderSearchButton ? 1 : 0
-  const numRows = 1 + songsResult.length + onlineRowCount + buttonRowCount
-  const providerSearchBtnIdx = showProviderSearchButton ? numRows - 1 : -1
+  const showRequestRow = trimmedFilter.length > 0 && !filterStarred
+  const numRows = 1 + songsResult.length + onlineRowCount + buttonRowCount + (showRequestRow ? 1 : 0)
+  const providerSearchBtnIdx = showProviderSearchButton ? numRows - 1 - (showRequestRow ? 1 : 0) : -1
+  const requestIdx = showRequestRow ? numRows - 1 : -1
 
   const rowHeight = useCallback((index: number) => {
+    if (index === requestIdx) return ROW_HEIGHT_REQUEST
     if (index === 0) return ROW_HEIGHT_RESULT_HEADING
     if (index >= 1 && index <= songsResult.length) return ROW_HEIGHT_SONG_WITH_ARTIST
     if (showProviderSearchButton && index === providerSearchBtnIdx) return ROW_HEIGHT_PROVIDER_SEARCH_BUTTON
@@ -364,6 +392,7 @@ const SearchResults = ({ ui }: SearchResultsProps) => {
     filteredProviderResults.length,
     providerErrors.length,
     isProviderSearchActive,
+    requestIdx,
   ])
 
   useEffect(() => {
@@ -406,6 +435,8 @@ const SearchResults = ({ ui }: SearchResultsProps) => {
         showProviderSearchButton,
         providerSearchBtnIdx,
         providerHeadingIdx,
+        requestIdx,
+        query: trimmedFilter,
         onSongQueue,
         onSongInfo,
         onSongStar,

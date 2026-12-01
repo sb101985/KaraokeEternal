@@ -3,7 +3,6 @@ import clsx from 'clsx'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { setFilterStr, resetFilterStr, toggleFilterStarred } from '../../modules/library'
 import Button from 'components/Button/Button'
-import { openRequestSong } from 'components/RequestSong/openRequestSong'
 import styles from './LibraryHeader.css'
 
 const LibraryHeader = () => {
@@ -40,7 +39,7 @@ const LibraryHeader = () => {
         <input
           type='search'
           className={styles.searchInput}
-          placeholder='Search'
+          placeholder='Search songs and artists'
           value={value}
           onChange={handleChange}
           ref={searchInputRef}
@@ -61,16 +60,6 @@ const LibraryHeader = () => {
           aria-pressed={filterStarred}
         />
       </div>
-      {/* Baylor Lab: ask for a song that isn't in the library (prefilled from the search box) */}
-      <button
-        type='button'
-        className={styles.btnRequest}
-        onClick={() => openRequestSong({ title: value.trim() })}
-        title='Request a song that isn’t in the library'
-      >
-        <svg viewBox='0 0 24 24' aria-hidden><path d='M12 5v14M5 12h14' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' /></svg>
-        <span>Request</span>
-      </button>
     </div>
   )
 }
