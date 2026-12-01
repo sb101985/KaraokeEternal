@@ -1,14 +1,13 @@
 import React from 'react'
 import { Link } from 'react-router'
+import NavIcon from 'components/NavIcon/NavIcon'
 import styles from './NoPlayer.css'
 
 const NoPlayer = () => (
   <div className={styles.container}>
-    <p className={styles.msg}>
-      No player in room (
-      <Link to='/player' target='_blank' replace>Launch Player</Link>
-      )
-    </p>
+    <NavIcon name='player' size={18} />
+    <span className={styles.msg}>The player isn’t open</span>
+    <Link to='/player' target='_blank' replace className={styles.launch}>Open player</Link>
   </div>
 )
 

@@ -5,11 +5,17 @@ import styles from './UserImage.css'
 
 interface UserImageProps {
   className?: string
+  name?: string // Baylor Lab: initials instead of the silhouette when there's no picture
   dateUpdated: number
   userId: number
 }
 
-const UserImageContent = ({ dateUpdated, userId }: { dateUpdated: number, userId: number }) => {
+const initials = (name: string) => {
+  const w = name.match(/[\p{L}\p{N}]+/gu) ?? ['?']
+  return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase()
+}
+
+const UserImageContent = ({ dateUpdated, userId, name }: { dateUpdated: number, userId: number, name?: string }) => {
   const [loading, setLoading] = useState(true)
   const [errored, setErrored] = useState(false)
 
@@ -22,8 +28,9 @@ const UserImageContent = ({ dateUpdated, userId }: { dateUpdated: number, userId
 
   return (
     <>
-      {(loading || errored) && (
-        <Icon icon='ACCOUNT' />
+      {(loading || errored) && (name
+        ? <span className={styles.initials}>{initials(name)}</span>
+        : <Icon icon='ACCOUNT' />
       )}
 
       {!errored && (
@@ -40,12 +47,13 @@ const UserImageContent = ({ dateUpdated, userId }: { dateUpdated: number, userId
   )
 }
 
-const UserImage = ({ className, dateUpdated, userId }: UserImageProps) => (
+const UserImage = ({ className, dateUpdated, userId, name }: UserImageProps) => (
   <div className={clsx(styles.container, className)}>
     <UserImageContent
       key={`${userId}-${dateUpdated}`}
       userId={userId}
       dateUpdated={dateUpdated}
+      name={name}
     />
   </div>
 )

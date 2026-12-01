@@ -151,7 +151,7 @@ const QueueItem = ({
     >
       <div className={styles.content}>
         <div className={clsx(styles.imageContainer, isPlayed && styles.greyed)}>
-          <UserImage userId={userId} dateUpdated={userDateUpdated} />
+          <UserImage userId={userId} dateUpdated={userDateUpdated} name={userDisplayName} />
           <div className={styles.waitContainer}>
             {isUpcoming && (
               <div className={clsx(styles.wait, isOwner && styles.isOwner)}>

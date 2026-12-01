@@ -23,6 +23,7 @@ import prefsRouter from './Prefs/router.js'
 import providersRouter from './Providers/router.js'
 import roomsRouter from './Rooms/router.js'
 import userRouter from './User/router.js'
+import singarrProxy from './lib/singarrProxy.js'
 import pushQueuesAndLibrary from './lib/pushQueuesAndLibrary.js'
 import { Server as SocketIO } from 'socket.io'
 import socketActions from './socket.js'
@@ -275,6 +276,7 @@ async function serverWorker ({ env, startPathScanner, startFileScanner, stopPath
 
   app.use(koaFavicon(path.join(env.KES_PATH_ASSETS, 'favicon.ico')))
   app.use(koaRange)
+  app.use(singarrProxy(urlPath, jwtKey)) // Baylor Lab: before the body parser so bodies stream through
   // Only /api routes ever read a body, so scope the parser there.
   // The public API routes (login/setup/signup) still parse before auth out of
   // necessity, so the limits below bound what an unauthenticated client can

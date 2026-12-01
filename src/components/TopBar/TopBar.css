@@ -1,12 +1,18 @@
 .bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 28px;
   height: var(--topbar-height);
-  /* the Header pads its content to the centered column; the bar spans its full width */
-  margin-inline: calc(-1 * var(--content-gutter));
   padding-inline: 22px;
+  background: rgba(8, 12, 24, .72);
   border-bottom: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  backdrop-filter: saturate(160%) blur(18px);
 }
 
 .brand {

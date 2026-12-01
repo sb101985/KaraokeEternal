@@ -7,6 +7,7 @@ import useResizeObserver from 'lib/useResizeObserver'
 import '../../../styles/global.css'
 import Button from 'components/Button/Button'
 import Header from 'components/Header/Header'
+import TopBar from 'components/TopBar/TopBar'
 import Navigation from 'components/Navigation/Navigation'
 import Modal from 'components/Modal/Modal'
 import ProviderInfoHost from 'components/ProviderInfo/ProviderInfoHost'
@@ -15,8 +16,10 @@ import Spinner from 'components/Spinner/Spinner'
 import Routes from '../Routes/Routes'
 import QueueView from 'routes/Queue/views/QueueView'
 import { RequestSongHost } from 'components/RequestSong/RequestSong'
-import { clearErrorMessage, setFooterHeight, setHeaderHeight, getDockWidth } from 'store/modules/ui'
+import { clearErrorMessage, setFooterHeight, setHeaderHeight, getDockWidth, isDesktopWidth } from 'store/modules/ui'
 import styles from './CoreLayout.css'
+
+const TOPBAR_HEIGHT = 64
 
 const CoreLayout = () => {
   const isPlayerRoute = useMatch('/player')
@@ -25,9 +28,10 @@ const CoreLayout = () => {
   const isSignedIn = useAppSelector(state => state.user.userId !== null)
   const [headerEl, setHeaderEl] = useState<HTMLDivElement | null>(null)
   const [navEl, setNavEl] = useState<HTMLDivElement | null>(null)
+  const [rawHeaderHeight, setRawHeaderHeight] = useState(0)
 
   useResizeObserver({
-    onResize: ({ height }) => { dispatch(setHeaderHeight(height)) },
+    onResize: ({ height }) => { setRawHeaderHeight(height ?? 0) },
     element: headerEl,
   })
 
@@ -46,8 +50,21 @@ const CoreLayout = () => {
     document.documentElement.classList.toggle('is-docked', dockWidth > 0)
   }, [dockWidth])
 
+  // Baylor Lab: desktop = menu bar across the top instead of tabs at the bottom
+  const hasTopBar = isSignedIn && !isPlayerRoute && isDesktopWidth(ui.innerWidth)
+  const topBarHeight = hasTopBar ? TOPBAR_HEIGHT : 0
+  const hasBottomNav = isSignedIn && !isPlayerRoute && !hasTopBar
+  useEffect(() => {
+    document.documentElement.style.setProperty('--topbar-height', topBarHeight + 'px')
+    dispatch(setHeaderHeight(rawHeaderHeight + topBarHeight))
+  }, [dispatch, rawHeaderHeight, topBarHeight])
+  useEffect(() => {
+    if (!hasBottomNav) dispatch(setFooterHeight(0))
+  }, [dispatch, hasBottomNav])
+
   return (
     <ProviderInfoHost>
+      {hasTopBar && <TopBar />}
       <Header ref={setHeaderEl} />
 
       <React.Suspense fallback={<Spinner />}>
@@ -61,7 +78,7 @@ const CoreLayout = () => {
         </aside>
       )}
 
-      {isSignedIn && !isPlayerRoute && <Navigation ref={setNavEl} isDocked={dockWidth > 0} />}
+      {hasBottomNav && <Navigation ref={setNavEl} />}
 
       <SongInfo />
       {isSignedIn && <RequestSongHost />}

@@ -1,7 +1,7 @@
 /* Baylor Lab: docked queue column (desktop) */
 .dock {
   position: fixed;
-  top: 0;
+  top: var(--topbar-height);
   right: 0;
   bottom: 0;
   z-index: 2;

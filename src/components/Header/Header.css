@@ -1,6 +1,6 @@
 .container {
   position: fixed;
-  top: 0;
+  top: var(--topbar-height);
   left: 0;
   width: calc(100% - var(--dock-width));
   padding-inline: var(--content-gutter);

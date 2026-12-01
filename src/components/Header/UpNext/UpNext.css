@@ -1,7 +1,11 @@
 .container {
-  /* break out of the Header's inset to span the viewport */
-  margin-inline: calc(-1 * var(--content-gutter));
-  font-size: 16px;
+  /* Baylor Lab: rounded notice inside the column */
+  margin: 8px 0 4px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--text-color);
   animation-duration: 1.5s;
   animation-direction: alternate;
@@ -45,6 +49,6 @@
 
 .msg {
   margin: 0;
-  padding: 5px;
+  padding: 7px 12px;
   text-align: center;
 }

@@ -34,7 +34,7 @@ const QueueView = ({ docked = false }: { docked?: boolean }) => {
       className={docked ? `${styles.container} ${styles.docked}` : styles.container}
       ref={containerRef}
       style={docked
-        ? { height: innerHeight }
+        ? { height: '100%' }
         : {
             paddingTop: headerHeight,
             paddingBottom: footerHeight,

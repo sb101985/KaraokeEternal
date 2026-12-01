@@ -6,6 +6,7 @@ import usersReducer, { sliceInjectNoOp } from '../../modules/users'
 import About from '../../components/About/About'
 import Account from '../../components/Account/Account'
 import Prefs from '../../components/Prefs/Prefs'
+import Singarr from '../../components/Singarr/Singarr'
 import Rooms from '../../components/Rooms/Rooms'
 import Users from '../../components/Users/Users'
 
@@ -34,6 +35,9 @@ const SignedInView = () => {
 
       {isAdmin
         && <Prefs />}
+
+      {isAdmin
+        && <Singarr />}
 
       <Account />
 

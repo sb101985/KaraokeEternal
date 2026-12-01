@@ -1,62 +1,90 @@
+/* Baylor Lab: glass artist rows with a letter avatar and a song-count pill */
 .container {
   --artist-item-height: 48px;
 
   display: flex;
-  height: var(--artist-item-height);
   align-items: center;
+  gap: 12px;
+  height: var(--artist-item-height);
+  padding: 0 10px 0 4px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
+  cursor: pointer;
   transition: background-color .15s;
 
   @media (hover: hover) {
-    &:hover { background-color: rgba(125, 211, 252, .07); }
+    &:hover {
+      background-color: rgba(148, 163, 184, .08);
+
+      .avatar { border-color: rgba(125, 211, 252, .55); }
+    }
   }
+}
+
+.avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, .22);
+  background: linear-gradient(135deg, rgba(125, 211, 252, .16), rgba(167, 139, 250, .2)), rgba(10, 15, 28, .6);
+  color: #c7d7fe;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  transition: border-color .15s;
 }
 
 .name {
-  color: var(--artist-name-color);
   flex: 1;
-  font-size: 19px;
-  font-weight: 600;
+  min-width: 0;
+  color: var(--artist-name-color);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -.005em;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  padding-left: 3px;
-  cursor: pointer;
 }
 
-.folderContainer {
-  position: relative;
-  color: var(--artist-folder-bg-color);
-
-  svg {
-    height: var(--artist-item-height);
-  }
-
-  .iconChevronContainer svg {
-    height: 24px;
-  }
-
-  div {
-    position: absolute;
-    top: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-color);
-    width: 100%;
-    height: 100%;
-  }
+.star {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: #fcd34d;
+  filter: drop-shadow(0 0 4px rgba(252, 211, 77, .45));
 }
 
-.hasStarred .folderContainer {
-  color: var(--artist-folder-starred-bg-color);
-  filter: var(--artist-folder-starred-filter);
+.count {
+  flex: none;
+  min-width: 28px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, .2);
+  background: rgba(10, 15, 28, .45);
+  color: var(--color-gray-6);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.hasStarred .iconChevronContainer,
-.hasStarred .count {
-  color: #000;
+.chevron {
+  flex: none;
+  display: flex;
+  color: var(--color-gray-6);
+  transform: rotate(-90deg);
+  transition: transform .2s;
+
+  svg { width: 20px; height: 20px; }
+}
+
+.open {
+  transform: none;
+  color: var(--accent-1);
 }
 
 .animateGlow {

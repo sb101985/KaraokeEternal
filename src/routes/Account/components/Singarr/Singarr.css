@@ -1,0 +1,37 @@
+.content {
+  padding: var(--space-m);
+}
+
+.intro {
+  margin: 0 0 var(--space-s);
+  color: var(--color-gray-6);
+  font-size: .95rem;
+}
+
+.open {
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  color: var(--color-gray-7);
+  font-size: .85rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-gray-9);
+    border-color: rgba(125, 211, 252, .5);
+  }
+}
+
+.error {
+  color: #f472b6;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: dark;
+}

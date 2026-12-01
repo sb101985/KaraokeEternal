@@ -1,16 +1,24 @@
 .container {
   position: relative;
-  color: var(--song-item-btn-bg-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(148, 163, 184, .28); /* Baylor Lab: quiet until starred */
 
   svg {
     display: block;
+    width: 30px;
+    height: 30px;
   }
+
+  &:hover { color: rgba(148, 163, 184, .5); }
 }
 
 .starCount {
   position: absolute;
-  font-size: 14px;
-  top: 0;
+  font-size: 11px;
+  font-weight: 800;
+  top: 1px;
   text-shadow: none;
   color: var(--color-gray-6);
   width: 100%;

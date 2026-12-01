@@ -40,13 +40,15 @@ const ProgressBar = ({ isActive, onCancel, pct, text }: ProgressBarProps) => {
   if (!visible) return null
 
   return (
-    <div className={styles.container} style={{ backgroundSize: pct + '% 100%' }}>
-      <p className={styles.text}>{canceling ? 'Stopping...' : text}</p>
+    <div className={styles.container} style={{ '--pct': pct + '%' } as React.CSSProperties}>
+      <span className={styles.dot} aria-hidden='true' />
+      <p className={styles.text}>{canceling ? 'Stopping…' : text}</p>
+      {isActive && <span className={styles.pct}>{`${Math.floor(pct)}%`}</span>}
       <Button
         className={isActive ? styles.cancel : styles.close}
         icon='CLEAR'
         onClick={handleCancelClick}
-        size={40}
+        size={28}
         aria-label={isActive ? 'Cancel' : 'Close'}
       />
     </div>

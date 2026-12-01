@@ -1,6 +1,8 @@
 .container {
-  background: hsl(var(--hue-blue), 20%, 15%);
-  border-radius: var(--border-radius);
+  /* Baylor Lab: glass rows */
+  background: rgba(10, 15, 28, .35);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
   
   &[data-expanded] {
     .icon { 
@@ -8,7 +10,8 @@
     }
 
     .headingContainer {
-      border-radius: var(--border-radius) var(--border-radius) 0 0;
+      border-radius: 12px 12px 0 0;
+      border-bottom: 1px solid var(--glass-border);
     }
   }
 }
@@ -21,10 +24,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: hsl(var(--hue-blue), 20%, 25%);
-  background-image: linear-gradient(135deg, hsl(var(--hue-blue), 20%, 25%) 0%, hsl(var(--hue-blue), 20%, 15%) 100%);
-  border-radius: var(--border-radius);
+  background: rgba(148, 163, 184, .05);
+  border-radius: 12px;
   cursor: pointer;
+  transition: background-color .15s;
+
+  &:hover { background-color: rgba(125, 211, 252, .08); }
 
   button {
     color: inherit;

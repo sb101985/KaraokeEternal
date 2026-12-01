@@ -17,6 +17,12 @@ interface ArtistItemProps {
   currentSongId: number | undefined
 }
 
+// Baylor Lab: letter avatar instead of the folder icon
+const initials = (name: string) => {
+  const words = name.replace(/^the\s+/i, '').match(/[\p{L}\p{N}]+/gu) ?? ['?']
+  return (words.length > 1 && !/^\d+$/.test(words[0]) ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase()
+}
+
 const ArtistItem = ({
   artistSongIds,
   isExpanded,
@@ -36,20 +42,17 @@ const ArtistItem = ({
   return (
     <div style={style} translate='no'>
       <div onClick={onArtistClick} className={clsx(styles.container, isChildStarred && styles.hasStarred)}>
-        <div className={styles.folderContainer}>
-          <Icon icon='FOLDER' />
-          {isExpanded && (
-            <div className={styles.iconChevronContainer}>
-              <Icon icon='CHEVRON_DOWN' />
-            </div>
-          )}
-          {!isExpanded && <div className={styles.count}>{artistSongIds.length}</div>}
-        </div>
+        <div className={styles.avatar} aria-hidden='true'>{initials(name)}</div>
         <div
           className={clsx(styles.name, isChildUpcoming && styles.isChildUpcoming, glow.className)}
           onAnimationEnd={glow.onAnimationEnd}
         >
           {name}
+        </div>
+        {isChildStarred && <Icon icon='STAR_FULL' className={styles.star} />}
+        <div className={styles.count}>{artistSongIds.length}</div>
+        <div className={clsx(styles.chevron, isExpanded && styles.open)}>
+          <Icon icon='CHEVRON_DOWN' />
         </div>
       </div>
 

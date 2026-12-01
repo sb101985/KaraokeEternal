@@ -49,8 +49,9 @@
   --content-max-width: 768px;
   /* Baylor Lab: width of the docked desktop queue (set by CoreLayout; 0 on phones) */
   --dock-width: 0px;
+  --topbar-height: 0px;
   --dock-title-height: 56px;
-  --content-gutter: max(0px, calc((100vw - var(--dock-width) - var(--content-max-width)) / 2));
+  --content-gutter: max(12px, calc((100vw - var(--dock-width) - var(--content-max-width)) / 2));
 
   --bg-color: #0a0f1c;
   --text-color: #e6e9ee;

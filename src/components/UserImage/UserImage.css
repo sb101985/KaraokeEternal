@@ -16,3 +16,17 @@
     height: 100%;
   }
 }
+.initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, .2);
+  background: linear-gradient(135deg, rgba(125, 211, 252, .22), rgba(167, 139, 250, .26)), rgba(10, 15, 28, .6);
+  color: #dbe4ff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: .03em;
+}
