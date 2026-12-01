@@ -18,6 +18,12 @@ m.set('de-karaoke', (ctx, next) => {
   next()
 })
 
+// Baylor Lab: drop a trailing [brand] tag (e.g. "[Sing King]", "[Z Karaoke]") so it doesn't end up in the title
+m.set('de-brand', (ctx, next) => {
+  ctx.name = ctx.name.replace(/\s*\[[^[\]]*\]\s*$/, '')
+  next()
+})
+
 // --------------
 // parse
 // --------------
