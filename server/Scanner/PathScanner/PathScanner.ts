@@ -7,7 +7,7 @@ import getCdgName from '../../lib/getCdgName.js'
 import { CONFIG_FILENAME, fingerprintsEqual, getMtimeSec, getRelPath, isUnchanged } from '../scanUtils.js'
 import MetaParser from '../MetaParser/MetaParser.js'
 import Scanner from '../Scanner.js'
-import FileScanner from '../FileScanner.js'
+import FileScanner, { readMeta } from '../FileScanner.js'
 import type { ScanStats } from '../Scanner.js'
 import IPC from '../../lib/IPCBridge.js'
 import Media from '../../Media/Media.js'
@@ -18,6 +18,10 @@ import type { Path } from '../../../shared/types.js'
 const log = getLogger('PathScanner')
 
 const searchExts = Object.keys(fileTypes).filter(ext => fileTypes[ext].scan !== false)
+
+// Baylor Lab: files whose metadata is read ahead while earlier ones are matched;
+// array disks serve these in parallel, while song matching stays strictly in order
+const READ_AHEAD = 12
 
 class PathScanner extends Scanner {
   paths: { result: number[], entities: Record<number, Path> }
@@ -83,16 +87,35 @@ class PathScanner extends Scanner {
     // load this path's media once; it's held for the duration of the scan
     const { mediaIds, byRelPath } = Media.getPathIndex(pathId)
 
+    // decide up front which files need reading, so their reads can be started early
+    const skips = files.map((f) => {
+      const row = byRelPath.get(getRelPath(dir, f.file))
+      return !!row && isUnchanged(row, getMtimeSec(f.mtimeMs), {
+        full,
+        requiresCDG: !!fileTypes[getExt(f.file)].requiresCDG,
+        cdgExists: () => !!getCdgName(f.file),
+      })
+    })
+    const reads = new Map<number, Promise<Awaited<ReturnType<typeof readMeta>>>>()
+    let nextRead = 0
+
+    const readAhead = (from: number) => {
+      nextRead = Math.max(nextRead, from)
+      while (nextRead < files.length && reads.size < READ_AHEAD) {
+        if (!skips[nextRead]) {
+          const p = readMeta(files[nextRead].file)
+          p.catch(() => {}) // surfaced when the file's turn comes
+          reads.set(nextRead, p)
+        }
+        nextRead++
+      }
+    }
+
     for (let i = 0; i < files.length; i++) {
       const curDir = path.dirname(files[i].file)
       const relPath = getRelPath(dir, files[i].file)
       const row = byRelPath.get(relPath)
-
-      const skip = row && isUnchanged(row, getMtimeSec(files[i].mtimeMs), {
-        full,
-        requiresCDG: !!fileTypes[getExt(files[i].file)].requiresCDG,
-        cdgExists: () => !!getCdgName(files[i].file),
-      })
+      const skip = skips[i]
 
       log.info('[%s/%s] %s', i + 1, files.length, files[i].file)
 
@@ -125,12 +148,17 @@ class PathScanner extends Scanner {
 
         this.emitStatus(`Scanning (${i + 1} of ${files.length})`, (i + 1) / files.length)
 
+        readAhead(i)
+        const prefetched = reads.get(i)
+        reads.delete(i)
+        readAhead(i + 1)
+
         try {
           const res = await this.fileScanner.process(files[i].file, pathId, this.parser, {
             relPath,
             row,
             mtimeMs: files[i].mtimeMs,
-          })
+          }, prefetched)
           validMediaIds.add(res.mediaId)
           if (res.status !== 'unchanged') stats[res.status]++
         } catch (err) {

@@ -1,6 +1,6 @@
 import path from 'path'
 import fsPromises from 'node:fs/promises'
-import { parseBuffer } from 'music-metadata'
+import { parseBuffer, parseFile } from 'music-metadata'
 import { unzip } from 'unzipit'
 import getLogger from '../lib/Log.js'
 import { getExt } from '../lib/util.js'
@@ -12,7 +12,7 @@ import fileTypes from '../Media/fileTypes.js'
 import { LIBRARY_MATCH_SONG, MEDIA_ADD, MEDIA_UPDATE } from '../../shared/actionTypes.js'
 import type { Path, ParsedSongMeta } from '../../shared/types.js'
 import type { MediaIndexRow } from '../Media/Media.js'
-import type { ICommonTagsResult } from 'music-metadata'
+import type { ICommonTagsResult, IAudioMetadata } from 'music-metadata'
 
 const log = getLogger('FileScanner')
 
@@ -30,6 +30,48 @@ export type ParserFn = (args: ParseArgs) => ParsedSongMeta
 // "unchanged" is a processed file whose row already matched (e.g. on a
 // full scan); it is not tallied since the scan changed nothing for it
 export type ProcessStatus = 'new' | 'updated' | 'unchanged'
+
+/**
+ * Baylor Lab: read just enough of a media file for its tags and duration.
+ *
+ * Upstream reads the whole file into memory and has music-metadata walk every
+ * MP3 frame to get an exact duration. On a spinning array that's the slowest part
+ * of a scan by far. Reading headers only (Xing/VBRI/MP4 atoms) is enough for nearly
+ * every file; a CBR MP3 without a Xing header gets its duration from its bitrate
+ * and size instead, which is accurate for constant-bitrate karaoke tracks.
+ */
+export async function readMeta (file: string): Promise<IAudioMetadata> {
+  const ext = getExt(file)
+
+  if (ext === '.zip') {
+    const { entries } = await unzip(new Uint8Array(await fsPromises.readFile(file)))
+
+    const audioName = Object.keys(entries).find(f => !f.includes('/') && audioExts.includes(getExt(f)))
+    if (!audioName) throw new Error(`no valid audio file ${JSON.stringify(audioExts)} found in archive`)
+
+    const cdgName = Object.keys(entries).find(f => !f.includes('/') && getExt(f) === '.cdg')
+    if (!cdgName) throw new Error('no .cdg sidecar found in archive')
+
+    const buffer = Buffer.from(await entries[audioName].arrayBuffer())
+    return parseBuffer(buffer, fileTypes[getExt(audioName)].mimeType, { duration: true, skipCovers: true })
+  }
+
+  if (fileTypes[ext].requiresCDG && !(getCdgName(file))) throw new Error('no .cdg sidecar found')
+
+  const data = await parseFile(file, { duration: false, skipCovers: true, skipPostHeaders: true })
+
+  if (!data.format.duration && data.format.bitrate && ext === '.mp3') {
+    const { size } = await fsPromises.stat(file)
+    return { ...data, format: { ...data.format, duration: (size * 8) / data.format.bitrate } }
+  }
+
+  // rare: no usable header; fall back to the exact (slow) method
+  if (!data.format.duration) {
+    return parseFile(file, { duration: true, skipCovers: true })
+  }
+
+  return data
+}
 
 class FileScanner {
   paths: { result: number[], entities: Record<number, Path> }
@@ -56,6 +98,7 @@ class FileScanner {
     pathId: number,
     parsedOrParser: ParsedSongMeta | ParserFn,
     indexed?: { relPath: string, row: MediaIndexRow | undefined, mtimeMs: number },
+    prefetched?: Promise<IAudioMetadata>, // Baylor Lab: metadata already being read by PathScanner
   ): Promise<{ mediaId: number, songId: number, status: ProcessStatus }> {
     // a provider or path scan may hand over a file type the player can't use
     if (!fileTypes[getExt(file)]) {
@@ -72,28 +115,7 @@ class FileScanner {
       row = res.result.length ? res.entities[res.result[0]] : undefined
     }
 
-    let buffer = await fsPromises.readFile(file)
-    let mimeType = fileTypes[getExt(file)].mimeType
-
-    if (getExt(file) === '.zip') {
-      const { entries } = await unzip(new Uint8Array(buffer))
-
-      const audioName = Object.keys(entries).find(f => !f.includes('/') && audioExts.includes(getExt(f)))
-      if (!audioName) throw new Error(`no valid audio file ${JSON.stringify(audioExts)} found in archive`)
-
-      const cdgName = Object.keys(entries).find(f => !f.includes('/') && getExt(f) === '.cdg')
-      if (!cdgName) throw new Error('no .cdg sidecar found in archive')
-
-      buffer = Buffer.from(await entries[audioName].arrayBuffer())
-      mimeType = fileTypes[getExt(audioName)].mimeType
-    } else {
-      if (fileTypes[getExt(file)].requiresCDG && !(getCdgName(file))) throw new Error('no .cdg sidecar found')
-    }
-
-    const data = await parseBuffer(buffer, mimeType, {
-      duration: true,
-      skipCovers: true,
-    })
+    const data = await (prefetched ?? readMeta(file))
 
     if (!data.format.duration) {
       throw new Error('could not determine duration')
