@@ -7,6 +7,7 @@ import useToggleAnimation from 'lib/useToggleAnimation'
 import styles from './ArtistItem.css'
 
 interface ArtistItemProps {
+  artistId?: number
   artistSongIds: number[]
   isExpanded: boolean
   name: string
@@ -19,6 +20,7 @@ interface ArtistItemProps {
 }
 
 const ArtistItem = ({
+  artistId,
   artistSongIds,
   isExpanded,
   name,
@@ -55,6 +57,7 @@ const ArtistItem = ({
         <SongList
           songIds={artistSongIds}
           showArtist={false}
+          groupArtistId={artistId}
         />
       )}
     </div>

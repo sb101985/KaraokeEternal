@@ -12,6 +12,7 @@ interface SongListProps {
   highlight?: RegExp | null
   showArtist: boolean
   songIds: number[]
+  groupArtistId?: number // Baylor Lab: show the artist on collaborations listed under one member
 }
 
 const SongList = (props: SongListProps) => {
@@ -34,7 +35,7 @@ const SongList = (props: SongListProps) => {
     <SongItem
       key={songId}
       {...songs[songId]}
-      artist={props.showArtist ? artists[songs[songId].artistId].name : ''}
+      artist={props.showArtist || (props.groupArtistId !== undefined && songs[songId].artistId !== props.groupArtistId) ? artists[songs[songId].artistId].name : ''}
       highlight={props.highlight}
       isPlayed={played.has(songId)}
       isUpcoming={upcoming.has(songId) || current === songId}

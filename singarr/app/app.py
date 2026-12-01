@@ -717,6 +717,61 @@ def list_artists(status: str = 'review', q: str = '', limit: int = 200):
     return {'stats': MAPPER.stats(), 'rows': rows(sql, a)}
 
 
+@app.post('/api/artists/{key}/remove')
+def remove_artist(key: str):
+    """Take an artist's songs out of the library (kept in holding/removed for the retention period)."""
+    with db() as c:
+        r = c.execute('SELECT * FROM artist_map WHERE key=?', (key,)).fetchone()
+    if not r:
+        raise HTTPException(404, 'Unknown artist')
+    names = [n for n in (r['raw'], r['canonical']) if n]
+    dest_root = os.path.join(org.HOLD, 'removed', time.strftime('%Y-%m-%d'))
+    moved = 0
+
+    def move(src):
+        nonlocal moved
+        dst = os.path.join(dest_root, os.path.relpath(src, org.LIB))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.exists(dst):
+            base, ext = os.path.splitext(dst)
+            dst = f'{base} ({int(time.time())}){ext}'
+        dst = org._mv(src, dst)
+        # the retention clock starts now (purge goes by each file's own times)
+        files = [dst] if os.path.isfile(dst) else [os.path.join(rt, f) for rt, _, fs in os.walk(dst) for f in fs]
+        for f in files:
+            try:
+                os.utime(f)
+            except OSError:
+                pass
+        moved += len(files)
+
+    folders = {folder_name(n) for n in names} | {folder_name(re.split(r'\s+(?:&|and|x|\+)\s+|\s*,\s*', n)[0]) for n in names}
+    for folder in folders:
+        d = os.path.join(org.LIB, folder)
+        if not os.path.isdir(d):
+            continue
+        if org.loose(folder) == key or any(org.loose(n) == org.loose(folder) for n in names):
+            move(d)  # the whole artist folder
+            continue
+        for f in sorted(os.listdir(d)):  # a duet filed under its main artist: just its own files
+            parsed = names_parse(os.path.splitext(f)[0])
+            if parsed and org.loose(parsed[0]) == key:
+                move(os.path.join(d, f))
+    with db() as c:
+        c.execute("UPDATE artist_map SET status='removed', checked=? WHERE key=?", (time.time(), key))
+        for w in c.execute("SELECT id, artist FROM wanted WHERE status IN ('wanted','notfound')").fetchall():
+            if org.loose(w['artist'] or '') == key:
+                c.execute("UPDATE wanted SET status='ignored', detail='Artist removed' WHERE id=?", (w['id'],))
+    MAPPER.reload()
+    log('remove', r['raw'], dest_root, f'{moved} files moved out of the library')
+    STATE['scan_due'] = time.time() + 5
+    return {'ok': True, 'files': moved}
+
+
+def names_parse(stem):
+    return names.parse_stem(stem)
+
+
 @app.post('/api/artists/{key}')
 async def set_artist(key: str, req: Request):
     b = await req.json()

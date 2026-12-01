@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { setFilterStr, resetFilterStr } from '../../modules/library'
 import getSearchResults from '../../selectors/getSearchResults'
 import getSongsStatus from '../../selectors/getSongsStatus'
+import getArtistIndex from '../../selectors/getArtistIndex'
 import { queueSong } from 'routes/Queue/modules/queue'
 import { toggleSongStarred } from 'store/modules/userStars'
 import { showSongInfo } from 'store/modules/songInfo'
@@ -179,6 +180,7 @@ const DesktopLibrary = () => {
   const dispatch = useAppDispatch()
   const ui = useAppSelector(state => state.ui)
   const artists = useAppSelector(state => state.artists)
+  const index = useAppSelector(getArtistIndex) // collaborations listed under each artist
   const songs = useAppSelector(state => state.songs)
   const isAdmin = useAppSelector(state => state.user.isAdmin)
   const filterStr = useAppSelector(state => state.library.filterStr)
@@ -217,26 +219,30 @@ const DesktopLibrary = () => {
   // artists in a queued state (for the sidebar highlight)
   const upcomingArtists = useMemo(() => {
     const set = new Set<number>()
-    upcoming.forEach(id => songs.entities[id] && set.add(songs.entities[id].artistId))
-    if (current !== undefined && songs.entities[current]) set.add(songs.entities[current].artistId)
+    const add = (songId: number) => {
+      const s = songs.entities[songId]
+      if (s) (index.membersOf[s.artistId] ?? [s.artistId]).forEach(a => set.add(a))
+    }
+    upcoming.forEach(add)
+    if (current !== undefined) add(current)
     return set
-  }, [upcoming, current, songs.entities])
+  }, [upcoming, current, songs.entities, index])
 
   const artistIds = useMemo(() => {
     const f = artistFilter.trim().toLowerCase()
-    return f ? artists.result.filter(id => artists.entities[id]?.name.toLowerCase().includes(f)) : artists.result
-  }, [artists, artistFilter])
+    return f ? index.result.filter(id => index.entities[id]?.name.toLowerCase().includes(f)) : index.result
+  }, [index, artistFilter])
 
   // songs for the middle pane
   const baseIds = useMemo(() => {
     if (isSearching) return songsResult
     if (view.kind === 'starred') return starredSongs.filter(id => songs.entities[id])
-    if (view.kind === 'artist') return artists.entities[view.artistId]?.songIds ?? []
+    if (view.kind === 'artist') return index.entities[view.artistId]?.songIds ?? []
     // all songs: artist order, then title
     const out: number[] = []
     artists.result.forEach(aid => artists.entities[aid].songIds.forEach(id => out.push(id)))
     return out
-  }, [isSearching, songsResult, view, starredSongs, songs.entities, artists])
+  }, [isSearching, songsResult, view, starredSongs, songs.entities, artists, index])
 
   const ids = useMemo(() => {
     if (!sort.key) return baseIds
@@ -311,7 +317,10 @@ const DesktopLibrary = () => {
       ...(isAdmin ? [{ label: 'Add to queue for me', disabled: busy, onSelect: () => dispatch(queueSong(songId)) }] : []),
       { label: starredSet.has(songId) ? 'Unstar' : 'Star', hint: 'S', onSelect: () => star(songId) },
       { label: '', separator: true },
-      { label: `Show all by ${artistName}`, onSelect: () => selectView({ kind: 'artist', artistId: song.artistId }) },
+      ...(index.membersOf[song.artistId] ?? [song.artistId]).map(aid => ({
+        label: `Show all by ${index.entities[aid]?.name ?? artistName}`,
+        onSelect: () => selectView({ kind: 'artist', artistId: aid }),
+      })),
       { label: 'Request a different version…', onSelect: () => openRequestSong({ artist: artistName, title: song.title }) },
       ...(isAdmin ? [{ label: 'Song info', hint: 'I', onSelect: () => dispatch(showSongInfo(songId)) }] : []),
     ]
@@ -382,7 +391,7 @@ const DesktopLibrary = () => {
     : view.kind === 'starred'
       ? 'Starred'
       : view.kind === 'artist'
-        ? artists.entities[view.artistId]?.name ?? 'Artist'
+        ? index.entities[view.artistId]?.name ?? 'Artist'
         : 'All songs'
 
   const sortBy = (key: Exclude<SortKey, null>) => setSort(s => (s.key === key ? (s.dir === 1 ? { key, dir: -1 } : { key: null, dir: 1 }) : { key, dir: 1 }))
@@ -408,7 +417,7 @@ const DesktopLibrary = () => {
           </button>
           <div className={styles.sideHeading}>
             <span>Artists</span>
-            <span className={styles.countPlain}>{artists.result.length.toLocaleString()}</span>
+            <span className={styles.countPlain}>{index.result.length.toLocaleString()}</span>
           </div>
           <input
             type='search'
@@ -429,7 +438,7 @@ const DesktopLibrary = () => {
             overscanCount={8}
             rowProps={{
               ids: artistIds,
-              entities: artists.entities,
+              entities: index.entities,
               selectedId: !isSearching && view.kind === 'artist' ? view.artistId : null,
               upcomingArtists,
               onPick: (id: number) => selectView({ kind: 'artist', artistId: id }),

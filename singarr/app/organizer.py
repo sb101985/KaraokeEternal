@@ -286,18 +286,24 @@ def library_index(units):
 def purge_holding(days, log):
     cutoff = time.time() - days * 86400
     n = 0
-    for sub in ('duplicates', 'orphans'):
+    for sub in ('duplicates', 'orphans', 'removed'):
         d = os.path.join(HOLD, sub)
         if not os.path.isdir(d):
             continue
-        for f in os.listdir(d):
-            p = os.path.join(d, f)
-            try:
-                if os.path.isfile(p) and os.stat(p).st_mtime < cutoff and os.stat(p).st_ctime < cutoff:
-                    os.remove(p)
-                    n += 1
-            except OSError:
-                pass
+        for root, dirs, files in os.walk(d, topdown=False):
+            for f in files:
+                p = os.path.join(root, f)
+                try:
+                    if os.stat(p).st_mtime < cutoff and os.stat(p).st_ctime < cutoff:
+                        os.remove(p)
+                        n += 1
+                except OSError:
+                    pass
+            if root != d:
+                try:
+                    os.rmdir(root)  # only succeeds once empty
+                except OSError:
+                    pass
     if n:
         log('purge', HOLD, None, f'{n} held files older than {days} days')
     return n

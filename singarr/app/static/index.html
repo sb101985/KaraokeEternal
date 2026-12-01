@@ -45,6 +45,8 @@ td.m, .m { color:var(--mut); font-size:12.5px; }
 .p-failed,.p-notfound,.p-error { color:var(--hot); border-color:rgba(244,114,182,.45); }
 button.b { background:rgba(15,23,42,.5); color:var(--txt); border:1px solid rgba(148,163,184,.25); border-radius:8px; padding:5px 11px; cursor:pointer; font:inherit; font-size:13px; }
 button.b:hover { border-color:rgba(125,211,252,.6); }
+button.b.danger { color:#f9a8d4; border-color:rgba(244,114,182,.4); }
+button.b.danger:hover { border-color:rgba(244,114,182,.8); }
 button.primary { background:linear-gradient(135deg,#7dd3fc,#a78bfa); color:#0a0f1c; border:0; font-weight:650; }
 .cands { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-top:8px; }
 .cand { border:1px solid rgba(148,163,184,.18); border-radius:10px; overflow:hidden; background:rgba(15,23,42,.4); }
@@ -138,7 +140,7 @@ html.embed, html.embed body { background:transparent !important; }
       <h3>Artist names</h3>
       <div class="m" id="a-stats"></div>
       <div class="row" style="margin-top:10px">
-        <select id="a-st" class="b"><option value="review">Needs review</option><option value="changed">Standardized</option><option value="nomatch">No match</option><option value="combo">Duets &amp; features</option><option value="manual">Set by you</option><option value="ignored">Kept as is</option><option value="pending">Not checked yet</option></select>
+        <select id="a-st" class="b"><option value="review">Needs review</option><option value="changed">Standardized</option><option value="nomatch">No match</option><option value="combo">Duets &amp; features</option><option value="manual">Set by you</option><option value="ignored">Kept as is</option><option value="pending">Not checked yet</option><option value="removed">Deleted</option></select>
         <input type="text" id="a-q" placeholder="Filter" style="max-width:220px">
       </div>
     </div>
@@ -229,10 +231,16 @@ async function loadArtists() {
   $('#arts').innerHTML = r.rows.length ? r.rows.map(a => {
     const c = JSON.parse(a.candidates || '[]');
     const chips = c.slice(0, 5).map(x => `<button class="b" style="margin:2px" onclick="setArt('${a.key}', ${esc(JSON.stringify(x.name)).replace(/'/g,'&#39;')})">${esc(x.name)}<span class="m">${x.disambiguation ? ' · ' + esc(x.disambiguation) : ''} · ${x.score}</span></button>`).join('');
-    return `<tr><td><b>${esc(a.raw)}</b><div class="m">${a.songs || 0} songs · ${a.source || ''}</div></td><td>${a.canonical && ['auto','manual'].includes(a.status) ? esc(a.canonical) : ''}${['review','nomatch','combo','pending','ignored'].includes(a.status) ? `<div>${chips}</div>` : ''}<div class="row" style="margin-top:6px"><input type="text" id="ai-${a.key}" placeholder="Type the right name" style="max-width:240px"><button class="b" onclick="setArt('${a.key}', document.getElementById('ai-${a.key}').value)">Set</button></div></td><td style="white-space:nowrap"><button class="b" onclick="ignArt('${a.key}')">Keep as is</button></td></tr>`;
+    return `<tr><td><b>${esc(a.raw)}</b><div class="m">${a.songs || 0} songs · ${a.source || ''}</div></td><td>${a.canonical && ['auto','manual'].includes(a.status) ? esc(a.canonical) : ''}${['review','nomatch','combo','pending','ignored'].includes(a.status) ? `<div>${chips}</div>` : ''}<div class="row" style="margin-top:6px"><input type="text" id="ai-${a.key}" placeholder="Type the right name" style="max-width:240px"><button class="b" onclick="setArt('${a.key}', document.getElementById('ai-${a.key}').value)">Set</button></div></td><td style="white-space:nowrap">${a.status === 'removed' ? '<span class="m">Deleted</span>' : `<button class="b" onclick="ignArt('${a.key}')">Keep as is</button> <button class="b danger" onclick="delArt('${a.key}', ${esc(JSON.stringify(a.raw)).replace(/'/g,'&#39;')}, ${a.songs || 0})">Delete…</button>`}</td></tr>`;
   }).join('') : '<tr><td colspan="3" class="m">Nothing here.</td></tr>';
 }
 window.setArt = async (k, name) => { if (!name || !name.trim()) return; await api('api/artists/' + encodeURIComponent(k), {method:'POST', body:JSON.stringify({canonical:name})}); loadArtists(); };
+window.delArt = async (k, name, n) => {
+  if (!confirm(`Delete ${name} from the library?\n\nIts songs (${n || 'any'}) are moved to Downloads/Singarr/removed and permanently deleted after the retention period. Singarr won't look for this artist again.`)) return;
+  const r = await api('api/artists/' + encodeURIComponent(k) + '/remove', {method:'POST'});
+  alert(`${r.files} file${r.files === 1 ? '' : 's'} moved out of the library. The karaoke library will update in a moment.`);
+  loadArtists();
+};
 window.ignArt = async (k) => { await api('api/artists/' + encodeURIComponent(k), {method:'POST', body:JSON.stringify({ignore:true})}); loadArtists(); };
 $('#a-st').onchange = loadArtists; $('#a-q').oninput = () => { clearTimeout(window._aq); window._aq = setTimeout(loadArtists, 300); };
 

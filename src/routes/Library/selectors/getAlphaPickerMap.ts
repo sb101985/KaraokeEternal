@@ -1,7 +1,8 @@
 import { createSelector } from '@reduxjs/toolkit'
+import getArtistIndex from './getArtistIndex'
 import { RootState } from 'store/store'
 
-const getArtists = (state: RootState) => state.artists
+const getArtists = (state: RootState) => getArtistIndex(state)
 
 const getAlphaPickerMap = createSelector(
   [getArtists],

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import getArtistIndex from '../../selectors/getArtistIndex'
 import { ensureState } from 'redux-optimistic-ui'
 import { RootState } from 'store/store'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
@@ -20,7 +21,7 @@ interface ArtistListProps {
 
 interface CustomRowProps {
   dispatch: ReturnType<typeof useAppDispatch>
-  artists: RootState['artists']
+  artists: { result: number[], entities: RootState['artists']['entities'] }
   expandedArtists: number[]
 }
 
@@ -43,6 +44,7 @@ const RowComponent = ({
   return (
     <ArtistItem
       artistSongIds={artist.songIds} // "children"
+      artistId={artist.artistId}
       isExpanded={expandedArtists.includes(artist.artistId)}
       key={artist.artistId}
       name={artist.name}
@@ -63,7 +65,7 @@ const ArtistList = ({
   const { expandedArtists } = useAppSelector(state => state.library)
   const scrollOffset = useAppSelector(state => state.library.artistsScrollOffset)
   const alphaPickerMap = useAppSelector(getAlphaPickerMap)
-  const artists = useAppSelector(state => state.artists)
+  const artists = useAppSelector(getArtistIndex) // Baylor Lab: collaborations listed under each artist
 
   const lastScrollOffsetRef = useRef(scrollOffset)
   const listRef = useRef<ListImperativeAPI | null>(null)
