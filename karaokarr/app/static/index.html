@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaokarr · Viper</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+:root { --bg:#0f1216; --card:#171b21; --line:#262c35; --txt:#e6e9ee; --mut:#8a93a1; --ok:#3ecf8e; --warn:#c4b5fd; --hot:#f472b6; --acc:#5aa9ff; }
+body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+main { max-width:1180px; margin:0 auto; padding:24px 18px 40px; }
+header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+h1 { font-size:20px; margin:0; font-weight:650; letter-spacing:.2px; }
+h1 span { color:var(--mut); font-weight:400; }
+a { color:#7dd3fc; text-decoration:none; } a:hover { text-decoration:underline; }
+</style>
+<script>document.write('<link rel="stylesheet" href="//' + location.hostname + ':8077/glass-theme.css">')</script>
+<link rel="stylesheet" href="/static/wordmark.css">
+<style>
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; min-width:0; }
+.grid { display:grid; gap:12px; }
+.stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.stat .n { font-size:28px; font-weight:700; letter-spacing:-.5px; }
+.stat .l { color:var(--mut); font-size:12.5px; text-transform:uppercase; letter-spacing:.08em; }
+.stat .s { color:var(--mut); font-size:12.5px; margin-top:2px; }
+nav.tabs { display:flex; gap:6px; margin:16px 0 12px; flex-wrap:wrap; }
+nav.tabs button { background:rgba(15,23,42,.45); border:1px solid rgba(148,163,184,.18); color:var(--mut); padding:7px 14px; border-radius:999px; cursor:pointer; font:inherit; font-size:14px; }
+nav.tabs button.on { color:var(--txt); border-color:rgba(125,211,252,.55); background:linear-gradient(135deg,rgba(125,211,252,.16),rgba(167,139,250,.16)); }
+nav.tabs .badge { display:inline-block; margin-left:6px; min-width:18px; padding:0 6px; border-radius:999px; background:#a78bfa; color:#0a0f1c; font-size:11.5px; font-weight:700; }
+.tab { display:none; } .tab.on { display:block; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { text-align:left; color:var(--mut); font-weight:500; font-size:12px; text-transform:uppercase; letter-spacing:.06em; padding:6px 8px; border-bottom:1px solid var(--line); }
+td { padding:7px 8px; border-bottom:1px solid rgba(148,163,184,.08); vertical-align:top; }
+td.m, .m { color:var(--mut); font-size:12.5px; }
+.pill { display:inline-block; padding:1px 9px; border-radius:999px; font-size:12px; border:1px solid rgba(148,163,184,.25); white-space:nowrap; }
+.p-done,.p-exists { color:var(--ok); border-color:rgba(62,207,142,.4); }
+.p-review { color:#c4b5fd; border-color:rgba(196,181,253,.5); }
+.p-pending,.p-searching,.p-downloading,.p-wanted { color:#7dd3fc; border-color:rgba(125,211,252,.4); }
+.p-failed,.p-notfound,.p-error { color:var(--hot); border-color:rgba(244,114,182,.45); }
+button.b { background:rgba(15,23,42,.5); color:var(--txt); border:1px solid rgba(148,163,184,.25); border-radius:8px; padding:5px 11px; cursor:pointer; font:inherit; font-size:13px; }
+button.b:hover { border-color:rgba(125,211,252,.6); }
+button.primary { background:linear-gradient(135deg,#7dd3fc,#a78bfa); color:#0a0f1c; border:0; font-weight:650; }
+.cands { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-top:8px; }
+.cand { border:1px solid rgba(148,163,184,.18); border-radius:10px; overflow:hidden; background:rgba(15,23,42,.4); }
+.cand img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
+.cand div { padding:8px 10px; font-size:13px; }
+textarea, input[type=text], input[type=number] { width:100%; box-sizing:border-box; padding:9px 11px; border-radius:10px; background:rgba(15,23,42,.55); border:1px solid rgba(148,163,184,.18); color:var(--txt); font:inherit; font-size:14px; }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.busy { color:#7dd3fc; font-size:13.5px; }
+.busy:before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:#7dd3fc; margin-right:7px; box-shadow:0 0 10px #7dd3fc; vertical-align:1px; }
+.idle { color:var(--mut); font-size:13.5px; }
+.kv { display:grid; grid-template-columns:220px 1fr; gap:10px 14px; align-items:center; }
+.kv label { color:var(--mut); font-size:13.5px; }
+h3 { margin:0 0 10px; font-size:15px; font-weight:650; }
+.two { grid-template-columns:1fr 1fr; }
+@media (max-width:820px) { .stats { grid-template-columns:repeat(2,1fr); } .two { grid-template-columns:1fr; } .kv { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Karaokarr <span>· Viper</span></h1>
+    <div id="busy" class="idle">Idle</div>
+  </header>
+
+  <div class="grid stats">
+    <div class="card stat"><div class="l">Songs</div><div class="n" id="s-songs">–</div><div class="s" id="s-artists"></div></div>
+    <div class="card stat"><div class="l">Requests</div><div class="n" id="s-req">–</div><div class="s" id="s-req2"></div></div>
+    <div class="card stat"><div class="l">Wanted</div><div class="n" id="s-want">–</div><div class="s" id="s-want2"></div></div>
+    <div class="card stat"><div class="l">Downloaded today</div><div class="n" id="s-today">–</div><div class="s" id="s-today2"></div></div>
+  </div>
+
+  <nav class="tabs">
+    <button data-t="requests" class="on">Requests<span class="badge" id="b-review" hidden></span></button>
+    <button data-t="wanted">Wanted</button>
+    <button data-t="library">Library</button>
+    <button data-t="artists">Artists<span class="badge" id="b-artists" hidden></span></button>
+    <button data-t="activity">Activity</button>
+    <button data-t="settings">Settings</button>
+  </nav>
+
+  <section class="tab on" id="t-requests">
+    <div class="card"><table><thead><tr><th>Song</th><th>From</th><th>Status</th><th>When</th><th></th></tr></thead><tbody id="reqs"></tbody></table></div>
+  </section>
+
+  <section class="tab" id="t-wanted">
+    <div class="grid two">
+      <div class="card">
+        <h3>Add to the wanted list</h3>
+        <textarea id="w-lines" rows="5" placeholder="One per line:&#10;Journey - Don't Stop Believin'&#10;Whitney Houston   (just an artist = their popular songs)"></textarea>
+        <div class="row" style="margin-top:8px"><button class="b primary" id="w-add">Add</button><span class="m" id="w-msg"></span></div>
+      </div>
+      <div class="card">
+        <h3>How the fill works</h3>
+        <div class="m">One search every few minutes, in rotation: songs whose MP3 had no lyrics first, then your list, then Lidarr artists (newest added first). Nothing is searched again until everything else has had a turn. Only trusted karaoke channels are downloaded automatically, up to the daily cap.</div>
+        <div class="row" style="margin-top:10px"><select id="w-src" class="b"><option value="">All sources</option><option>no-lyrics</option><option>manual</option><option>lidarr</option></select>
+          <select id="w-st" class="b"><option value="">Any status</option><option>wanted</option><option>notfound</option><option>done</option></select>
+          <input type="text" id="w-q" placeholder="Filter" style="max-width:180px"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px"><table><thead><tr><th>Wanted</th><th>Source</th><th>Status</th><th>Last searched</th><th></th></tr></thead><tbody id="wants"></tbody></table></div>
+  </section>
+
+  <section class="tab" id="t-library">
+    <div class="grid two">
+      <div class="card">
+        <h3>Library upkeep</h3>
+        <div class="m" id="org-state"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="b" id="org-preview">Preview cleanup</button>
+          <button class="b primary" id="org-run">Organize now</button>
+          <button class="b" id="ke-scan">Rescan Karaoke Eternal</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Layout</h3>
+        <div class="m">Karaoke/<b>Artist</b>/<b>Artist - Title [Brand]</b>.mp3 + .cdg (or .mp4). One copy per song — extra copies, lyric-less MP3s and orphaned CDGs are set aside in <b>Media/Downloads/Karaokarr</b>. Set-aside duplicates are deleted after the retention period; lyric-less MP3s are deleted once a karaoke video replaces them.</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px" id="preview" hidden></div>
+  </section>
+
+  <section class="tab" id="t-artists">
+    <div class="card">
+      <h3>Artist names</h3>
+      <div class="m" id="a-stats"></div>
+      <div class="row" style="margin-top:10px">
+        <select id="a-st" class="b"><option value="review">Needs review</option><option value="changed">Standardized</option><option value="nomatch">No match</option><option value="combo">Duets &amp; features</option><option value="manual">Set by you</option><option value="ignored">Kept as is</option><option value="pending">Not checked yet</option></select>
+        <input type="text" id="a-q" placeholder="Filter" style="max-width:220px">
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px"><table><thead><tr><th>In your library</th><th>Standard name</th><th></th></tr></thead><tbody id="arts"></tbody></table></div>
+  </section>
+
+  <section class="tab" id="t-activity">
+    <div class="card"><table><thead><tr><th>When</th><th>What</th><th>Details</th></tr></thead><tbody id="evs"></tbody></table></div>
+  </section>
+
+  <section class="tab" id="t-settings">
+    <div class="card">
+      <div class="kv">
+        <label>Guest requests</label><div><input type="checkbox" id="c-requests_enabled"> accept requests from the Karaoke Eternal page</div>
+        <label>Gradual fill</label><div><input type="checkbox" id="c-fill_enabled"> search the wanted list in the background</div>
+        <label>Lidarr artists</label><div><input type="checkbox" id="c-lidarr_enabled"> add karaoke songs by artists in Lidarr <button class="b" id="lid-sync">Sync now</button></div>
+        <label>Standardize artist names</label><div><input type="checkbox" id="c-artist_fix"> match artists against Lidarr and MusicBrainz</div>
+        <label>Keep the library organized</label><div><input type="checkbox" id="c-auto_organize"> tidy new files automatically</div>
+        <label>Search every (minutes)</label><input type="number" id="n-fill_minutes" min="1">
+        <label>Fill downloads per day</label><input type="number" id="n-daily_cap" min="0">
+        <label>Songs per Lidarr artist per turn</label><input type="number" id="n-per_artist" min="1">
+        <label>Organize every (minutes)</label><input type="number" id="n-organize_minutes" min="5">
+        <label>Keep set-aside duplicates (days)</label><input type="number" id="n-holding_days" min="1">
+        <label>Requests per guest per hour</label><input type="number" id="n-request_rate_per_hour" min="1">
+        <label>Trusted channels<br><span class="m">channel name contains | brand in filename, best first</span></label><textarea id="trusted" rows="9"></textarea>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="b primary" id="save">Save</button><span class="m" id="save-msg"></span></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago = t => { if (!t) return '—'; const s = Date.now()/1000 - t; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s/60)+'m ago'; if (s < 86400) return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago'; };
+const api = async (u, o={}) => { const r = await fetch(u, {headers:{'Content-Type':'application/json'}, ...o}); if (!r.ok) throw new Error(await r.text()); return r.json(); };
+const fmt = n => (n ?? 0).toLocaleString();
+let tab = location.hash.slice(1) || 'requests', S = {};
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; location.hash = tab; show(); });
+function show() { document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 't-'+tab)); load(); }
+
+async function overview() {
+  const o = await api('/api/overview'); S = o;
+  $('#s-songs').textContent = fmt(o.songs); $('#s-artists').textContent = fmt(o.artists) + ' artists' + (o.unparsed ? ` · ${o.unparsed} unsorted` : '');
+  const r = o.requests, open = (r.pending||0)+(r.searching||0)+(r.downloading||0);
+  $('#s-req').textContent = fmt(open + (r.review||0)); $('#s-req2').textContent = `${r.review||0} to review · ${fmt(r.done||0)} added`;
+  let want = 0, nf = 0; for (const [k,v] of Object.entries(o.wanted)) { if (k.endsWith(':wanted')) want += v; if (k.endsWith(':notfound')) nf += v; }
+  $('#s-want').textContent = fmt(want + nf); $('#s-want2').textContent = `${fmt(nf)} not found yet`;
+  $('#s-today').textContent = fmt(o.downloads_today); $('#s-today2').textContent = `cap ${o.settings.daily_cap} · ${fmt(o.downloads_total)} total`;
+  $('#busy').className = o.busy ? 'busy' : 'idle'; $('#busy').textContent = o.busy || 'Idle';
+  const b = $('#b-review'); b.hidden = !r.review; b.textContent = r.review || '';
+  const lr = o.last_organize_result;
+  $('#org-state').innerHTML = (o.settings.auto_organize ? 'Automatic upkeep is <b>on</b>.' : 'Automatic upkeep is <b>off</b>.') +
+    (o.last_organize ? ` Last run ${ago(o.last_organize)}` + (lr ? ': ' + Object.entries(lr).map(([k,v]) => `${v} ${k}`).join(', ') : '') : '');
+  if (o.preview && tab === 'library') renderPreview(o.preview);
+}
+function renderPreview(p) {
+  const el = $('#preview'); el.hidden = false;
+  const lbl = {delete:'clutter files deleted', rename:'songs renamed/moved into artist folders', 'hold:duplicate':'duplicate copies set aside', 'hold:nolyrics':'lyric-less MP3s set aside + queued for YouTube', 'hold:orphan':'CDGs with no audio set aside + queued', move:'unparseable files moved to _Unsorted'};
+  el.innerHTML = `<h3>Cleanup preview <span class="m">${ago(p.ts)}</span></h3>` +
+    Object.entries(p.summary).map(([k,v]) => `<div><b>${fmt(v)}</b> ${lbl[k]||k}</div>`).join('') +
+    `<table style="margin-top:10px"><tbody>` + p.sample.map(s => `<tr><td class="m">${s.op}</td><td>${esc(s.from)}</td><td>${s.to ? '→ '+esc(s.to) : esc(s.info)}</td></tr>`).join('') + `</tbody></table>`;
+}
+async function loadReqs() {
+  const rs = await api('/api/requests');
+  $('#reqs').innerHTML = rs.length ? rs.map(r => {
+    let x = `<tr><td><b>${esc(r.artist)}</b> – ${esc(r.title)}<div class="m">${esc(r.detail)}</div>`;
+    if (r.status === 'review') { const c = JSON.parse(r.candidates||'[]'); x += `<div class="cands">` + c.map(e => `<div class="cand"><a href="https://www.youtube.com/watch?v=${e.id}" target="_blank"><img src="${e.thumb}" loading="lazy"></a><div>${esc(e.title)}<div class="m">${esc(e.channel)} · ${Math.floor(e.duration/60)}:${String(e.duration%60).padStart(2,'0')}</div><button class="b primary" style="margin-top:6px" onclick="pick(${r.id},'${e.id}')">Use this</button></div></div>`).join('') + `</div>`; }
+    return x + `</td><td class="m">${esc(r.requester||'Guest')}</td><td><span class="pill p-${r.status}">${r.status}</span></td><td class="m">${ago(r.created)}</td><td style="white-space:nowrap">` +
+      (['review','failed','notfound'].includes(r.status) ? `<button class="b" onclick="ract(${r.id},'retry')">Retry</button> <button class="b" onclick="ract(${r.id},'reject')">Dismiss</button>` : `<button class="b" onclick="ract(${r.id},'delete')">✕</button>`) + `</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="m">No requests yet. Guests can request songs from the Karaoke Eternal page.</td></tr>';
+}
+window.pick = async (id, v) => { await api(`/api/requests/${id}/pick`, {method:'POST', body:JSON.stringify({video:v})}); load(); };
+window.ract = async (id, a) => { await api(`/api/requests/${id}/${a}`, {method:'POST'}); load(); };
+async function loadWanted() {
+  const q = new URLSearchParams({source:$('#w-src').value, status:$('#w-st').value, q:$('#w-q').value});
+  const ws = await api('/api/wanted?' + q);
+  $('#wants').innerHTML = ws.length ? ws.map(w => `<tr><td><b>${esc(w.artist)}</b>${w.title ? ' – '+esc(w.title) : ' <span class="m">(artist)</span>'}<div class="m">${esc(w.detail||'')}</div></td><td class="m">${w.source}</td><td><span class="pill p-${w.status}">${w.status}</span></td><td class="m">${ago(w.last_searched)}${w.attempts ? ' · '+w.attempts+'×' : ''}</td><td style="white-space:nowrap"><button class="b" onclick="wact(${w.id},'next')">Search next</button> <button class="b" onclick="wact(${w.id},'delete')">✕</button></td></tr>`).join('') : '<tr><td colspan="5" class="m">Nothing here.</td></tr>';
+}
+window.wact = async (id, a) => { await api(`/api/wanted/${id}/${a}`, {method:'POST'}); loadWanted(); };
+['#w-src','#w-st'].forEach(s => $(s).onchange = loadWanted); $('#w-q').oninput = () => { clearTimeout(window._wq); window._wq = setTimeout(loadWanted, 300); };
+$('#w-add').onclick = async () => { const r = await api('/api/wanted', {method:'POST', body:JSON.stringify({lines:$('#w-lines').value})}); $('#w-msg').textContent = `Added ${r.added}`; $('#w-lines').value=''; loadWanted(); };
+async function loadArtists() {
+  const st = $('#a-st').value, q = $('#a-q').value;
+  const r = await api('/api/artists?' + new URLSearchParams({status: st, q}));
+  const s = r.stats, n = k => fmt(s[k] || 0);
+  $('#a-stats').innerHTML = `Matched against Lidarr and MusicBrainz, then applied to folders and file names on the next tidy-up. <b>${n('auto')}</b> standardized · <b>${n('manual')}</b> set by you · <b>${n('review')}</b> to review · <b>${n('nomatch')}</b> not found · <b>${n('pending')}</b> still to check (about one per second).`;
+  const b = $('#b-artists'); b.hidden = !s.review; b.textContent = s.review || '';
+  $('#arts').innerHTML = r.rows.length ? r.rows.map(a => {
+    const c = JSON.parse(a.candidates || '[]');
+    const chips = c.slice(0, 5).map(x => `<button class="b" style="margin:2px" onclick="setArt('${a.key}', ${esc(JSON.stringify(x.name)).replace(/'/g,'&#39;')})">${esc(x.name)}<span class="m">${x.disambiguation ? ' · ' + esc(x.disambiguation) : ''} · ${x.score}</span></button>`).join('');
+    return `<tr><td><b>${esc(a.raw)}</b><div class="m">${a.songs || 0} songs · ${a.source || ''}</div></td><td>${a.canonical && ['auto','manual'].includes(a.status) ? esc(a.canonical) : ''}${['review','nomatch','combo','pending','ignored'].includes(a.status) ? `<div>${chips}</div>` : ''}<div class="row" style="margin-top:6px"><input type="text" id="ai-${a.key}" placeholder="Type the right name" style="max-width:240px"><button class="b" onclick="setArt('${a.key}', document.getElementById('ai-${a.key}').value)">Set</button></div></td><td style="white-space:nowrap"><button class="b" onclick="ignArt('${a.key}')">Keep as is</button></td></tr>`;
+  }).join('') : '<tr><td colspan="3" class="m">Nothing here.</td></tr>';
+}
+window.setArt = async (k, name) => { if (!name || !name.trim()) return; await api('/api/artists/' + encodeURIComponent(k), {method:'POST', body:JSON.stringify({canonical:name})}); loadArtists(); };
+window.ignArt = async (k) => { await api('/api/artists/' + encodeURIComponent(k), {method:'POST', body:JSON.stringify({ignore:true})}); loadArtists(); };
+$('#a-st').onchange = loadArtists; $('#a-q').oninput = () => { clearTimeout(window._aq); window._aq = setTimeout(loadArtists, 300); };
+
+async function loadEvents() {
+  const ev = await api('/api/events');
+  $('#evs').innerHTML = ev.map(e => `<tr><td class="m" style="white-space:nowrap">${ago(e.ts)}</td><td><span class="pill p-${e.op==='error'?'error':'done'}">${e.op}</span></td><td>${esc(e.info)}<div class="m">${esc((e.src||'').replace('/library/',''))}${e.dst ? ' → '+esc(e.dst.replace('/library/','')) : ''}</div></td></tr>`).join('');
+}
+function loadSettings() {
+  const s = S.settings || {};
+  for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix']) $('#c-'+k).checked = !!s[k];
+  for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) $('#n-'+k).value = s[k];
+  $('#trusted').value = (s.trusted||[]).map(t => t.join(' | ')).join('\n');
+}
+$('#save').onclick = async () => {
+  const b = {}; for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix']) b[k] = $('#c-'+k).checked;
+  for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) b[k] = +$('#n-'+k).value;
+  b.trusted = $('#trusted').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x[0]).map(x => [x[0], x[1]||x[0]]);
+  await api('/api/settings', {method:'PUT', body:JSON.stringify(b)}); $('#save-msg').textContent = 'Saved'; setTimeout(() => $('#save-msg').textContent='', 2000); overview();
+};
+$('#lid-sync').onclick = () => api('/api/lidarr-sync', {method:'POST'});
+$('#org-preview').onclick = async () => { $('#org-preview').disabled = true; $('#org-preview').textContent = 'Scanning…'; try { renderPreview(await api('/api/organize/preview', {method:'POST'})); } finally { $('#org-preview').disabled = false; $('#org-preview').textContent = 'Preview cleanup'; } };
+$('#org-run').onclick = async () => { await api('/api/organize/run', {method:'POST'}); overview(); };
+$('#ke-scan').onclick = () => api('/api/scan', {method:'POST'});
+async function load() { await overview(); if (tab==='requests') loadReqs(); if (tab==='wanted') loadWanted(); if (tab==='activity') loadEvents(); if (tab==='artists') loadArtists(); if (tab==='settings') loadSettings(); }
+show(); setInterval(() => { if (tab !== 'settings' && tab !== 'artists') load(); }, 8000);
+</script>
+</body>
+</html>

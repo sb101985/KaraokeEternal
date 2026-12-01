@@ -1,0 +1,164 @@
+"""Filename parsing / normalization for the karaoke library."""
+import re
+import unicodedata
+
+AUDIO = {'.mp3', '.m4a'}
+VIDEO = {'.mp4'}
+SIDECAR = {'.cdg', '.mcg'}
+MEDIA = AUDIO | VIDEO | SIDECAR | {'.zip'}
+JUNK_EXT = {'.ogg', '.png', '.afpk', '.txt', '.xml', '.sqlite', '.torrent', '.docx', '.doc',
+            '.jpg', '.jpeg', '.nfo', '.db', '.ini', '.url', '.sfv', '.md5', '.m3u', '.pls',
+            '.log', '.pdf', '.rtf', '.htm', '.html', '.part', '.ytdl', '.tmp'}
+KEEP_NAMES = {'_kes.v2.json', '_kes.v2.json5'}
+
+BRAND_FIX = {
+    'karaoke': 'Karaoke', 'karoke': 'Karaoke', '[karaoke': 'Karaoke', 'karaoke version': 'Karaoke',
+    'z karaoke': 'Z Karaoke', 'zoom': 'Zoom Karaoke', 'zoom karaoke': 'Zoom Karaoke',
+}
+# brands ranked best-first when choosing which copy of a song to keep
+BRAND_RANK = ['Sing King', 'KaraFun', 'Zoom Karaoke', 'Z Karaoke', 'Sunfly', 'Sound Choice',
+              'Chartbuster', 'Stingray', 'Karaoke Version', 'Party Tyme', 'CC Karaoke', 'Karaoke']
+
+EDIT_TAGS = re.compile(
+    r'\((?:[^)]*\b(?:radio edit|radio version|album version|single version|explicit|clean|'
+    r'edit|remaster(?:ed)?|karaoke version|instrumental version|with backing vocals|'
+    r'without backing vocals|no backing vocals|backing vocals|bv|official)\b[^)]*)\)', re.I)
+
+SMALL = {'a', 'an', 'the', 'and', 'but', 'or', 'nor', 'for', 'of', 'at', 'by', 'to', 'in',
+         'on', 'up', 'as', 'is', 'vs', 'vs.', 'feat.', 'ft.', 'de', 'la', 'le', 'el', 'n'}
+
+
+COMMON2 = {'me', 'my', 'on', 'in', 'up', 'we', 'us', 'it', 'is', 'be', 'do', 'go', 'so', 'no', 'oh', 'ok',
+           'hi', 'to', 'of', 'an', 'at', 'by', 'or', 'as', 'if', 'he', 'la', 'da', 'yo', 'ya', 'am', 'ah', 'eh'}
+
+
+def smart_title(s):
+    words = s.split(' ')
+    out = []
+    for i, w in enumerate(words):
+        lw = w.lower()
+        if w.isupper() and (any(c.isdigit() for c in w) or (len(w) == 2 and lw not in COMMON2)):
+            out.append(w)  # acronyms/numerals stay as written: 10 CC, UB40, U2
+        elif i and lw in SMALL:
+            out.append(lw)
+        elif re.fullmatch(r"[ivxlc]+", lw) and len(lw) <= 4 and lw not in {'i', 'cc', 'civil', 'cliv'}:
+            out.append(w.upper() if lw != 'i' else 'I')
+        else:
+            out.append(lw[:1].upper() + lw[1:])
+    return ' '.join(out)
+
+
+def fix_case(s):
+    letters = [c for c in s if c.isalpha()]
+    if len(letters) >= 4 and all(c.islower() for c in letters):
+        return smart_title(s)
+    if len(letters) >= 4 and all(c.isupper() for c in letters) and len(s.split()) >= 2:
+        return smart_title(s)
+    return s
+
+
+def clean_part(s):
+    s = s.replace('`', "'").replace('´', "'").replace('’', "'").replace('‘', "'")
+    s = s.replace('“', '"').replace('”', '"')
+    s = re.sub(r'\s{3,}', ' & ', s)          # "Brooks   Dunn" -> "Brooks & Dunn" (lost ampersand)
+    s = re.sub(r'\s+', ' ', s).strip(' .-_')
+    s = re.sub(r'\b(?:ft\.?|feat\.?|featuring)\s+', 'feat. ', s, flags=re.I)
+    s = re.sub(r'\s+&\s+', ' & ', s)
+    s = s.replace('/', '-')
+    s = re.sub(r'[\\:*?"<>|]', '', s)       # filesystem/SMB-hostile characters
+    return fix_case(s).strip()
+
+
+def parse_stem(stem):
+    """'001.ABBA - Chiquitita [Z Karaoke]' -> ('ABBA', 'Chiquitita', 'Z Karaoke'). None if unparseable."""
+    s = unicodedata.normalize('NFC', stem).strip()
+    s = s.replace('_', ' ') if ' ' not in s else s
+    brand = None
+    m = re.search(r'\s*\[+([^\]]*)\]?\s*$', s)
+    if m and m.group(1).strip():
+        brand = m.group(1).strip()
+        s = s[:m.start()]
+    else:
+        m = re.search(r'\s*\(\s*(karaoke(?: version)?|instrumental|zoom karaoke|sunfly)\s*\)\s*$', s, re.I)
+        if m:
+            brand = 'Karaoke'
+            s = s[:m.start()]
+    if brand:
+        brand = BRAND_FIX.get(brand.lower(), brand)
+        brand = clean_part(brand)
+    m = re.match(r'^\d{2,4}\s*[.]\s*(.+)$', s) or re.match(r'^\d{2,4}\s*[-_]\s+(.+)$', s)
+    if m and ' - ' in m.group(1):
+        s = m.group(1)
+    if ' - ' not in s:
+        if s.count('-') == 1:
+            a, t = s.split('-')
+        else:
+            return None
+    else:
+        a, t = s.split(' - ', 1)
+    a, t = clean_part(a), clean_part(t)
+    if not a or not t:
+        return None
+    return a, t, brand
+
+
+def main_artist(artist):
+    a = re.split(r'\s+(?:feat\.|ft\.|featuring|vs\.?)\s+', artist, maxsplit=1, flags=re.I)[0]
+    return a.strip() or artist
+
+
+def folder_name(artist):
+    a = main_artist(artist)
+    a = re.sub(r'[\\/:*?"<>|]', '', a).strip(' .')
+    return a or 'Unknown'
+
+
+def build_name(artist, title, brand):
+    return f"{artist} - {title}" + (f" [{brand}]" if brand else '')
+
+
+def _n(s):
+    s = unicodedata.normalize('NFKD', s.lower())
+    s = ''.join(c for c in s if not unicodedata.combining(c))
+    s = s.replace('&', ' and ')
+    s = re.sub(r"'", '', s)
+    s = re.sub(r'[^a-z0-9]+', ' ', s)
+    s = re.sub(r'^(the|a|an) ', '', s.strip())
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def song_key(artist, title):
+    a = re.split(r'\s+(?:feat\.|ft\.|featuring)\s+', artist, maxsplit=1, flags=re.I)[0]
+    t = EDIT_TAGS.sub('', title)
+    t = re.split(r'\s+(?:feat\.|ft\.|featuring)\s+', t, maxsplit=1, flags=re.I)[0]
+    t = re.sub(r'\(\s*\)', '', t)
+    return loose(a) + '|' + loose(t)
+
+
+def loose(s):
+    """'The 10 CC' and '10cc' compare equal."""
+    return _n(s).replace(' ', '')
+
+
+def tokens(s):
+    return [w for w in _n(s).split() if w not in {'and', 'feat', 'ft'}]
+
+
+def brand_rank(brand):
+    if not brand:
+        return len(BRAND_RANK) + 1
+    b = brand.lower()
+    for i, x in enumerate(BRAND_RANK):
+        if x.lower() == b or x.lower() in b:
+            return i
+    return len(BRAND_RANK)
+
+
+def fs_safe(name):
+    """Make an outside spelling (e.g. MusicBrainz) safe and typeable in a filename."""
+    s = unicodedata.normalize('NFC', name)
+    s = re.sub('[\u2010\u2011\u2012\u2013\u2014\u2212]', '-', s)
+    s = s.replace('\u2019', "'").replace('\u2018', "'").replace('\u201c', '"').replace('\u201d', '"').replace('\u2026', '...')
+    s = s.replace('/', '-')
+    s = re.sub(r'[\\:*?"<>|]', '', s)
+    return re.sub(r'\s+', ' ', s).strip(' .')

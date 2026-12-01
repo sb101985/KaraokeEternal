@@ -1,0 +1,204 @@
+"""YouTube search/match/download for karaoke videos (yt-dlp)."""
+import math
+import os
+import re
+import json
+import shutil
+import subprocess
+from names import tokens, clean_part
+
+HOLD = os.environ.get('HOLDING', '/holding')
+
+DEFAULT_TRUSTED = [
+    # channel name contains -> brand label used in the filename
+    ['Sing King', 'Sing King'],
+    ['KaraFun', 'KaraFun'],
+    ['Zoom Karaoke', 'Zoom Karaoke'],
+    ['Stingray Karaoke', 'Stingray'],
+    ['Karaoke Version', 'Karaoke Version'],
+    ['Sunfly', 'Sunfly'],
+    ['Party Tyme', 'Party Tyme'],
+    ['CC Karaoke', 'CC Karaoke'],
+]
+
+NEGATIVE = re.compile(
+    r'\b(cover|live|reaction|lesson|tutorial|piano|guitar|drum|drums|bass|acapella|a cappella|'
+    r'vocals? only|8d|slowed|sped up|nightcore|shorts|male key|female key|lower key|higher key|'
+    r'key of|\+\d|-\d semitone|semitones?|minus one|backing track only|reverb|loop|hour|1 hour|'
+    r'remix|mashup|medley|duet version|parody|cifra|letra|tradução|traduction|sub español)\b', re.I)
+JUNK_IN_TITLE = re.compile(
+    r'\s*(\|.*$|\((?:[^)]*\b(?:karaoke|instrumental|lyrics?|version|hd|4k|official|with lyrics)\b[^)]*)\)|'
+    r'\[(?:[^\]]*\b(?:karaoke|instrumental|lyrics?|version|hd|4k)\b[^\]]*)\]|'
+    r'\s-\s*karaoke version.*$|\bkaraoke version\b.*$|\s\*$|\bfrom zoom karaoke\b.*$)', re.I)
+
+
+def trusted_brand(channel, trusted):
+    ch = (channel or '').lower()
+    for i, (needle, brand) in enumerate(trusted):
+        if needle.lower() in ch:
+            return i, brand
+    return None, None
+
+
+def _cov(want, have):
+    w = tokens(want)
+    if not w:
+        return 0.0
+    h = set(tokens(have))
+    return sum(1 for x in w if x in h) / len(w)
+
+
+def _ydl(extra=None):
+    import yt_dlp
+    o = {'quiet': True, 'no_warnings': True, 'noprogress': True, 'skip_download': True,
+         'extract_flat': 'in_playlist', 'socket_timeout': 30}
+    if extra:
+        o.update(extra)
+    return yt_dlp.YoutubeDL(o)
+
+
+def search(query, n=20):
+    with _ydl() as y:
+        info = y.extract_info(f"ytsearch{n}:{query}", download=False)
+    out = []
+    for e in info.get('entries') or []:
+        if not e or not e.get('id'):
+            continue
+        out.append({'id': e['id'], 'title': e.get('title') or '', 'channel': e.get('channel') or e.get('uploader') or '',
+                    'duration': e.get('duration') or 0, 'views': e.get('view_count') or 0,
+                    'thumb': f"https://i.ytimg.com/vi/{e['id']}/mqdefault.jpg"})
+    return out
+
+
+def parse_video_title(vt, channel, want_artist=None):
+    """Return (artist, title) from a karaoke video title."""
+    s = vt
+    s = re.sub(r'^\s*karaoke\s*[:\-|]?\s*', '', s, flags=re.I)
+    for _ in range(3):
+        s = JUNK_IN_TITLE.sub('', s).strip()
+    s = re.sub(r'\s*[-–—]\s*$', '', s).strip()
+    parts = re.split(r'\s+[-–—]\s+', s, maxsplit=1)
+    if len(parts) < 2:
+        return None
+    a, b = parts[0], parts[1]
+    title_first = 'karafun' in channel.lower() or 'karaoke version' in channel.lower()
+    if want_artist:
+        title_first = _cov(want_artist, b) > _cov(want_artist, a)
+    artist, title = (b, a) if title_first else (a, b)
+    artist, title = clean_part(artist), clean_part(title)
+    if not artist or not title:
+        return None
+    return artist, title
+
+
+def score(e, artist, title, trusted):
+    vt = e['title']
+    pri, brand = trusted_brand(e['channel'], trusted)
+    tc, ac = _cov(title, vt), _cov(artist, vt)
+    neg = NEGATIVE.search(vt)
+    if neg and re.search(re.escape(neg.group(0)), title, re.I):
+        neg = None  # the song itself is called that (e.g. a Remix requested)
+    karaoke = bool(re.search(r'karaoke|instrumental|sing along', vt + ' ' + e['channel'], re.I))
+    s = 30 * tc + 20 * ac + (10 if karaoke else -25)
+    if pri is not None:
+        s += 40 - 2 * pri
+    if neg:
+        s -= 40
+    if not (60 <= (e['duration'] or 200) <= 900):
+        s -= 40
+    s += min(5, math.log10((e['views'] or 0) + 1))
+    auto = pri is not None and tc >= 0.8 and ac >= 0.5 and karaoke and not neg and 60 <= (e['duration'] or 200) <= 900
+    return round(s, 1), auto, brand
+
+
+def find_song(artist, title, trusted):
+    """Return (best_auto or None, ranked candidates)."""
+    res = search(f"{artist} {title} karaoke", 20)
+    ranked = []
+    for e in res:
+        s, auto, brand = score(e, artist, title, trusted)
+        e.update(score=s, auto=auto, brand=brand)
+        ranked.append(e)
+    ranked.sort(key=lambda x: -x['score'])
+    best = next((e for e in ranked if e['auto']), None)
+    return best, [e for e in ranked if e['score'] > 20][:8]
+
+
+def find_artist_songs(artist, trusted, n=40):
+    """Karaoke videos by an artist from trusted channels: [(artist, title, entry)]."""
+    res = search(f"{artist} karaoke", n)
+    out, seen = [], set()
+    for e in res:
+        pri, brand = trusted_brand(e['channel'], trusted)
+        if pri is None or NEGATIVE.search(e['title']) or not (60 <= (e['duration'] or 200) <= 900):
+            continue
+        p = parse_video_title(e['title'], e['channel'], artist)
+        if not p:
+            continue
+        a, t = p
+        if _cov(artist, a) < 0.8 or _cov(a, artist) < 0.6:
+            continue
+        k = ' '.join(tokens(t))
+        if k in seen:
+            continue
+        seen.add(k)
+        e['brand'] = brand
+        out.append((a, t, e))
+    return out
+
+
+def _probe(path):
+    try:
+        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,codec_name',
+                            '-of', 'json', path], capture_output=True, text=True, timeout=60)
+        st = json.loads(r.stdout).get('streams', [])
+        return {s['codec_type']: s['codec_name'] for s in st}
+    except Exception:
+        return {}
+
+
+def download(video_id, dest_path, log=None):
+    """Download a video as H.264/AAC MP4 to dest_path (without extension). Returns final path."""
+    import yt_dlp
+    inc = os.path.join(HOLD, 'incoming')
+    os.makedirs(inc, exist_ok=True)
+    opts = {
+        'quiet': True, 'no_warnings': True, 'noprogress': True,
+        'format': 'bv*[vcodec^=avc1][height<=1080]+ba[acodec^=mp4a]/b[ext=mp4][vcodec^=avc1]/bv*[height<=1080]+ba/b',
+        'merge_output_format': 'mp4', 'outtmpl': os.path.join(inc, '%(id)s.%(ext)s'),
+        'retries': 5, 'fragment_retries': 5, 'concurrent_fragment_downloads': 4, 'socket_timeout': 30,
+        'overwrites': True,
+    }
+    with yt_dlp.YoutubeDL(opts) as y:
+        info = y.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=True)
+        fn = y.prepare_filename(info)
+    if not os.path.exists(fn):
+        fn = os.path.splitext(fn)[0] + '.mp4'
+    codecs = _probe(fn)
+    final_tmp = os.path.join(inc, video_id + '.final.mp4')
+    if codecs.get('video') == 'h264' and codecs.get('audio') in ('aac', None):
+        if not fn.endswith('.mp4'):
+            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-c', 'copy', '-movflags', '+faststart',
+                            final_tmp], check=True, timeout=600)
+            os.remove(fn)
+        else:
+            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-c', 'copy', '-movflags', '+faststart',
+                            final_tmp], check=True, timeout=600)
+            os.remove(fn)
+    else:
+        if log:
+            log('transcode', fn, None, json.dumps(codecs))
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-c:v', 'libx264', '-preset', 'veryfast',
+                        '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
+                        final_tmp], check=True, timeout=3600)
+        os.remove(fn)
+    from organizer import mkdirs
+    mkdirs(os.path.dirname(dest_path))
+    out = dest_path + '.mp4'
+    shutil.move(final_tmp, out)
+    try:
+        os.chown(out, 99, 100)
+        os.chmod(out, 0o666)
+    except OSError:
+        pass
+    return out

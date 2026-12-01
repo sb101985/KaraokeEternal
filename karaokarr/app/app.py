@@ -1,0 +1,702 @@
+"""Karaokarr — requests, gradual fill and library upkeep for Karaoke Eternal."""
+import json
+import os
+import re
+import sqlite3
+import sys
+import threading
+import time
+import traceback
+import urllib.request
+import xml.etree.ElementTree as ET
+from contextlib import contextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+import organizer as org
+import youtube as yt
+import artists as am
+from names import build_name, folder_name, song_key, clean_part
+
+DATA = os.environ.get('DATA', '/data')
+KE_URL = os.environ.get('KE_URL', 'http://192.168.1.223:8094')
+KE_DB = os.environ.get('KE_DB', '/ke/database.sqlite3')
+KE_PATH_ID = int(os.environ.get('KE_PATH_ID', '2'))
+LIDARR_URL = os.environ.get('LIDARR_URL', 'http://192.168.1.223:8686')
+LIDARR_CONFIG = os.environ.get('LIDARR_CONFIG', '/lidarr/config.xml')
+STATIC = os.path.join(os.path.dirname(__file__), 'static')
+
+DEFAULTS = {
+    'trusted': yt.DEFAULT_TRUSTED,
+    'requests_enabled': True,
+    'fill_enabled': True,
+    'lidarr_enabled': True,
+    'fill_minutes': 4,          # one wanted search every N minutes
+    'daily_cap': 120,           # fill downloads per day (guest requests don't count)
+    'per_artist': 3,            # songs per Lidarr artist per rotation
+    'auto_organize': False,     # turned on after the first full cleanup
+    'organize_minutes': 30,
+    'holding_days': 30,
+    'request_rate_per_hour': 12,
+    'artist_fix': True,         # standardize artist names (Lidarr, then MusicBrainz)
+}
+SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
+
+os.makedirs(DATA, exist_ok=True)
+_db = sqlite3.connect(os.path.join(DATA, 'karaokarr.db'), check_same_thread=False, isolation_level=None)
+_db.row_factory = sqlite3.Row
+_db.execute('PRAGMA journal_mode=WAL')
+_lock = threading.RLock()
+
+
+@contextmanager
+def db():
+    with _lock:
+        yield _db
+
+
+with db() as c:
+    c.executescript('''
+    CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY, artist TEXT, title TEXT, requester TEXT, ip TEXT,
+        created REAL, updated REAL, status TEXT, detail TEXT, video TEXT, file TEXT, candidates TEXT);
+    CREATE TABLE IF NOT EXISTS wanted(id INTEGER PRIMARY KEY, kind TEXT, artist TEXT, title TEXT, source TEXT,
+        added REAL, last_searched REAL, attempts INTEGER DEFAULT 0, status TEXT DEFAULT 'wanted', detail TEXT,
+        ref TEXT, ext_id TEXT, found INTEGER DEFAULT 0, UNIQUE(kind, artist, title, source));
+    CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts REAL, op TEXT, src TEXT, dst TEXT, info TEXT);
+    CREATE TABLE IF NOT EXISTS downloads(id INTEGER PRIMARY KEY, ts REAL, video TEXT, file TEXT, origin TEXT);
+    CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
+    CREATE INDEX IF NOT EXISTS w_pick ON wanted(status, last_searched);
+    ''')
+
+
+def setting(k):
+    with db() as c:
+        r = c.execute('SELECT v FROM settings WHERE k=?', (k,)).fetchone()
+    return json.loads(r['v']) if r else DEFAULTS.get(k)
+
+
+def set_setting(k, v):
+    with db() as c:
+        c.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', (k, json.dumps(v)))
+
+
+def log(op, src, dst=None, info=''):
+    with db() as c:
+        c.execute('INSERT INTO events(ts,op,src,dst,info) VALUES(?,?,?,?,?)', (time.time(), op, src, dst, info))
+    print(f"[{op}] {src} -> {dst or ''} {info}", flush=True)
+
+
+MAPPER = None  # set after db helpers exist
+
+STATE = {'index': {}, 'songs': 0, 'artists': 0, 'last_organize': None, 'last_organize_result': None,
+         'busy': '', 'scan_due': 0, 'last_lidarr': 0, 'preview': None, 'ytdlp': '', 'last_error': '',
+         'unparsed': 0, 'organizing': False}
+
+
+# ---------------------------------------------------------------- Karaoke Eternal
+def ke_token():
+    import jwt
+    con = sqlite3.connect(f'file:{KE_DB}?mode=ro&immutable=1', uri=True)
+    key = json.loads(con.execute("SELECT data FROM prefs WHERE key='jwtKey'").fetchone()[0])
+    uid, uname = con.execute("SELECT u.userId, u.username FROM users u JOIN roles r ON r.roleId=u.roleId "
+                             "WHERE r.name='admin' ORDER BY (u.username='root') DESC LIMIT 1").fetchone()
+    con.close()
+    now = int(time.time())
+    return jwt.encode({'isAdmin': True, 'isGuest': False, 'name': 'Karaokarr', 'roomId': None,
+                       'userId': uid, 'username': uname, 'iat': now, 'exp': now + 600}, key, algorithm='HS256')
+
+
+def ke_scan():
+    try:
+        req = urllib.request.Request(f'{KE_URL}/api/prefs/path/{KE_PATH_ID}/scan', method='POST', data=b'{}',
+                                     headers={'Cookie': 'keToken=' + ke_token(), 'Content-Type': 'application/json'})
+        urllib.request.urlopen(req, timeout=30).read()
+        log('ke-scan', 'Karaoke Eternal', None, 'rescan requested')
+    except Exception as e:
+        log('error', 'Karaoke Eternal scan', None, str(e))
+
+
+def want_scan():
+    STATE['scan_due'] = STATE['scan_due'] or time.time() + 45
+
+
+# ---------------------------------------------------------------- library
+def refresh_index(units=None):
+    if units is None:
+        units, _ = org.scan()
+    STATE['index'] = org.library_index(units)
+    STATE['songs'] = len(STATE['index'])
+    STATE['artists'] = len({k.split('|')[0] for k in STATE['index']})
+    STATE['unparsed'] = sum(1 for u in units if u.kind in ('video', 'cdg', 'zip') and not u.parsed)
+
+
+def have(artist, title):
+    return STATE['index'].get(song_key(artist, title))
+
+
+def on_hold(u, info, held):
+    if not info.startswith(('nolyrics', 'orphan')) or not u.parsed:
+        return
+    a, t, _ = u.parsed
+    with db() as c:
+        c.execute('INSERT OR IGNORE INTO wanted(kind,artist,title,source,added,ref) VALUES(?,?,?,?,?,?)',
+                  ('song', a, t, 'no-lyrics', time.time(), json.dumps(list(held.values()))))
+
+
+def register_artists(units):
+    counts = {}
+    for u in units:
+        if u.kind in ('video', 'cdg', 'zip') and u.parsed:
+            counts[u.parsed[0]] = counts.get(u.parsed[0], 0) + 1
+    MAPPER.register(counts)
+
+
+def organize(dry=False):
+    STATE['busy'] = 'Scanning library'
+    units, junk = org.scan()
+    register_artists(units)
+    acts = org.plan(units, junk, MAPPER.canonical if setting('artist_fix') else None)
+    summ = org.summarize(acts)
+    if dry:
+        sample = []
+        for op, x, dest, info in acts:
+            if op == 'rename' and len([s for s in sample if s['op'] == 'rename']) < 40:
+                sample.append({'op': op, 'from': os.path.relpath(x.main, org.LIB),
+                               'to': os.path.relpath(os.path.join(dest[0], dest[1] + os.path.splitext(x.main)[1]), org.LIB)})
+            elif op == 'hold' and len([s for s in sample if s['op'] == op and s['info'][:5] == info[:5]]) < 15:
+                sample.append({'op': op, 'from': os.path.relpath(x.main, org.LIB), 'info': info})
+        STATE['preview'] = {'ts': time.time(), 'summary': summ, 'sample': sample}
+        refresh_index(units)
+        STATE['busy'] = ''
+        return STATE['preview']
+    STATE['busy'] = f'Organizing ({sum(summ.values())} changes)'
+    STATE['organizing'] = True
+    os.makedirs(os.path.join(DATA, 'organize-logs'), exist_ok=True)
+    lf = open(os.path.join(DATA, 'organize-logs', time.strftime('%Y%m%d-%H%M%S') + '.tsv'), 'a')
+
+    def _log(op, s, d, i):
+        lf.write(f"{op}\t{s}\t{d or ''}\t{i}\n")
+        if op in ('error', 'hold', 'move') or len(acts) < 400:
+            log(op, s, d, i)
+    try:
+        res = org.execute(acts, _log, on_hold=on_hold)
+        org.purge_holding(setting('holding_days'), log)
+    finally:
+        lf.close()
+        STATE['organizing'] = False
+    STATE['last_organize'] = time.time()
+    STATE['last_organize_result'] = dict(res)
+    if sum(res.values()):
+        log('organize', 'library', None, json.dumps(dict(res)))
+        want_scan()
+    refresh_index()
+    STATE['busy'] = ''
+    return dict(res)
+
+
+# ---------------------------------------------------------------- downloads
+def downloads_today():
+    t = time.localtime()
+    start = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
+    with db() as c:
+        return c.execute("SELECT COUNT(*) FROM downloads WHERE ts>=? AND origin!='request'", (start,)).fetchone()[0]
+
+
+def lib_dest(artist, title, brand):
+    fn = folder_name(artist)
+    try:
+        for d in os.listdir(org.LIB):
+            if org.loose(d) == org.loose(fn):
+                fn = d
+                break
+    except OSError:
+        pass
+    return os.path.join(org.LIB, fn, build_name(artist, title, brand))
+
+
+def fetch(entry, artist, title, origin):
+    """Download a chosen video into the library. Returns path."""
+    p = yt.parse_video_title(entry['title'], entry['channel'], artist)
+    if p and yt._cov(title, p[1]) >= 0.8 and yt._cov(artist, p[0]) >= 0.5:
+        artist, title = p  # the channel's spelling is usually cleaner than what was typed
+    brand = entry.get('brand') or yt.trusted_brand(entry['channel'], setting('trusted'))[1] or 'Karaoke'
+    STATE['busy'] = f'Downloading {artist} - {title}'
+    path = yt.download(entry['id'], lib_dest(artist, title, brand), log)
+    with db() as c:
+        c.execute('INSERT INTO downloads(ts,video,file,origin) VALUES(?,?,?,?)', (time.time(), entry['id'], path, origin))
+    STATE['index'][song_key(artist, title)] = f'{artist} - {title}'
+    STATE['songs'] = len(STATE['index'])
+    log('download', entry['id'], path, f'{origin}: {entry["channel"]} — {entry["title"]}')
+    want_scan()
+    STATE['busy'] = ''
+    return path
+
+
+def upd_req(rid, **kw):
+    kw['updated'] = time.time()
+    with db() as c:
+        c.execute(f"UPDATE requests SET {','.join(k + '=?' for k in kw)} WHERE id=?", (*kw.values(), rid))
+
+
+def process_request(r):
+    rid, a, t = r['id'], r['artist'], r['title']
+    h = have(a, t)
+    if h:
+        return upd_req(rid, status='exists', detail=f'Already in the library as “{h}”')
+    upd_req(rid, status='searching', detail='Searching YouTube')
+    STATE['busy'] = f'Searching for {a} - {t}'
+    best, cands = yt.find_song(a, t, setting('trusted'))
+    if best:
+        upd_req(rid, status='downloading', detail=f'{best["channel"]}: {best["title"]}', video=best['id'])
+        path = fetch(best, a, t, 'request')
+        upd_req(rid, status='done', file=os.path.relpath(path, org.LIB), detail=f'Added from {best["channel"]}')
+    elif cands:
+        upd_req(rid, status='review', candidates=json.dumps(cands),
+                detail='No confident match — waiting for Stephen to pick a version')
+    else:
+        upd_req(rid, status='notfound', detail='No karaoke version found on YouTube')
+    STATE['busy'] = ''
+
+
+def pick_wanted():
+    now = time.time()
+    with db() as c:
+        rows = c.execute("SELECT * FROM wanted WHERE status IN ('wanted','notfound') AND (kind='song' OR ?) "
+                         "ORDER BY (last_searched IS NOT NULL), last_searched, "
+                         "CASE source WHEN 'no-lyrics' THEN 1 WHEN 'manual' THEN 2 ELSE 3 END, added DESC LIMIT 1",
+                         (1 if setting('lidarr_enabled') else 0,)).fetchall()
+    return rows[0] if rows else None
+
+
+def fill_tick():
+    w = pick_wanted()
+    if not w:
+        return
+    with db() as c:
+        c.execute('UPDATE wanted SET last_searched=?, attempts=attempts+1 WHERE id=?', (time.time(), w['id']))
+    trusted = setting('trusted')
+    if w['kind'] == 'song':
+        if have(w['artist'], w['title']):
+            for p in json.loads(w['ref'] or '[]'):  # a playable copy exists, the lyric-less file can go
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+            with db() as c:
+                c.execute("UPDATE wanted SET status='done', detail='Already in library' WHERE id=?", (w['id'],))
+            return
+        STATE['busy'] = f'Searching for {w["artist"]} - {w["title"]}'
+        best, cands = yt.find_song(w['artist'], w['title'], trusted)
+        if best:
+            path = fetch(best, w['artist'], w['title'], w['source'])
+            for p in json.loads(w['ref'] or '[]'):  # replaced: the lyric-less originals can go
+                try:
+                    os.remove(p)
+                    log('delete', p, None, 'replaced by karaoke video')
+                except OSError:
+                    pass
+            with db() as c:
+                c.execute("UPDATE wanted SET status='done', found=1, detail=? WHERE id=?",
+                          (os.path.relpath(path, org.LIB), w['id']))
+        else:
+            with db() as c:
+                c.execute("UPDATE wanted SET status='notfound', detail=? WHERE id=?",
+                          ('No confident match' + (f' ({len(cands)} possible)' if cands else ''), w['id']))
+    else:  # artist rotation (Lidarr)
+        STATE['busy'] = f'Looking for {w["artist"]} karaoke'
+        got = 0
+        found = yt.find_artist_songs(w['artist'], trusted)
+        for a, t, e in found:
+            if got >= setting('per_artist') or downloads_today() >= setting('daily_cap'):
+                break
+            if have(a, t):
+                continue
+            fetch(e, a, t, 'lidarr')
+            got += 1
+        missing = sum(1 for a, t, e in found if not have(a, t))
+        with db() as c:
+            c.execute("UPDATE wanted SET found=found+?, status=?, detail=? WHERE id=?",
+                      (got, 'wanted' if missing else 'done' if found else 'notfound',
+                       f'{len(found)} on YouTube, {missing} still missing', w['id']))
+    STATE['busy'] = ''
+
+
+def lidarr_artists():
+    key = ET.parse(LIDARR_CONFIG).getroot().findtext('ApiKey')
+    req = urllib.request.Request(f'{LIDARR_URL}/api/v1/artist', headers={'X-Api-Key': key})
+    return json.loads(urllib.request.urlopen(req, timeout=60).read())
+
+
+def lidarr_sync():
+    try:
+        arts = lidarr_artists()
+    except Exception as e:
+        log('error', 'Lidarr sync', None, str(e))
+        return
+    try:
+        fixed = MAPPER.apply_lidarr([(a['artistName'], a.get('foreignArtistId')) for a in arts])
+        if fixed:
+            log('artist', 'Lidarr', None, f'{fixed} artist names standardized from Lidarr')
+    except Exception as e:
+        log('error', 'Lidarr artist names', None, str(e))
+    n = 0
+    with db() as c:
+        for a in arts:
+            added = a.get('added') or ''
+            try:
+                ts = time.mktime(time.strptime(added[:19], '%Y-%m-%dT%H:%M:%S'))
+            except Exception:
+                ts = 0
+            cur = c.execute('INSERT OR IGNORE INTO wanted(kind,artist,title,source,added,ext_id) VALUES(?,?,?,?,?,?)',
+                            ('artist', a['artistName'], '', 'lidarr', ts, str(a.get('id'))))
+            n += cur.rowcount
+    STATE['last_lidarr'] = time.time()
+    if n:
+        log('lidarr', 'Lidarr', None, f'{n} new artists added to the fill rotation')
+
+
+def ytdlp_update():
+    import subprocess
+    r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-U', 'yt-dlp[default]'],
+                       capture_output=True, text=True)
+    return r.returncode == 0
+
+
+def artist_worker():
+    """MusicBrainz lookups, one per second at most, in the background."""
+    try:
+        units, _ = org.scan()
+        register_artists(units)
+        if setting('lidarr_enabled'):
+            lidarr_sync()
+    except Exception as e:
+        log('error', 'artist names', None, str(e))
+    while True:
+        try:
+            if setting('artist_fix') and MAPPER.tick():
+                continue
+        except Exception as e:
+            log('error', 'MusicBrainz', None, str(e)[:300])
+            time.sleep(60)
+        time.sleep(20)
+
+
+def worker():
+    last_fill = last_org = 0
+    last_upd = time.time()
+    try:
+        refresh_index()
+    except Exception as e:
+        log('error', 'startup scan', None, str(e))
+    while True:
+        try:
+            with db() as c:
+                r = c.execute("SELECT * FROM requests WHERE status='pending' ORDER BY created LIMIT 1").fetchone()
+            if r:
+                try:
+                    process_request(r)
+                except Exception as e:
+                    upd_req(r['id'], status='failed', detail=str(e)[:300])
+                    log('error', f'request {r["artist"]} - {r["title"]}', None, str(e))
+                continue
+            now = time.time()
+            if STATE['scan_due'] and now >= STATE['scan_due']:
+                STATE['scan_due'] = 0
+                ke_scan()
+            if setting('auto_organize') and now - last_org > setting('organize_minutes') * 60:
+                last_org = now
+                organize()
+                continue
+            if setting('lidarr_enabled') and now - STATE['last_lidarr'] > 86400:
+                lidarr_sync()
+            if setting('fill_enabled') and now - last_fill > setting('fill_minutes') * 60 \
+                    and downloads_today() < setting('daily_cap') and not STATE['organizing']:
+                last_fill = now
+                fill_tick()
+                continue
+            if now - last_upd > 86400:
+                last_upd = now
+                if ytdlp_update():
+                    log('update', 'yt-dlp', None, 'updated; restarting')
+                    os.execv(sys.executable, [sys.executable] + sys.argv)
+        except Exception as e:
+            STATE['busy'] = ''
+            STATE['last_error'] = str(e)
+            log('error', 'worker', None, traceback.format_exc()[-600:])
+            time.sleep(30)
+        time.sleep(3)
+
+
+# ---------------------------------------------------------------- web
+app = FastAPI(docs_url=None, redoc_url=None)
+app.mount('/static', StaticFiles(directory=STATIC), name='static')
+_rate = {}
+
+
+def client_ip(req: Request):
+    return req.headers.get('x-real-ip') or (req.headers.get('x-forwarded-for') or '').split(',')[0].strip() \
+        or (req.client.host if req.client else '')
+
+
+def rows(sql, args=()):
+    with db() as c:
+        return [dict(r) for r in c.execute(sql, args).fetchall()]
+
+
+@app.post('/public/request')
+async def public_request(req: Request):
+    if not setting('requests_enabled'):
+        raise HTTPException(503, 'Requests are paused right now')
+    b = await req.json()
+    a, t = clean_part(str(b.get('artist', ''))[:120]), clean_part(str(b.get('title', ''))[:160])
+    who = str(b.get('name', ''))[:60].strip()
+    if not a or not t:
+        raise HTTPException(400, 'Please enter both the artist and the song title')
+    ip = client_ip(req)
+    now = time.time()
+    hits = [x for x in _rate.get(ip, []) if now - x < 3600]
+    if len(hits) >= setting('request_rate_per_hour'):
+        raise HTTPException(429, 'That’s a lot of requests — try again in a bit')
+    _rate[ip] = hits + [now]
+    h = have(a, t)
+    with db() as c:
+        dup = c.execute("SELECT id FROM requests WHERE artist=? COLLATE NOCASE AND title=? COLLATE NOCASE "
+                        "AND status IN ('pending','searching','downloading','review')", (a, t)).fetchone()
+        if dup:
+            return {'id': dup['id'], 'status': 'pending', 'message': 'Already requested — it’s on the way'}
+        st, det = ('exists', f'Already in the library as “{h}”') if h else ('pending', 'Queued')
+        cur = c.execute('INSERT INTO requests(artist,title,requester,ip,created,updated,status,detail) '
+                        'VALUES(?,?,?,?,?,?,?,?)', (a, t, who, ip, now, now, st, det))
+    return {'id': cur.lastrowid, 'status': st, 'message': det}
+
+
+@app.get('/public/request/{rid}')
+def public_status(rid: int):
+    r = rows('SELECT id,artist,title,status,detail,updated FROM requests WHERE id=?', (rid,))
+    if not r:
+        raise HTTPException(404)
+    return r[0]
+
+
+@app.get('/public/logo.svg')
+def logo():
+    return FileResponse(os.path.join(STATIC, 'baylorlab-logo.svg'), media_type='image/svg+xml')
+
+
+_qr = {}
+
+
+@app.get('/public/qr.svg')
+def qr(url: str = 'https://karaoke.baylorlab.com/'):
+    if url not in _qr:
+        import io
+        import qrcode
+        import qrcode.image.svg
+        img = qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=1)
+        b = io.BytesIO()
+        img.save(b)
+        _qr[url] = b.getvalue()
+    from fastapi.responses import Response
+    return Response(_qr[url], media_type='image/svg+xml', headers={'Cache-Control': 'max-age=86400'})
+
+
+@app.get('/', response_class=HTMLResponse)
+def admin_page():
+    return FileResponse(os.path.join(STATIC, 'index.html'))
+
+
+@app.get('/favicon.png')
+def fav():
+    return FileResponse(os.path.join(STATIC, 'favicon.png'))
+
+
+@app.get('/api/overview')
+def overview():
+    with db() as c:
+        rc = {r['status']: r['n'] for r in c.execute('SELECT status, COUNT(*) n FROM requests GROUP BY status')}
+        wc = {f"{r['source']}:{r['status']}": r['n'] for r in
+              c.execute('SELECT source, status, COUNT(*) n FROM wanted GROUP BY source, status')}
+        dl = c.execute('SELECT COUNT(*) FROM downloads').fetchone()[0]
+    return {'songs': STATE['songs'], 'artists': STATE['artists'], 'unparsed': STATE['unparsed'],
+            'requests': rc, 'wanted': wc, 'downloads_total': dl, 'downloads_today': downloads_today(),
+            'busy': STATE['busy'], 'last_organize': STATE['last_organize'],
+            'last_organize_result': STATE['last_organize_result'], 'preview': STATE['preview'],
+            'last_error': STATE['last_error'], 'settings': {k: setting(k) for k in DEFAULTS}}
+
+
+@app.get('/api/homepage')
+def homepage_widget():
+    with db() as c:
+        pend = c.execute("SELECT COUNT(*) FROM requests WHERE status IN ('pending','searching','downloading','review')").fetchone()[0]
+        want = c.execute("SELECT COUNT(*) FROM wanted WHERE status IN ('wanted','notfound')").fetchone()[0]
+    return {'songs': STATE['songs'], 'requests': pend, 'wanted': want, 'today': downloads_today()}
+
+
+@app.get('/api/requests')
+def list_requests(limit: int = 200):
+    return rows('SELECT * FROM requests ORDER BY CASE status WHEN \'review\' THEN 0 WHEN \'pending\' THEN 1 '
+                'ELSE 2 END, created DESC LIMIT ?', (limit,))
+
+
+@app.post('/api/requests/{rid}/pick')
+async def pick(rid: int, req: Request):
+    b = await req.json()
+    r = rows('SELECT * FROM requests WHERE id=?', (rid,))
+    if not r:
+        raise HTTPException(404)
+    r = r[0]
+    cands = json.loads(r['candidates'] or '[]')
+    e = next((x for x in cands if x['id'] == b.get('video')), None)
+    if not e:
+        raise HTTPException(400, 'unknown candidate')
+    upd_req(rid, status='downloading', video=e['id'], detail=f'{e["channel"]}: {e["title"]}')
+
+    def go():
+        try:
+            p = fetch(e, r['artist'], r['title'], 'request')
+            upd_req(rid, status='done', file=os.path.relpath(p, org.LIB), detail=f'Added from {e["channel"]}')
+        except Exception as ex:
+            upd_req(rid, status='failed', detail=str(ex)[:300])
+    threading.Thread(target=go, daemon=True).start()
+    return {'ok': True}
+
+
+@app.post('/api/requests/{rid}/{action}')
+def req_action(rid: int, action: str):
+    if action == 'retry':
+        upd_req(rid, status='pending', detail='Queued again', candidates=None)
+    elif action == 'reject':
+        upd_req(rid, status='rejected', detail='Dismissed')
+    elif action == 'delete':
+        with db() as c:
+            c.execute('DELETE FROM requests WHERE id=?', (rid,))
+    else:
+        raise HTTPException(400)
+    return {'ok': True}
+
+
+@app.get('/api/wanted')
+def list_wanted(source: str = '', status: str = '', q: str = '', limit: int = 300):
+    sql, a = 'SELECT * FROM wanted WHERE 1', []
+    if source:
+        sql += ' AND source=?'
+        a.append(source)
+    if status:
+        sql += ' AND status=?'
+        a.append(status)
+    if q:
+        sql += ' AND (artist LIKE ? OR title LIKE ?)'
+        a += [f'%{q}%', f'%{q}%']
+    sql += ' ORDER BY (last_searched IS NOT NULL), last_searched DESC, added DESC LIMIT ?'
+    a.append(limit)
+    return rows(sql, a)
+
+
+@app.post('/api/wanted')
+async def add_wanted(req: Request):
+    b = await req.json()
+    n = 0
+    with db() as c:
+        for line in str(b.get('lines', '')).splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if ' - ' in line:
+                a, t = [clean_part(x) for x in line.split(' - ', 1)]
+                kind = 'song'
+            else:
+                a, t, kind = clean_part(line), '', 'artist'
+            cur = c.execute('INSERT OR IGNORE INTO wanted(kind,artist,title,source,added) VALUES(?,?,?,?,?)',
+                            (kind, a, t, 'manual', time.time()))
+            n += cur.rowcount
+    return {'added': n}
+
+
+@app.post('/api/wanted/{wid}/{action}')
+def wanted_action(wid: int, action: str):
+    with db() as c:
+        if action == 'next':
+            c.execute("UPDATE wanted SET last_searched=NULL, status='wanted', added=? WHERE id=?", (time.time(), wid))
+        elif action == 'delete':
+            c.execute('DELETE FROM wanted WHERE id=?', (wid,))
+        else:
+            raise HTTPException(400)
+    return {'ok': True}
+
+
+@app.get('/api/events')
+def events(limit: int = 150, op: str = ''):
+    if op:
+        return rows('SELECT * FROM events WHERE op=? ORDER BY id DESC LIMIT ?', (op, limit))
+    return rows("SELECT * FROM events WHERE op NOT IN ('rename','delete') OR id > (SELECT MAX(id)-60 FROM events) "
+                "ORDER BY id DESC LIMIT ?", (limit,))
+
+
+@app.put('/api/settings')
+async def put_settings(req: Request):
+    b = await req.json()
+    for k, v in b.items():
+        if k in DEFAULTS:
+            set_setting(k, v)
+    return {k: setting(k) for k in DEFAULTS}
+
+
+@app.post('/api/organize/{mode}')
+def organize_now(mode: str):
+    if STATE['organizing']:
+        raise HTTPException(409, 'Already organizing')
+    if mode == 'preview':
+        return organize(dry=True)
+    if mode == 'run':
+        threading.Thread(target=organize, daemon=True).start()
+        return {'started': True}
+    raise HTTPException(400)
+
+
+@app.post('/api/scan')
+def scan_now():
+    ke_scan()
+    return {'ok': True}
+
+
+@app.post('/api/lidarr-sync')
+def lidarr_now():
+    threading.Thread(target=lidarr_sync, daemon=True).start()
+    return {'ok': True}
+
+
+@app.get('/api/artists')
+def list_artists(status: str = 'review', q: str = '', limit: int = 200):
+    sql, a = 'SELECT * FROM artist_map WHERE 1', []
+    if status == 'changed':
+        sql += " AND status IN ('auto','manual') AND canonical IS NOT NULL AND canonical != raw"
+    elif status:
+        sql += ' AND status=?'
+        a.append(status)
+    if q:
+        sql += ' AND (raw LIKE ? OR canonical LIKE ?)'
+        a += [f'%{q}%', f'%{q}%']
+    sql += ' ORDER BY songs DESC, raw LIMIT ?'
+    a.append(limit)
+    return {'stats': MAPPER.stats(), 'rows': rows(sql, a)}
+
+
+@app.post('/api/artists/{key}')
+async def set_artist(key: str, req: Request):
+    b = await req.json()
+    MAPPER.set_manual(key, None if b.get('ignore') else str(b.get('canonical', '')).strip() or None)
+    return {'ok': True}
+
+
+@app.get('/api/search')
+def search_test(artist: str, title: str):
+    best, cands = yt.find_song(artist, title, setting('trusted'))
+    return {'best': best, 'candidates': cands, 'have': have(artist, title)}
+
+
+MAPPER = am.ArtistMapper(db, log)
+threading.Thread(target=worker, daemon=True).start()
+threading.Thread(target=artist_worker, daemon=True).start()

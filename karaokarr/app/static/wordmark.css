@@ -1,0 +1,27 @@
+/* Wordmark: KARAOKARR over VIPER (same convention as Stephen's other pages) */
+header > h1 {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+}
+header > h1::before {
+  content: "KARAOKARR";
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  background: linear-gradient(135deg, #7dd3fc, #91affb, #a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+header > h1::after {
+  content: "VIPER";
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .42em;
+  color: #8a93a1;
+}
+header > h1 span { display: none; }
