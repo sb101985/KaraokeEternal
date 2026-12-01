@@ -19,6 +19,7 @@ import organizer as org
 import youtube as yt
 import artists as am
 import images as ai
+import names
 from names import build_name, folder_name, song_key, clean_part
 
 DATA = os.environ.get('DATA', '/data')
@@ -75,6 +76,17 @@ with db() as c:
     CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
     CREATE INDEX IF NOT EXISTS w_pick ON wanted(status, last_searched);
     ''')
+
+    # one-time repair: disc codes ('VSPH04-706 - Artist - Title') were read as the artist
+    for r in c.execute("SELECT id, artist, title FROM wanted WHERE kind='song'").fetchall():
+        if re.fullmatch(r'[A-Z]{2,6}\s?\d{1,5}[A-Z]?(?:[-_.]\d{1,3})?', r['artist'] or '') and ' - ' in (r['title'] or ''):
+            parsed = names.parse_stem(r['title'])
+            a2, t2 = (parsed[0], parsed[1]) if parsed else r['title'].split(' - ', 1)
+            try:
+                c.execute("UPDATE wanted SET artist=?, title=?, status='wanted', attempts=0, last_searched=NULL, detail=NULL "
+                          "WHERE id=?", (a2.strip(), t2.strip(), r['id']))
+            except sqlite3.IntegrityError:
+                c.execute('DELETE FROM wanted WHERE id=?', (r['id'],))
 
 
 def setting(k):

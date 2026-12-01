@@ -89,6 +89,10 @@ def parse_stem(stem):
     m = re.match(r'^\d{2,4}\s*[.]\s*(.+)$', s) or re.match(r'^\d{2,4}\s*[-_]\s+(.+)$', s)
     if m and ' - ' in m.group(1):
         s = m.group(1)
+    # disc/track codes in front: 'VSPH01-101 - 10CC - I'm Not in Love', 'SC8123-04 - ...', 'ZKL019-24 - ...'
+    m = re.match(r'^([A-Z]{2,6}\s?\d{1,5}[A-Z]?(?:[-_.]\d{1,3})?)\s*-\s+(.+)$', s)
+    if m and ' - ' in m.group(2) and not re.fullmatch(r'[A-Z]{2,4}\d{1,3}', m.group(1)):
+        s = m.group(2)
     if ' - ' not in s:
         if s.count('-') == 1:
             a, t = s.split('-')
