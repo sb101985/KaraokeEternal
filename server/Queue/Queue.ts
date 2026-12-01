@@ -6,6 +6,18 @@ import { QueueItem } from '../../shared/types.js'
 
 const log = getLogger('Queue')
 
+// Baylor Lab: typed singer names live in their own table (created on demand, outside
+// the migration chain) so this fork's database stays usable by upstream builds
+let singerTableReady = false
+function ensureSingerTable () {
+  if (singerTableReady) return
+  db.exec(`CREATE TABLE IF NOT EXISTS "queueSingers" (
+    "queueId" integer PRIMARY KEY NOT NULL,
+    "name" text NOT NULL
+  )`)
+  singerTableReady = true
+}
+
 interface QueueEntityBuilding {
   queueId: number
   songId: number
@@ -60,6 +72,7 @@ class Queue {
    * Get queued items for a given room
    */
   static get (roomId: number): { result: number[], entities: Record<number, QueueItem> } {
+    ensureSingerTable()
     const chain: number[] = []
     const orphaned = new Set<number>()
     const entities: Record<number, QueueEntityBuilding> = {}
@@ -74,7 +87,8 @@ class Queue {
       SELECT queueId, songId, queue.userId, prevQueueId,
         media.mediaId, media.relPath, media.pitch, userPitches.pitch AS userPitch,
         media.rgTrackGain, media.rgTrackPeak,
-        users.name AS userDisplayName, users.dateUpdated AS userDateUpdated,
+        COALESCE(queueSingers.name, users.name) AS userDisplayName, queueSingers.name AS singerName,
+        users.dateUpdated AS userDateUpdated,
         paths.pathId, paths.data AS pathData,
         -- the only aggregate here, so sqlite's bare column rule makes every
         -- media.* above come from the row it picked: adding a second aggregate
@@ -84,6 +98,7 @@ class Queue {
         MAX(isPreferred) AS isPreferred
       FROM queue
         INNER JOIN users USING(userId)
+        LEFT JOIN queueSingers USING(queueId)
         LEFT JOIN media USING(songId)
         LEFT JOIN paths USING(pathId)
         LEFT JOIN userPitches ON userPitches.mediaId = media.mediaId AND userPitches.userId = queue.userId
@@ -103,6 +118,7 @@ class Queue {
       rgTrackGain: number | null
       rgTrackPeak: number | null
       userDisplayName: string
+      singerName: string | null
       userDateUpdated: number
       pathId: number | null
       pathData: string | null
@@ -252,6 +268,10 @@ class Queue {
         throw new Error(`Could not remove queueId: ${queueId}`)
       }
 
+      ensureSingerTable()
+      const delSinger = sql`DELETE FROM queueSingers WHERE queueId = ${queueId}`
+      db.run(String(delSinger), delSinger.parameters)
+
       // close the gap
       const updateQuery = sql`
         UPDATE queue
@@ -280,6 +300,45 @@ class Queue {
     `
     const res = db.get<{ count: number }>(String(query), query.parameters)
     return res.count === ids.length
+  }
+
+  /**
+   * Baylor Lab: set who sings a queued song. A name that matches an account makes that
+   * account the singer; any other name is shown as typed.
+   */
+  static setSinger ({ queueId, roomId, userId, name }: { queueId: number, roomId: number, userId?: number | null, name?: string | null }): void {
+    ensureSingerTable()
+    const trimmed = (name ?? '').trim().slice(0, 64)
+
+    if (!userId && trimmed) {
+      const q = sql`SELECT userId FROM users WHERE name = ${trimmed} COLLATE NOCASE OR username = ${trimmed} COLLATE NOCASE LIMIT 1`
+      const match = db.get<{ userId: number }>(String(q), q.parameters)
+      if (match) userId = match.userId
+    }
+
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      const exists = sql`SELECT 1 AS ok FROM queue WHERE queueId = ${queueId} AND roomId = ${roomId}`
+      if (!db.get(String(exists), exists.parameters)) throw new Error('Queue item not found')
+
+      if (userId) {
+        const upd = sql`UPDATE queue SET userId = ${userId} WHERE queueId = ${queueId}`
+        db.run(String(upd), upd.parameters)
+        const del = sql`DELETE FROM queueSingers WHERE queueId = ${queueId}`
+        db.run(String(del), del.parameters)
+      } else if (trimmed) {
+        const ins = sql`INSERT INTO queueSingers (queueId, name) VALUES (${queueId}, ${trimmed})
+          ON CONFLICT(queueId) DO UPDATE SET name = excluded.name`
+        db.run(String(ins), ins.parameters)
+      } else {
+        const del = sql`DELETE FROM queueSingers WHERE queueId = ${queueId}`
+        db.run(String(del), del.parameters)
+      }
+      db.exec('COMMIT')
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
   }
 
   /**

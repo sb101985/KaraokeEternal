@@ -8,7 +8,9 @@
   display: flex;
   align-items: center;
   overflow: hidden;
-  background-color: hsl(var(--hue-blue), 40%, 6%);
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
   margin: var(--space-s) 0;
   line-height: normal;
 
@@ -37,6 +39,7 @@
   width: var(--image-width);
   aspect-ratio: 4 / 3;
   overflow: hidden;
+  border-radius: 10px;
 
   img {
     width: 100%;
@@ -72,12 +75,13 @@
 
 .title {
   color: var(--color-gray-9);
-  font-size: 1.25rem;
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .artist {
   color: var(--color-gray-7);
-  font-size: 1.125rem;
+  font-size: 1rem;
 }
 
 .user {
@@ -195,4 +199,26 @@
   100% {
     background-position: var(--queue-item-tile-size) 0;
   }
+}
+/* Baylor Lab: admins can tap the singer to change it */
+.userBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 10px 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-s);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover { color: var(--accent-1, #7dd3fc); }
+}
+
+.userEdit {
+  font-size: .85em;
+  opacity: .55;
 }

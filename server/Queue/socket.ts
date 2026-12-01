@@ -1,6 +1,6 @@
 import Queue from './Queue.js'
 import Rooms from '../Rooms/Rooms.js'
-import { QUEUE_ADD, QUEUE_MOVE, QUEUE_REMOVE, QUEUE_PUSH } from '../../shared/actionTypes.js'
+import { QUEUE_ADD, QUEUE_MOVE, QUEUE_REMOVE, QUEUE_PUSH, QUEUE_SET_SINGER } from '../../shared/actionTypes.js'
 
 // ------------------------------------
 // Action Handlers
@@ -86,6 +86,27 @@ const ACTION_HANDLERS = {
     acknowledge({ type: QUEUE_REMOVE + '_SUCCESS' })
 
     // tell room
+    sock.server.to(Rooms.prefix(sock.user.roomId)).emit('action', {
+      type: QUEUE_PUSH,
+      payload: Queue.get(sock.user.roomId),
+    })
+  },
+  // Baylor Lab: admins choose who sings a queued song (an account or a typed name)
+  [QUEUE_SET_SINGER]: (sock, { payload }, acknowledge) => {
+    if (!sock.user.isAdmin) {
+      return acknowledge({ type: QUEUE_SET_SINGER + '_ERROR', error: 'Only admins can change the singer' })
+    }
+
+    const { queueId, userId, name } = payload ?? {}
+
+    try {
+      Queue.setSinger({ queueId: parseInt(queueId, 10), roomId: sock.user.roomId, userId: userId ? parseInt(userId, 10) : null, name })
+    } catch (err) {
+      return acknowledge({ type: QUEUE_SET_SINGER + '_ERROR', error: err.message })
+    }
+
+    acknowledge({ type: QUEUE_SET_SINGER + '_SUCCESS' })
+
     sock.server.to(Rooms.prefix(sock.user.roomId)).emit('action', {
       type: QUEUE_PUSH,
       payload: Queue.get(sock.user.roomId),

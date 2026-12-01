@@ -1,6 +1,7 @@
 import React from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router'
 import { useAppSelector } from 'store/hooks'
+import { isDesktopWidth } from 'store/modules/ui'
 
 import AccountView from 'routes/Account/views/AccountView'
 import LibraryView from 'routes/Library/views/LibraryView'
@@ -23,7 +24,7 @@ const AppRoutes = () => (
       path='/queue'
       element={(
         <RequireAuth path='/queue' redirectTo='/account'>
-          <QueueView />
+          <QueueRoute />
         </RequireAuth>
       )}
     />
@@ -51,6 +52,12 @@ const AppRoutes = () => (
 )
 
 export default AppRoutes
+
+// Baylor Lab: the queue is docked beside the library on desktop, so /queue goes there
+const QueueRoute = () => {
+  const innerWidth = useAppSelector(state => state.ui.innerWidth)
+  return isDesktopWidth(innerWidth) ? <Navigate to='/library' replace /> : <QueueView />
+}
 
 interface RequireAuthProps {
   children: React.ReactNode

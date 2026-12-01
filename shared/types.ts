@@ -31,6 +31,7 @@ export interface QueueItem {
   rgTrackPeak: number | null
   userDateUpdated: number
   userDisplayName: string
+  singerName?: string | null // Baylor Lab: typed singer name that overrides the user's name
   mediaType: 'cdg' | 'mp4'
   isOptimistic?: false
   isVideoKeyingEnabled: boolean

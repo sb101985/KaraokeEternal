@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { ensureState } from 'redux-optimistic-ui'
 import { RootState } from 'store/store'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
+import { getDockWidth } from 'store/modules/ui'
 import { scrollArtists, toggleArtistExpanded } from '../../modules/library'
 import getAlphaPickerMap from '../../selectors/getAlphaPickerMap'
 import getSongsStatus from '../../selectors/getSongsStatus'
@@ -116,7 +117,7 @@ const ArtistList = ({
         paddingTop={ui.headerHeight}
         paddingRight={30} // width of AlphaPicker
         paddingBottom={ui.footerHeight}
-        width={ui.innerWidth}
+        width={ui.innerWidth - getDockWidth(ui.innerWidth)}
         height={ui.innerHeight}
       />
       <AlphaPicker

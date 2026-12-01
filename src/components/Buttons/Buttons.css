@@ -30,3 +30,15 @@
     &:has(> [data-hide="true"] ~ [data-hide="true"] ~ [data-hide="true"] ~ [data-hide="true"] ~ [data-hide="true"] ~ [data-hide="true"]) { --buttons-hidden: 6; }
   }
 }
+
+/* Baylor Lab: with a mouse there's room and no swipe, so every action is shown */
+@media (hover: hover) and (pointer: fine) and (min-width: 1100px) {
+  .container:not([data-expanded]) {
+    --buttons-hidden: 0 !important;
+
+    & > [data-hide="true"] {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+}

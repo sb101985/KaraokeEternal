@@ -1,21 +1,31 @@
 :root {
-  --hue-blue: 209;
-  --hue-pink: 270;
-  --color-gray-1: hsl(var(--hue-blue), 10%, 10%);
-  --color-gray-2: hsl(var(--hue-blue), 10%, 20%);
-  --color-gray-3: hsl(var(--hue-blue), 10%, 30%);
-  --color-gray-4: hsl(var(--hue-blue), 10%, 40%);
-  --color-gray-5: hsl(var(--hue-blue), 10%, 50%);
-  --color-gray-6: hsl(var(--hue-blue), 10%, 60%);
-  --color-gray-7: hsl(var(--hue-blue), 10%, 70%);
-  --color-gray-8: hsl(var(--hue-blue), 10%, 80%);
-  --color-gray-9: hsl(var(--hue-blue), 10%, 90%);
+  /* Baylor Lab glass theme: navy glass, #7dd3fc → #a78bfa accents */
+  --hue-blue: 216;
+  --hue-pink: 258;
+  --accent-1: #7dd3fc;
+  --accent-mid: #91affb;
+  --accent-2: #a78bfa;
+  --accent-gradient: linear-gradient(135deg, var(--accent-1), var(--accent-mid), var(--accent-2));
+  --glass-bg: rgba(18, 27, 46, .62);
+  --glass-bg-strong: rgba(10, 15, 28, .72);
+  --glass-border: rgba(148, 163, 184, .16);
+  --glass-border-strong: rgba(148, 163, 184, .26);
+  --glass-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  --color-gray-1: hsl(var(--hue-blue), 18%, 10%);
+  --color-gray-2: hsl(var(--hue-blue), 16%, 20%);
+  --color-gray-3: hsl(var(--hue-blue), 14%, 30%);
+  --color-gray-4: hsl(var(--hue-blue), 12%, 42%);
+  --color-gray-5: hsl(var(--hue-blue), 12%, 54%);
+  --color-gray-6: hsl(var(--hue-blue), 12%, 64%);
+  --color-gray-7: hsl(var(--hue-blue), 14%, 74%);
+  --color-gray-8: hsl(var(--hue-blue), 18%, 86%);
+  --color-gray-9: hsl(var(--hue-blue), 24%, 94%);
 
-  --font-family: system-ui, sans-serif;
-  --font-family-custom: system-ui, sans-serif;
+  --font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
+  --font-family-custom: 'Manrope Variable', Manrope, system-ui, sans-serif;
   --font-weight-light: 300;
   --font-weight-normal: 400;
-  --font-weight-bold: 600;
+  --font-weight-bold: 700;
 
   --font-size-xs: 0.75rem;
   --font-size-s: 1rem;
@@ -37,62 +47,66 @@
 
   /* horizontally contains the app on wide viewports */
   --content-max-width: 768px;
-  --content-gutter: max(0px, calc((100vw - var(--content-max-width)) / 2));
+  /* Baylor Lab: width of the docked desktop queue (set by CoreLayout; 0 on phones) */
+  --dock-width: 0px;
+  --dock-title-height: 56px;
+  --content-gutter: max(0px, calc((100vw - var(--dock-width) - var(--content-max-width)) / 2));
 
-  --bg-color: hsl(var(--hue-blue), 40%, 2%);
-  --text-color: var(--color-gray-8);
-  --link-color: hsl(var(--hue-blue), 92%, 69%);
-  --mark-bg-color: hsl(var(--hue-blue), 50%, 30%);
+  --bg-color: #0a0f1c;
+  --text-color: #e6e9ee;
+  --link-color: var(--accent-1);
+  --mark-bg-color: rgba(125, 211, 252, .28);
 
   --text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
   --box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.26);
   --drop-shadow-filter: drop-shadow(0 2px 5px #222);
-  --border-radius: 8px;
-  --modal-border-radius: 16px;
-  --modal-border-color: hsl(var(--hue-blue), 20%, 30%);
-  --focus-outline: 4px solid var(--btn-danger-bg-color);
+  --border-radius: 10px;
+  --modal-border-radius: 18px;
+  --modal-border-color: var(--glass-border-strong);
+  --focus-outline: 3px solid var(--accent-1);
 
-  --input-color: var(--color-gray-1);
+  --input-color: var(--text-color);
   --input-placeholder-color: var(--color-gray-5);
-  --input-bg-color: hsl(var(--hue-blue), 10%, 80%);
-  --input-outline-color: hsl(var(--hue-blue), 90%, 50%);
+  --input-bg-color: rgba(10, 15, 28, .6);
+  --input-outline-color: rgba(125, 211, 252, .7);
   --input-margin: 7px;
 
-  --btn-bg-color: hsl(var(--hue-blue), 40%, 30%);
+  --btn-bg-color: hsl(var(--hue-blue), 26%, 42%);
   --btn-active-bg-color: var(--link-color);
   --btn-active-filter: drop-shadow(0 0 10px hsla(var(--hue-blue), 100%, 100%, .5));
   --btn-activate-filter: drop-shadow(-.25rem 0 .75rem hsl(var(--hue-blue), 80%, 50%)) drop-shadow(.25rem 0 .75rem hsl(var(--hue-blue), 80%, 50%)) drop-shadow(0 0 1rem hsla(var(--hue-blue), 80%, 50%, 0.5));
 
-  --btn-danger-bg-color: hsl(var(--hue-pink), 60%, 57%);
+  --btn-danger-bg-color: var(--accent-2);
   --btn-danger-filter: drop-shadow(0 0 10px hsla(var(--hue-pink), 100%, 100%, .5));
   --btn-danger-activate-filter:
     drop-shadow(-5px 0 10px hsl(var(--hue-pink), 80%, 70%)) drop-shadow(5px 0 10px hsl(var(--hue-pink), 80%, 70%)) drop-shadow(0 0 10px hsla(var(--hue-pink), 80%, 70%, 0.5));
 
   /* UI chrome (header/footer) */
-  --chrome-bg-color: hsla(var(--hue-blue), 100%, 5%, .8);
-  --chrome-border-color: hsla(var(--hue-blue), 24%, 26%, 0.5);
+  --chrome-bg-color: rgba(10, 15, 28, .72);
+  --chrome-border-color: var(--glass-border);
+  --dock-bg-color: rgba(12, 18, 32, .55);
   --header-notice-color: var(--text-color);
-  --header-notice-bg-color: hsl(var(--hue-blue), 100%, 27%);
+  --header-notice-bg-color: rgba(125, 211, 252, .18);
 
   /* Library */
   --artist-folder-color: var(--text-color);
-  --artist-folder-bg-color: hsl(var(--hue-blue), 90%, 25%);
+  --artist-folder-bg-color: hsl(var(--hue-blue), 55%, 34%);
   --artist-folder-starred-color: #000;
   --artist-folder-starred-bg-color: var(--link-color);
   --artist-folder-starred-filter: var(--btn-active-filter);
-  --artist-name-color: hsl(var(--hue-blue), 10%, 85%);
+  --artist-name-color: var(--color-gray-9);
 
-  --song-item-btn-bg-color: hsl(var(--hue-blue), 100%, 15%);
+  --song-item-btn-bg-color: hsl(var(--hue-blue), 45%, 30%);
   --song-item-btn-active-color: #333;
   --song-item-btn-active-bg-color: var(--btn-active-bg-color);
   --song-item-btn-active-filter: var(--btn-active-filter);
 
-  --alpha-picker-color: var(--artist-folder-bg-color);
-  --queued-item-color: hsl(var(--hue-pink), 70%, 80%);
+  --alpha-picker-color: hsl(var(--hue-blue), 40%, 62%);
+  --queued-item-color: #c4b5fd;
   --queued-item-text-shadow: var(--text-shadow-glow);
 
   /* Account panels */
-  --panel-bg-color: hsl(var(--hue-blue), 20%, 10%);
+  --panel-bg-color: var(--glass-bg);
 
   /* PlaybackCtrl */
   --transport-btn-bg-color: var(--btn-danger-bg-color);
@@ -102,16 +116,16 @@
   --transport-volume-track-active-filter: var(--btn-active-filter);
 
   /* Up Next header/banner */
-  --up-next-bg-color-from: hsl(var(--hue-blue), 70%, 20%);
-  --up-next-bg-color-to: hsl(var(--hue-blue), 70%, 35%);
+  --up-next-bg-color-from: rgba(125, 211, 252, .16);
+  --up-next-bg-color-to: rgba(145, 175, 251, .28);
   --up-next-filter: none;
 
-  --up-now-bg-color-from: hsl(var(--hue-pink), 70%, 20%);
-  --up-now-bg-color-to: hsl(var(--hue-pink), 50%, 40%);
+  --up-now-bg-color-from: rgba(167, 139, 250, .3);
+  --up-now-bg-color-to: rgba(167, 139, 250, .55);
   --up-now-filter: none;
 
   /* <button> colors */
-  --btn-primary-color: #333;
+  --btn-primary-color: #0a0f1c;
   --btn-primary-bg-color: var(--btn-active-bg-color);
 
   /* Animation */
@@ -119,13 +133,20 @@
   --spring-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
   --animation-text-shadow-glow: glow .25s ease-out;
   --animation-btn-danger-activate: btn-danger-activate 1s var(--activate-1);
-  --text-shadow-glow: 0 0 .25em hsl(var(--hue-pink), 100%, 50%), 0 0 .5em hsl(var(--hue-pink), 100%, 50%);
+  --text-shadow-glow: 0 0 .35em rgba(167, 139, 250, .75);
 
   --animation-btn-star: starBounce .5s var(--bounce-1);
   --bounce-1: linear(0, 0.74 5.9%, 0.911 8.5%, 0.954 9.8%, 0.969 11.1%, 0.956 12.4%, 0.919 13.7%, 0.766 16.5%, -0.246 28.6%, -0.382 31.4%, -0.449 34.2%, -0.456 35.4%, -0.452 36.6%, -0.405 39.3%, 0.012 50.9%, 0.09 54.1%, 0.131 57.3%, 0.138 59.7%, 0.127 62.4%, 0.022 72.7%, -0.011 78.2%, -0.016 82.9%, 0);
 
   --animation-btn-activate: btn-activate 1s var(--activate-1);
   --activate-1: ease-out;
+}
+
+/* Baylor Lab: wider content on desktop (the library column sits beside the docked queue) */
+@media (min-width: 1100px) {
+  :root {
+    --content-max-width: 1040px;
+  }
 }
 
 @keyframes starBounce {

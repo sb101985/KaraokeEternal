@@ -3,20 +3,20 @@
   flex-direction: column;
   opacity: 0;
   color: var(--text-color);
-  background: transparent;
-  padding: var(--space-m);
+  background: rgba(18, 27, 46, .9);
+  padding: 20px 20px 18px;
   border: 1.5px solid var(--modal-border-color);
   border-radius: var(--modal-border-radius);
   max-width: min(800px, 90vw);
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0);
-  backdrop-filter: blur(30px) brightness(50%) saturate(100%);
-  -webkit-backdrop-filter: blur(30px) brightness(50%) saturate(100%);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
   /* the dialog itself takes initial focus (see Modal.tsx) */
   outline: none;
 
   &[open] {
     animation: fadeIn 0.15s forwards;
-    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 100vmax rgba(5, 8, 16, .6), 0 20px 60px rgba(0, 0, 0, .5);
   }
 }
 
@@ -28,8 +28,13 @@
   h1 {
     flex: 1;
     margin: 0;
-    font-size: var(--font-size-xl);
-    line-height: 1em;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.2em;
+    background: var(--accent-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
 }

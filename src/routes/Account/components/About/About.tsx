@@ -1,7 +1,5 @@
 import React, { useState } from 'react'
-import clsx from 'clsx'
 import Panel from 'components/Panel/Panel'
-import Icon from 'components/Icon/Icon'
 import Logo from 'components/Logo/Logo'
 import Modal from 'components/Modal/Modal'
 import Button from 'components/Button/Button'
@@ -23,51 +21,30 @@ const About = () => {
           <Logo className={styles.logo} />
         </a>
         <p className={styles.sm}>
-          &copy;
-          {`2019-${curYear}`}
-          {' '}
-          <a href='https://www.radroot.com' target='_blank' rel='noreferrer'>RadRoot LLC</a>
-          <br />
           v
           {/* @ts-expect-error: global via Webpack */}
           {__KE_VERSION__}
-        </p>
-        <p>
-          <a className={styles.pseudolink} onClick={toggleChangelog}>Changelog &amp; Sponsors</a>
-          {' '}
-          |
-          {' '}
+          {' · '}
+          {/* @ts-expect-error: global via Webpack */}
+          <a href={__KE_URL_REPO__} target='_blank' rel='noreferrer'>Source</a>
+          {' · '}
+          <a className={styles.pseudolink} onClick={toggleChangelog}>Changelog</a>
+          {' · '}
           <a href='/licenses.txt' target='_blank'>Licenses</a>
         </p>
-
-        <div className={styles.ghButtonContainer}>
-          <div className={styles.ghButton}>
-            {/* @ts-expect-error: global via Webpack */}
-            <a href={__KE_URL_REPO__} target='_blank' rel='noreferrer'>
-              <Icon icon='GITHUB_REPO' size={16} />
-              GitHub
-            </a>
-          </div>
-          <div className={clsx(styles.ghButton, styles.star)}>
-            {/* @ts-expect-error: global via Webpack */}
-            <a href={__KE_URL_REPO__} target='_blank' rel='noreferrer'>
-              <Icon icon='GITHUB_STAR' size={16} />
-              Star
-            </a>
-          </div>
-
-          <div className={clsx(styles.ghButton, styles.sponsor)}>
-            {/* @ts-expect-error: global via Webpack */}
-            <a href={__KE_URL_SPONSOR__} target='_blank' rel='noreferrer'>
-              <Icon icon='GITHUB_SPONSOR' size={16} />
-              Sponsor
-            </a>
-          </div>
-        </div>
+        {/* the ISC license asks that the original copyright notice stay with copies */}
+        <p className={styles.sm}>
+          Built on Karaoke Eternal &copy;
+          {`2019-${curYear}`}
+          {' '}
+          <a href='https://www.radroot.com' target='_blank' rel='noreferrer'>RadRoot LLC</a>
+          {' '}
+          (ISC License)
+        </p>
 
         {changelogOpen && (
           <Modal
-            title='Changelog & Sponsors'
+            title='Changelog'
             className={styles.changelog}
             onClose={toggleChangelog}
             scrollable

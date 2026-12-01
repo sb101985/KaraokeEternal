@@ -8,3 +8,9 @@
 .container h1 {
   font-family: var(--font-family-custom);
 }
+
+/* Baylor Lab: docked desktop column */
+.docked {
+  width: 100%;
+  padding: calc(var(--dock-title-height) + 4px) 12px 16px;
+}

@@ -11,7 +11,8 @@ import styles from './QueueView.css'
 
 const QUEUE_ITEM_HEIGHT = 92
 
-const QueueView = () => {
+// Baylor Lab: `docked` renders the queue in the desktop side column
+const QueueView = ({ docked = false }: { docked?: boolean }) => {
   const { innerWidth, innerHeight, headerHeight, footerHeight } = useAppSelector(state => state.ui)
   const isInRoom = useAppSelector(state => !!state.user.roomId)
   const isLoading = useAppSelector(state => ensureState(state.queue).isLoading)
@@ -30,14 +31,16 @@ const QueueView = () => {
 
   return (
     <div
-      className={styles.container}
+      className={docked ? `${styles.container} ${styles.docked}` : styles.container}
       ref={containerRef}
-      style={{
-        paddingTop: headerHeight,
-        paddingBottom: footerHeight,
-        width: innerWidth,
-        height: innerHeight,
-      }}
+      style={docked
+        ? { height: innerHeight }
+        : {
+            paddingTop: headerHeight,
+            paddingBottom: footerHeight,
+            width: innerWidth,
+            height: innerHeight,
+          }}
     >
       {!isInRoom && (
         <TextOverlay>

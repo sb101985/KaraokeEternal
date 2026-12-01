@@ -5,12 +5,19 @@
   height: var(--artist-item-height);
   align-items: center;
   overflow: hidden;
+  border-radius: 10px;
+  transition: background-color .15s;
+
+  @media (hover: hover) {
+    &:hover { background-color: rgba(125, 211, 252, .07); }
+  }
 }
 
 .name {
   color: var(--artist-name-color);
   flex: 1;
-  font-size: 20px;
+  font-size: 19px;
+  font-weight: 600;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;

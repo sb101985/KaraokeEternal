@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react'
 import clsx from 'clsx'
 import { useSwipeable } from 'react-swipeable'
 import { useLongPress } from 'use-long-press'
-import { useAppDispatch } from 'store/hooks'
+import { useAppDispatch, useAppSelector } from 'store/hooks'
 import Button from 'components/Button/Button'
 import ButtonStar from 'components/ButtonStar/ButtonStar'
 import Buttons from 'components/Buttons/Buttons'
@@ -12,6 +12,7 @@ import { showSongInfo } from 'store/modules/songInfo'
 import { toggleSongStarred } from 'store/modules/userStars'
 import { showErrorMessage } from 'store/modules/ui'
 import { queueSong, removeItem } from '../../modules/queue'
+import SingerModal from '../SingerModal/SingerModal'
 import styles from './QueueItem.css'
 
 const LONG_PRESS_THRESHOLD_MS = 700
@@ -73,6 +74,8 @@ const QueueItem = ({
   wait,
 }: QueueItemProps) => {
   const [expanded, setExpanded] = useState(false)
+  const [isSingerOpen, setIsSingerOpen] = useState(false)
+  const isAdmin = useAppSelector(state => state.user.isAdmin)
   const longPressActiveRef = useRef(false)
   const dispatch = useAppDispatch()
 
@@ -163,9 +166,23 @@ const QueueItem = ({
             <div className={styles.title}>{title}</div>
             <div className={styles.artist}>{artist}</div>
           </div>
-          <div className={clsx(styles.user, isOwner && styles.isOwner)}>
-            {userDisplayName}
-          </div>
+          {isAdmin && !isPlayed
+            ? (
+                <button
+                  type='button'
+                  className={clsx(styles.user, styles.userBtn, isOwner && styles.isOwner)}
+                  onClick={() => setIsSingerOpen(true)}
+                  title='Change who’s singing'
+                >
+                  {userDisplayName}
+                  <span className={styles.userEdit} aria-hidden>✎</span>
+                </button>
+              )
+            : (
+                <div className={clsx(styles.user, isOwner && styles.isOwner)}>
+                  {userDisplayName}
+                </div>
+              )}
         </div>
 
         <Buttons btnWidth={56} isExpanded={expanded} className={styles.btnContainer}>
@@ -269,6 +286,17 @@ const QueueItem = ({
           )}
         </Buttons>
       </div>
+
+      {isSingerOpen && (
+        <SingerModal
+          queueId={queueId}
+          title={title}
+          artist={artist}
+          currentName={userDisplayName}
+          currentUserId={userId}
+          onClose={() => setIsSingerOpen(false)}
+        />
+      )}
     </div>
   )
 }

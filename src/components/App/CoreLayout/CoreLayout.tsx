@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useMatch } from 'react-router'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import useResizeObserver from 'lib/useResizeObserver'
@@ -13,10 +13,14 @@ import ProviderInfoHost from 'components/ProviderInfo/ProviderInfoHost'
 import SongInfo from 'components/SongInfo/SongInfo'
 import Spinner from 'components/Spinner/Spinner'
 import Routes from '../Routes/Routes'
-import { clearErrorMessage, setFooterHeight, setHeaderHeight } from 'store/modules/ui'
+import QueueView from 'routes/Queue/views/QueueView'
+import { RequestSongHost } from 'components/RequestSong/RequestSong'
+import { clearErrorMessage, setFooterHeight, setHeaderHeight, getDockWidth } from 'store/modules/ui'
+import styles from './CoreLayout.css'
 
 const CoreLayout = () => {
   const isPlayerRoute = useMatch('/player')
+  const isLibraryRoute = useMatch('/library')
   const dispatch = useAppDispatch()
   const isSignedIn = useAppSelector(state => state.user.userId !== null)
   const [headerEl, setHeaderEl] = useState<HTMLDivElement | null>(null)
@@ -35,6 +39,13 @@ const CoreLayout = () => {
   const ui = useAppSelector(state => state.ui)
   const closeError = () => dispatch(clearErrorMessage())
 
+  // Baylor Lab: desktop = library on the left, queue docked on the right
+  const dockWidth = isSignedIn && isLibraryRoute ? getDockWidth(ui.innerWidth) : 0
+  useEffect(() => {
+    document.documentElement.style.setProperty('--dock-width', dockWidth + 'px')
+    document.documentElement.classList.toggle('is-docked', dockWidth > 0)
+  }, [dockWidth])
+
   return (
     <ProviderInfoHost>
       <Header ref={setHeaderEl} />
@@ -43,9 +54,17 @@ const CoreLayout = () => {
         <Routes />
       </React.Suspense>
 
-      {isSignedIn && !isPlayerRoute && <Navigation ref={setNavEl} />}
+      {dockWidth > 0 && (
+        <aside className={styles.dock} style={{ width: dockWidth }} aria-label='Queue'>
+          <div className={styles.dockTitle}>Queue</div>
+          <QueueView docked />
+        </aside>
+      )}
+
+      {isSignedIn && !isPlayerRoute && <Navigation ref={setNavEl} isDocked={dockWidth > 0} />}
 
       <SongInfo />
+      {isSignedIn && <RequestSongHost />}
 
       {ui.isErrored && (
         <Modal

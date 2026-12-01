@@ -4,6 +4,7 @@ import { requestPlay } from 'store/modules/status'
 import ColorCycle from './ColorCycle/ColorCycle'
 import UpNow from './UpNow/UpNow'
 import Icon from 'components/Icon/Icon'
+import Logo from 'components/Logo/Logo'
 import type { QueueItem } from 'shared/types'
 import styles from './PlayerTextOverlay.css'
 
@@ -33,7 +34,16 @@ const PlayerTextOverlay = ({
   let Component
 
   if (isQueueEmpty || (isAtQueueEnd && !nextQueueItem)) {
-    Component = <ColorCycle text='CAN HAZ MOAR SONGZ?' className={styles.backdrop} />
+    // Baylor Lab: idle screen
+    Component = (
+      <div className={styles.idle}>
+        <Logo className={styles.idleLogo} />
+        <p className={styles.idleText}>
+          The stage is open — grab your phone and queue up a song.
+          <span>karaoke.baylorlab.com</span>
+        </p>
+      </div>
+    )
   } else if (!queueItem || (isAtQueueEnd && nextQueueItem)) {
     Component = (
       <>

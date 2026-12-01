@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'
+// Baylor Lab: brand mark + wordmark (replaces the neon Karaoke Eternal logo)
+import React from 'react'
 import clsx from 'clsx'
 import styles from './Logo.css'
 
@@ -6,73 +7,16 @@ interface LogoProps {
   className?: string
 }
 
-// each letter and the ETERNAL border is a separate neon "tube"
-const KARAOKE = [...'Karaoke'].map((char, i) => ({ char, id: i }))
-const BORDER_ID = KARAOKE.length
-const ETERNAL = [...'Eternal'].map((char, i) => ({ char, id: BORDER_ID + 1 + i }))
-const TUBE_COUNT = KARAOKE.length + 1 + ETERNAL.length
+const MARK = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Baylor Lab logo"> <defs> <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#16213a"/><stop offset="1" stop-color="#0a0f1c"/> </linearGradient> <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="60" y1="30" x2="460" y2="400"> <stop offset="0" stop-color="#7dd3fc"/><stop offset=".5" stop-color="#91affb"/><stop offset="1" stop-color="#a78bfa"/> </linearGradient> <linearGradient id="gb" x1="0" y1="0" x2="1" y2="0"> <stop offset="0" stop-color="#93dcfd"/><stop offset="1" stop-color="#b6a2fb"/> </linearGradient> <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"> <feGaussianBlur stdDeviation="9" result="b"/> <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge> </filter> </defs> <rect x="6" y="6" width="500" height="500" rx="112" fill="url(#bg)"/> <rect x="6" y="6" width="500" height="500" rx="112" fill="none" stroke="url(#g)" stroke-opacity=".5" stroke-width="3"/> <g filter="url(#glow)" stroke="url(#g)" stroke-linecap="round" stroke-linejoin="round" fill="none"> <circle cx="282" cy="62" r="11" stroke-width="9"/> <circle cx="236" cy="42" r="7" stroke-width="8"/> <path d="M188 104 H324" stroke-width="22"/> <path d="M214 104 V196 L106 352 Q86 384 124 386 H388 Q426 384 406 352 L298 196 V104" stroke-width="22"/> </g> <text x="256" y="356" text-anchor="middle" font-family="Manrope,system-ui,sans-serif" font-weight="800" font-size="112" letter-spacing="-4" fill="url(#g)" filter="url(#glow)">BL</text> <rect x="116" y="412" width="280" height="54" rx="27" fill="url(#gb)"/> <text x="256" y="448.5" text-anchor="middle" font-family="Manrope,system-ui,sans-serif" font-weight="800" font-size="25" letter-spacing="6" fill="#0b1220">BAYLOR LAB</text> </svg>')
 
-// ms
-const BLINK_DELAY = 150
-const BLINK_DURATION = 600
-const POWER_ON_SPREAD = 200
-
-// one random tube flickers on first; the rest power on (staggered) once it's lit
-const getPowerOnSequence = () => {
-  const blinker = Math.floor(Math.random() * TUBE_COUNT)
-  const delays = Array.from({ length: TUBE_COUNT }, (_, id) => id === blinker
-    ? BLINK_DELAY
-    : BLINK_DELAY + BLINK_DURATION + Math.random() * POWER_ON_SPREAD,
-  )
-
-  return { blinker, delays }
-}
-
-const Logo = (props: LogoProps) => {
-  const [{ blinker, delays }] = useState(getPowerOnSequence)
-  const [fontLoaded, setFontLoaded] = useState(() => {
-    // if the font loading API is not supported, we can't wait for it
-    return typeof document !== 'undefined' && !document.fonts
-  })
-
-  useEffect(() => {
-    if (document.fonts) {
-      document.fonts.load('1em Beon')
-        .then(() => {
-          setFontLoaded(true)
-          return true
-        })
-        .catch(() => {
-          setFontLoaded(true)
-          return false
-        })
-    }
-  }, [])
-
-  const tubeProps = (id: number, className?: string) => ({
-    className: clsx(className, id === blinker && styles.blinker),
-    style: { '--delay': `${delays[id]}ms` } as React.CSSProperties,
-  })
-
-  return (
-    <div
-      className={clsx(styles.container, fontLoaded && styles.on, props.className)}
-      style={{ '--blink-duration': `${BLINK_DURATION}ms` } as React.CSSProperties}
-      role='img'
-      aria-label='Karaoke Eternal'
-    >
-      <span className={styles.title} aria-hidden='true'>
-        {KARAOKE.map(({ char, id }) => <span key={id} {...tubeProps(id, styles.letter)}>{char}</span>)}
-        <span {...tubeProps(BORDER_ID, styles.eternal)}>
-          {ETERNAL.map(({ char, id }, i) => (
-            <span key={id} {...tubeProps(id, clsx(styles.letter, i === ETERNAL.length - 1 && styles.lastChar))}>
-              {char}
-            </span>
-          ))}
-        </span>
-      </span>
+const Logo = (props: LogoProps) => (
+  <div className={clsx(styles.container, props.className)} role='img' aria-label='Baylor Lab Karaoke'>
+    <img className={styles.mark} src={MARK} alt='' />
+    <div className={styles.wordmark} aria-hidden='true'>
+      <span className={styles.top}>Baylor Lab</span>
+      <span className={styles.bottom}>Karaoke</span>
     </div>
-  )
-}
+  </div>
+)
 
 export default Logo

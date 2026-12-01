@@ -59,7 +59,7 @@ const ProviderPrefs = () => {
     >
       <div className={styles.content}>
         {providers.result.length === 0
-          && <p style={{ marginTop: 0 }}>Add a provider to extend Karaoke Eternal.</p>}
+          && <p style={{ marginTop: 0 }}>Add a provider to extend Baylor Lab Karaoke.</p>}
         <DragDropContext onDragEnd={handleDragEnd}>
           <Droppable droppableId='providers-droppable'>
             {provided => (

@@ -1,7 +1,48 @@
-.container {
+/* Baylor Lab: search pill + request button */
+.bar {
   display: flex;
   align-items: center;
-  padding: var(--space-xs);
+  gap: var(--space-s);
+  margin: 8px var(--space-s);
+}
+
+.btnRequest {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-gradient);
+  color: #0a0f1c;
+  font: inherit;
+  font-weight: 700;
+  font-size: .95rem;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(125, 145, 251, .3);
+
+  svg { width: 18px; height: 18px; }
+
+  &:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+
+  @media (max-width: 420px) {
+    padding: 0 12px;
+
+    span { display: none; }
+  }
+}
+
+.container {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 2px var(--space-xs);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 999px;
+  background: rgba(10, 15, 28, .55);
 
   button {
     cursor: pointer;
@@ -17,7 +58,8 @@
 .searchInput {
   align-self: stretch;
   padding: var(--space-xs) var(--space-s) var(--space-xs) var(--space-xs) !important;
-  font-size: var(--font-size-m) !important;
+  font-size: 1.1rem !important;
+  border: 0 !important;
   color: var(--text-color) !important;
   background-color: transparent !important;
   box-shadow: none !important;
@@ -28,7 +70,7 @@
 }
 
 .btnMagnifier svg {
-  height: 2.5rem;
+  height: 2.1rem;
 }
 
 .btnClear {

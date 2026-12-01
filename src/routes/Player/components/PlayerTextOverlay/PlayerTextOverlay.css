@@ -84,3 +84,39 @@
     backdrop-filter: saturate(50%) blur(20px);
   }
 }
+/* Baylor Lab: idle screen */
+.idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3vh;
+  padding: 5vh 6vw;
+  border-radius: 28px;
+  background: rgba(10, 15, 28, .55);
+  border: 1px solid rgba(125, 211, 252, .18);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  text-align: center;
+}
+
+.idleLogo {
+  img { width: 22vh; }
+  span:first-child { font-size: 7vh; }
+  span:last-child { font-size: 2.4vh; }
+}
+
+.idleText {
+  margin: 0;
+  font-size: 3vh;
+  color: var(--color-gray-8);
+  line-height: 1.4;
+
+  span {
+    display: block;
+    margin-top: 1vh;
+    font-size: 2.6vh;
+    font-weight: 700;
+    color: var(--accent-1);
+  }
+}

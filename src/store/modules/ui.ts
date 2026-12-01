@@ -58,6 +58,12 @@ export const lockScrolling = (lock: boolean) => {
 const footerHeightChange = createAction<number>(FOOTER_HEIGHT_CHANGE)
 const headerHeightChange = createAction<number>(HEADER_HEIGHT_CHANGE)
 
+// Baylor Lab: on wide screens the queue is docked beside the library
+export const DESKTOP_MIN_WIDTH = 1100
+export const DOCK_WIDTH = 460
+export const isDesktopWidth = (innerWidth: number) => innerWidth >= DESKTOP_MIN_WIDTH
+export const getDockWidth = (innerWidth: number) => isDesktopWidth(innerWidth) ? DOCK_WIDTH : 0
+
 // ------------------------------------
 // Reducer
 // ------------------------------------

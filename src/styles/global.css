@@ -1,6 +1,7 @@
 @import '~modern-normalize/modern-normalize.css';
 @import './variables.css';
 @import './fonts.css';
+@import '~@fontsource-variable/manrope/index.css';
 
 html {
   height: 100%;
@@ -14,6 +15,14 @@ html {
 
 body {
   background-color: var(--bg-color);
+  /* Baylor Lab: same contour backdrop as the Homepage (served by Glass-Proxy) */
+  background-image:
+    radial-gradient(ellipse at 18% 0%, rgba(56, 120, 220, .22), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(120, 90, 220, .16), transparent 50%),
+    var(--bg-image, none);
+  background-size: cover;
+  background-attachment: fixed;
+  background-position: center;
   color: var(--text-color);
   font-family: var(--font-family);
   height: 100%;
@@ -41,11 +50,11 @@ input[type="search"],
 input[type="number"] {
   display: block;
   width: 100%;
-  padding: 8px;
-  font-size: 18px;
-  box-shadow: inset 1px 1px 3px 0px rgba(50, 50, 50, 0.75);
-  border: none;
-  border-radius: var(--border-radius);
+  padding: 10px 12px;
+  font-size: 17px;
+  box-shadow: none;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 11px;
   color: var(--input-color);
   background-color: var(--input-bg-color);
 }
@@ -61,7 +70,8 @@ input[type="email"]:focus,
 input[type="password"]:focus,
 input[type="search"]:focus,
 input[type="number"]:focus {
-  box-shadow: inset 0px 0px 5px 3px var(--input-outline-color);
+  border-color: var(--input-outline-color);
+  box-shadow: 0 0 0 3px rgba(125, 211, 252, .15);
   outline: none;
 }
 
@@ -81,9 +91,9 @@ select {
   padding-right: var(--space-xl);
   appearance: none;
   color: var(--input-color);
-  border: none;
+  border: 1px solid var(--glass-border-strong);
   border-radius: var(--border-radius);
-  background-color: hsl(var(--hue-blue), 10%, 66%);
+  background-color: var(--input-bg-color);
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' height='1rem' viewBox='0 0 24 24'><path fill='currentColor' d='M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z'/></svg>");
   background-repeat: no-repeat;
   background-position: right 8px center;
@@ -98,9 +108,10 @@ select {
 
 @supports (backdrop-filter: saturate(250%) blur(20px)) or (-webkit-backdrop-filter: saturate(250%) blur(20px)) {
   .bg-blur {
-    background-color: transparent !important;
-    -webkit-backdrop-filter: saturate(250%) blur(20px);
-    backdrop-filter: saturate(250%) blur(20px);
+    /* Baylor Lab: tinted glass rather than a fully clear, oversaturated blur */
+    background-color: var(--chrome-bg-color) !important;
+    -webkit-backdrop-filter: saturate(140%) blur(20px);
+    backdrop-filter: saturate(140%) blur(20px);
   }
 }
 

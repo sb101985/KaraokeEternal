@@ -6,8 +6,11 @@
   gap: var(--space-m);
   margin-left: var(--space-xs);
   margin-bottom: var(--space-xs);
-  background-color: hsl(var(--hue-blue), 40%, 6%);
-  border-left: var(--space-xs) solid var(--song-item-btn-bg-color);
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-left: 3px solid var(--accent-mid);
+  border-radius: 10px;
+  padding-left: 10px;
   height: 52px;
 
   &.withArtist {

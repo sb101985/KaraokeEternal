@@ -27,7 +27,7 @@ const PlayerView = () => {
 
   // set page title
   useEffect(() => {
-    document.title = 'Karaoke Eternal | Player'
+    document.title = 'Baylor Lab Karaoke | Player'
   }, [])
 
   return (

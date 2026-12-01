@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { setFilterStr, resetFilterStr, toggleFilterStarred } from '../../modules/library'
 import Button from 'components/Button/Button'
+import { openRequestSong } from 'components/RequestSong/openRequestSong'
 import styles from './LibraryHeader.css'
 
 const LibraryHeader = () => {
@@ -28,36 +29,48 @@ const LibraryHeader = () => {
   }
 
   return (
-    <div className={styles.container}>
-      <Button
-        className={clsx(styles.btnMagnifier, filterStr && styles.active)}
-        icon='MAGNIFIER'
-        onClick={handleMagnifierClick}
-        aria-label={value.trim() ? 'Clear Search' : 'Search'}
-      />
-      <input
-        type='search'
-        className={styles.searchInput}
-        placeholder='Search'
-        value={value}
-        onChange={handleChange}
-        ref={searchInputRef}
-      />
-      {filterStr && (
+    <div className={styles.bar}>
+      <div className={styles.container}>
         <Button
-          icon='CLEAR'
-          onClick={clearSearch}
-          className={clsx(styles.btnClear, styles.active)}
-          aria-label='Clear Search'
+          className={clsx(styles.btnMagnifier, filterStr && styles.active)}
+          icon='MAGNIFIER'
+          onClick={handleMagnifierClick}
+          aria-label={value.trim() ? 'Clear Search' : 'Search'}
         />
-      )}
-      <Button
-        className={clsx(styles.btnStar, filterStarred && styles.active)}
-        icon='STAR_FULL'
-        onClick={() => dispatch(toggleFilterStarred())}
-        aria-label='Starred Only'
-        aria-pressed={filterStarred}
-      />
+        <input
+          type='search'
+          className={styles.searchInput}
+          placeholder='Search'
+          value={value}
+          onChange={handleChange}
+          ref={searchInputRef}
+        />
+        {filterStr && (
+          <Button
+            icon='CLEAR'
+            onClick={clearSearch}
+            className={clsx(styles.btnClear, styles.active)}
+            aria-label='Clear Search'
+          />
+        )}
+        <Button
+          className={clsx(styles.btnStar, filterStarred && styles.active)}
+          icon='STAR_FULL'
+          onClick={() => dispatch(toggleFilterStarred())}
+          aria-label='Starred Only'
+          aria-pressed={filterStarred}
+        />
+      </div>
+      {/* Baylor Lab: ask for a song that isn't in the library (prefilled from the search box) */}
+      <button
+        type='button'
+        className={styles.btnRequest}
+        onClick={() => openRequestSong({ title: value.trim() })}
+        title='Request a song that isn’t in the library'
+      >
+        <svg viewBox='0 0 24 24' aria-hidden><path d='M12 5v14M5 12h14' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' /></svg>
+        <span>Request</span>
+      </button>
     </div>
   )
 }

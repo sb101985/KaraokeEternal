@@ -2,7 +2,7 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: 100%;
+  width: calc(100% - var(--dock-width));
   padding-inline: var(--content-gutter);
   background-color: var(--chrome-bg-color);
   border-bottom: 1px solid var(--chrome-border-color);

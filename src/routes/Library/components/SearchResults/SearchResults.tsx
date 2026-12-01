@@ -3,6 +3,7 @@ import { ensureState } from 'redux-optimistic-ui'
 import type { Artist, Song } from 'shared/types'
 import { RootState } from 'store/store'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
+import { getDockWidth } from 'store/modules/ui'
 import { queueSong } from 'routes/Queue/modules/queue'
 import { showSongInfo } from 'store/modules/songInfo'
 import { toggleSongStarred } from 'store/modules/userStars'
@@ -416,6 +417,7 @@ const SearchResults = ({ ui }: SearchResultsProps) => {
       paddingTop={ui.headerHeight}
       paddingRight={4}
       paddingBottom={ui.footerHeight}
+      width={ui.innerWidth - getDockWidth(ui.innerWidth)}
       height={ui.innerHeight}
       onRef={handleRef}
     />

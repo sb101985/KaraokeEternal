@@ -6,6 +6,7 @@ import {
   QUEUE_MOVE,
   QUEUE_PUSH,
   QUEUE_REMOVE,
+  QUEUE_SET_SINGER,
   LOGOUT,
 } from 'shared/actionTypes'
 import type { QueueItem, OptimisticQueueItem } from 'shared/types'
@@ -17,6 +18,8 @@ const logout = createAction(LOGOUT)
 export const moveItem = createAction<{ queueId: number, prevQueueId: number }>(QUEUE_MOVE)
 export const removeItem = createAction<{ queueId: number | number[] }>(QUEUE_REMOVE)
 export const queuePush = createAction<QueueState>(QUEUE_PUSH)
+// Baylor Lab: admins choose who sings a queued song
+export const setSinger = createAction<{ queueId: number, userId?: number, name?: string }>(QUEUE_SET_SINGER)
 
 export const queueSong = createAction(QUEUE_ADD, (songId: number) => ({
   payload: { songId },
