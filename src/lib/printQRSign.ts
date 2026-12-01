@@ -13,10 +13,10 @@ export default function printQRSign ({ url, roomName }: { url: string, roomName?
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Baylor Lab Karaoke — scan to join</title>
 <style>
-@page { size: letter portrait; margin: 0.5in; }
+@page { size: letter portrait; margin: 0; } /* no browser header/footer (URL, date) */
 * { box-sizing: border-box; }
-html, body { margin: 0; background: #fff; color: #0f172a; font-family: Manrope, "Segoe UI", system-ui, -apple-system, sans-serif; }
-.sheet { min-height: 9.8in; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.18in; }
+html, body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #0f172a; font-family: Manrope, "Segoe UI", system-ui, -apple-system, sans-serif; }
+.sheet { min-height: 11in; padding: 0.5in; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.18in; }
 .logo { width: 1.5in; height: 1.5in; }
 h1 { margin: 0; font-size: 44pt; font-weight: 800; letter-spacing: -0.01em;
   background: linear-gradient(135deg, #38bdf8, #6366f1, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -27,7 +27,9 @@ h1 { margin: 0; font-size: 44pt; font-weight: 800; letter-spacing: -0.01em;
 .steps { margin: 0; font-size: 13pt; color: #334155; }
 .url { margin-top: 0.06in; font-size: 18pt; font-weight: 700; color: #4f46e5; }
 .room { font-size: 11pt; color: #64748b; }
-@media screen { body { background: #e2e8f0; } .sheet { width: 8.5in; margin: 0.3in auto; padding: 0.5in; background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.2); } }
+@media screen { body { background: #e2e8f0; } .sheet { width: 8.5in; margin: 0.3in auto; background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.2); } }
+/* printers often drop backgrounds, which would hide gradient text: print the title in solid color */
+@media print { h1 { background: none; color: #4f46e5; -webkit-text-fill-color: #4f46e5; } .sheet { min-height: 10.9in; } }
 </style></head><body>
 <div class="sheet">
   <img class="logo" src="${MARK}" alt="">
