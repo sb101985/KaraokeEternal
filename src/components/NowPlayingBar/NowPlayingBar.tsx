@@ -1,5 +1,6 @@
 // Baylor Lab: desktop now-playing bar (singer, song, progress, controls)
 import React, { useEffect } from 'react'
+import openPlayerWindow from 'lib/openPlayerWindow'
 import { Link } from 'react-router'
 import { ensureState } from 'redux-optimistic-ui'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
@@ -100,7 +101,7 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
       <div className={styles.center}>
         {status.isPlayerPresent && canControl && <PlaybackCtrl variant='bar' part='transport' />}
         {!status.isPlayerPresent && isAdmin && isInRoom && (
-          <Link to='/player' target='_blank' className={styles.openPlayer}>
+          <Link to='/player' target='_blank' onClick={openPlayerWindow} className={styles.openPlayer}>
             <NavIcon name='player' size={18} />
             Open the player
           </Link>

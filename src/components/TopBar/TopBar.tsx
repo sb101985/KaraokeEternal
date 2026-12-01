@@ -1,5 +1,6 @@
 // Baylor Lab: desktop menu bar (replaces the bottom tab bar on wide screens)
 import React from 'react'
+import openPlayerWindow from 'lib/openPlayerWindow'
 import clsx from 'clsx'
 import { NavLink } from 'react-router'
 import { useAppSelector } from 'store/hooks'
@@ -33,7 +34,7 @@ const TopBar = () => {
           Settings
         </NavLink>
         {isAdmin && (
-          <NavLink to='/player' target='_blank' className={styles.link} title={isPlayerPresent ? 'A player is already open' : 'Open the player (on the TV)'}>
+          <NavLink to='/player' target='_blank' onClick={openPlayerWindow} className={styles.link} title={isPlayerPresent ? 'A player is already open' : 'Open the player (on the TV)'}>
             <NavIcon name='player' />
             Player
             {isPlayerPresent && <span className={styles.live} aria-label='running' />}
