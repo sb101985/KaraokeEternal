@@ -107,11 +107,17 @@ def score(e, artist, title, trusted):
     if not (60 <= (e['duration'] or 200) <= 900):
         s -= 40
     s += min(5, math.log10((e['views'] or 0) + 1))
-    auto = pri is not None and tc >= 0.8 and ac >= 0.5 and karaoke and not neg and 60 <= (e['duration'] or 200) <= 900
+    ok_len = 60 <= (e['duration'] or 200) <= 900
+    auto = pri is not None and tc >= 0.8 and ac >= 0.5 and karaoke and not neg and ok_len
+    # other channels: only real karaoke videos (lyrics on screen) that clearly match
+    if not auto and pri is None and not neg and ok_len and tc >= 0.9 and ac >= 0.5 \
+            and re.search(r'karaoke', vt, re.I) \
+            and not re.search(r'instrumental|no lyrics|without lyrics|backing track|lyrics? video|cover', vt, re.I):
+        auto = 'other'
     return round(s, 1), auto, brand
 
 
-def find_song(artist, title, trusted):
+def find_song(artist, title, trusted, allow_other=True):
     """Return (best_auto or None, ranked candidates)."""
     res = search(f"{artist} {title} karaoke", 20)
     ranked = []
@@ -120,7 +126,9 @@ def find_song(artist, title, trusted):
         e.update(score=s, auto=auto, brand=brand)
         ranked.append(e)
     ranked.sort(key=lambda x: -x['score'])
-    best = next((e for e in ranked if e['auto']), None)
+    # a trusted channel first; otherwise the best clear match from any karaoke channel
+    best = next((e for e in ranked if e['auto'] is True), None) \
+        or (next((e for e in ranked if e['auto'] == 'other'), None) if allow_other else None)
     return best, [e for e in ranked if e['score'] > 20][:8]
 
 

@@ -157,6 +157,7 @@ html.embed, html.embed body { background:transparent !important; }
         <label>Guest requests</label><div><input type="checkbox" id="c-requests_enabled"> accept requests from the Baylor Lab Karaoke page</div>
         <label>Gradual fill</label><div><input type="checkbox" id="c-fill_enabled"> search the wanted list in the background</div>
         <label>Lidarr artists</label><div><input type="checkbox" id="c-lidarr_enabled"> add karaoke songs by artists in Lidarr <button class="b" id="lid-sync">Sync now</button></div>
+        <label>Other karaoke channels</label><div><input type="checkbox" id="c-other_channels"> when no trusted channel has a song, use a clear karaoke match from another channel</div>
         <label>Standardize artist names</label><div><input type="checkbox" id="c-artist_fix"> match artists against Lidarr and MusicBrainz</div>
         <label>Keep the library organized</label><div><input type="checkbox" id="c-auto_organize"> tidy new files automatically</div>
         <label>Search every (minutes)</label><input type="number" id="n-fill_minutes" min="1">
@@ -250,12 +251,12 @@ async function loadEvents() {
 }
 function loadSettings() {
   const s = S.settings || {};
-  for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix']) $('#c-'+k).checked = !!s[k];
+  for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) $('#c-'+k).checked = !!s[k];
   for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) $('#n-'+k).value = s[k];
   $('#trusted').value = (s.trusted||[]).map(t => t.join(' | ')).join('\n');
 }
 $('#save').onclick = async () => {
-  const b = {}; for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix']) b[k] = $('#c-'+k).checked;
+  const b = {}; for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) b[k] = $('#c-'+k).checked;
   for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) b[k] = +$('#n-'+k).value;
   b.trusted = $('#trusted').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x[0]).map(x => [x[0], x[1]||x[0]]);
   await api('api/settings', {method:'PUT', body:JSON.stringify(b)}); $('#save-msg').textContent = 'Saved'; setTimeout(() => $('#save-msg').textContent='', 2000); overview();

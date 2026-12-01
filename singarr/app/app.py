@@ -43,6 +43,7 @@ DEFAULTS = {
     'holding_days': 30,
     'request_rate_per_hour': 12,
     'artist_fix': True,         # standardize artist names (Lidarr, then MusicBrainz)
+    'other_channels': True,     # use clear karaoke matches from channels outside the trusted list
 }
 SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
 
@@ -266,7 +267,7 @@ def process_request(r):
         return upd_req(rid, status='exists', detail=f'Already in the library as “{h}”')
     upd_req(rid, status='searching', detail='Searching YouTube')
     STATE['busy'] = f'Searching for {a} - {t}'
-    best, cands = yt.find_song(a, t, setting('trusted'))
+    best, cands = yt.find_song(a, t, setting('trusted'), setting('other_channels'))
     if best:
         upd_req(rid, status='downloading', detail=f'{best["channel"]}: {best["title"]}', video=best['id'])
         path = fetch(best, a, t, 'request')
@@ -307,7 +308,7 @@ def fill_tick():
                 c.execute("UPDATE wanted SET status='done', detail='Already in library' WHERE id=?", (w['id'],))
             return
         STATE['busy'] = f'Searching for {w["artist"]} - {w["title"]}'
-        best, cands = yt.find_song(w['artist'], w['title'], trusted)
+        best, cands = yt.find_song(w['artist'], w['title'], trusted, setting('other_channels'))
         if best:
             path = fetch(best, w['artist'], w['title'], w['source'])
             for p in json.loads(w['ref'] or '[]'):  # replaced: the lyric-less originals can go
