@@ -101,6 +101,7 @@ def parse_stem(stem):
             return None
     else:
         a, t = s.split(' - ', 1)
+    a = re.sub(r'^\s*[\[(]\s*([^\[\]()]+?)\s*[\])]\s*$', r'\1', a)  # '[traditional]' -> 'traditional'
     a, t = clean_part(a), clean_part(t)
     if not a or not t:
         return None
