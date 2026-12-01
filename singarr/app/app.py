@@ -384,6 +384,17 @@ def ytdlp_update():
     return r.returncode == 0
 
 
+def picture_worker():
+    """Fetch every artist's picture ahead of time, then check for new artists every few hours."""
+    time.sleep(30)
+    while True:
+        try:
+            ai.prefill(IMAGES, KE_DB, log)
+        except Exception as e:
+            log('error', 'artist pictures', None, str(e)[:300])
+        time.sleep(4 * 3600)
+
+
 def artist_worker():
     """MusicBrainz lookups, one per second at most, in the background."""
     try:
@@ -790,3 +801,4 @@ MAPPER = am.ArtistMapper(db, log)
 IMAGES = ai.ArtistImages(db, DATA, MAPPER.canonical)
 threading.Thread(target=worker, daemon=True).start()
 threading.Thread(target=artist_worker, daemon=True).start()
+threading.Thread(target=picture_worker, daemon=True).start()

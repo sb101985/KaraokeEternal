@@ -120,3 +120,54 @@ class ArtistImages:
                 pass
         with self.db() as c:
             c.execute('DELETE FROM artist_images WHERE key=?', (key,))
+
+
+# ---------------------------------------------------------------- prefill (so pictures are there before you scroll)
+FEAT = re.compile(r'\s+(?:feat\.?|ft\.?|featuring)\s+', re.I)
+JOIN = re.compile(r'\s*,\s*|\s+(?:&|and|x|\+|with|vs\.?)\s+', re.I)
+
+
+def _k(s):
+    return re.sub(r'[^\w]+', '', re.sub(r'^the\s+', '', s.lower()), flags=re.U).replace('_', '')
+
+
+def display_names(names):
+    """The artist names the library shows: each artist, plus the members of collaborations
+    (the same rule the app uses: split when at least one part is an artist on its own)."""
+    known = {_k(n) for n in names}
+    out = set()
+    for n in names:
+        out.add(n)
+        for g in FEAT.split(n):
+            bits = [b.strip() for b in JOIN.split(g) if b.strip()]
+            if len(bits) > 1 and any(_k(b) in known for b in bits) and all(len(_k(b)) > 1 for b in bits):
+                out.update(bits)
+            else:
+                out.add(g.strip())
+    return sorted(out, key=str.lower)
+
+
+def prefill(images, ke_db, log, stop=lambda: False):
+    """Look up every artist's picture in the background (about 8 a second at most)."""
+    import sqlite3
+    try:
+        con = sqlite3.connect(f'file:{ke_db}?mode=ro&immutable=1', uri=True)
+        names = [r[0] for r in con.execute('SELECT name FROM artists')]
+        con.close()
+    except Exception as e:
+        log('error', 'artist pictures', None, str(e))
+        return 0
+    todo = [n for n in display_names(names) if loose(n) and not os.path.exists(images.path(loose(n)))]
+    with images.db() as c:
+        recent = {r['key'] for r in c.execute("SELECT key FROM artist_images WHERE status='none' AND checked > ?",
+                                              (time.time() - RETRY_DAYS * 86400,))}
+    todo = [n for n in todo if loose(n) not in recent]
+    found = 0
+    for n in todo:
+        if stop():
+            break
+        if images.get(n):
+            found += 1
+    if todo:
+        log('artist', 'pictures', None, f'{found} of {len(todo)} artist pictures found')
+    return found
