@@ -29,3 +29,11 @@ createRoot(document.getElementById('root'))
       <RouterProvider router={AppRouter} />
     </React.StrictMode>,
   )
+
+// Baylor Lab: register the service worker so browsers offer to install the app
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(new URL('sw.js', document.baseURI).href, { scope: new URL(document.baseURI).pathname })
+      .catch(() => { /* not installable here; the site works the same */ })
+  })
+}

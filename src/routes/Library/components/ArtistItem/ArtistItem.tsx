@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import React from 'react'
 import clsx from 'clsx'
 import SongList from '../SongList/SongList'
 import Icon from 'components/Icon/Icon'
+import ArtistAvatar from 'components/ArtistAvatar/ArtistAvatar'
 import useToggleAnimation from 'lib/useToggleAnimation'
 import styles from './ArtistItem.css'
 
@@ -15,29 +16,6 @@ interface ArtistItemProps {
   style?: object
   upcomingSongs: Set<number>
   currentSongId: number | undefined
-}
-
-// Baylor Lab: letter avatar instead of the folder icon
-const initials = (name: string) => {
-  const words = name.replace(/^the\s+/i, '').match(/[\p{L}\p{N}]+/gu) ?? ['?']
-  return (words.length > 1 && !/^\d+$/.test(words[0]) ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase()
-}
-
-// picture from Singarr (Deezer); falls back to the initials underneath
-const ArtistPicture = ({ name }: { name: string }) => {
-  const [state, setState] = useState<'loading' | 'ok' | 'none'>('loading')
-  if (state === 'none') return null
-  return (
-    <img
-      src={`singarr/public/artist-image?name=${encodeURIComponent(name)}`}
-      alt=''
-      loading='lazy'
-      decoding='async'
-      className={clsx(styles.picture, state === 'ok' && styles.loaded)}
-      onLoad={() => setState('ok')}
-      onError={() => setState('none')}
-    />
-  )
 }
 
 const ArtistItem = ({
@@ -59,10 +37,7 @@ const ArtistItem = ({
   return (
     <div style={style} translate='no'>
       <div onClick={onArtistClick} className={clsx(styles.container, isChildStarred && styles.hasStarred)}>
-        <div className={styles.avatar} aria-hidden='true'>
-          {initials(name)}
-          <ArtistPicture name={name} />
-        </div>
+        <ArtistAvatar name={name} className={styles.avatar} />
         <div
           className={clsx(styles.name, isChildUpcoming && styles.isChildUpcoming, glow.className)}
           onAnimationEnd={glow.onAnimationEnd}

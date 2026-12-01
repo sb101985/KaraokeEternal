@@ -6,6 +6,7 @@ import { Routes, Route, useLocation } from 'react-router'
 import { createSelector } from '@reduxjs/toolkit'
 
 import { requestScanStop } from 'store/modules/prefs'
+import { isDesktopWidth } from 'store/modules/ui'
 import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
 import getDisplayQueue from 'routes/Queue/selectors/getDisplayQueue'
 import getWaits from 'routes/Queue/selectors/getWaits'
@@ -58,6 +59,8 @@ const Header = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
 
   const location = useLocation()
   const isPlayer = location.pathname.replace(/\/$/, '').endsWith('/player')
+  // Baylor Lab: on desktop the controls live in the now-playing bar and search in the library itself
+  const isDesktop = useAppSelector(state => isDesktopWidth(state.ui.innerWidth) && state.user.userId !== null) && !isPlayer
 
   const dispatch = useAppDispatch()
   const cancelScan = () => dispatch(requestScanStop())
@@ -67,7 +70,7 @@ const Header = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
       {!isPlayer && isPlayerPresent
         && <UpNext isUpNext={isUpNext} isUpNow={isUpNow} wait={wait} />}
 
-      {(isUpNow || isAdmin)
+      {(isUpNow || isAdmin) && !isDesktop
         && <PlaybackCtrl />}
 
       {isAdmin && !isPlayer
@@ -81,7 +84,7 @@ const Header = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
         )}
 
       <Routes>
-        <Route path='/library' element={<LibraryHeader />} />
+        <Route path='/library' element={isDesktop ? null : <LibraryHeader />} />
       </Routes>
     </div>
   )

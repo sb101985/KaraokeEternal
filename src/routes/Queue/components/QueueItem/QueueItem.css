@@ -1,6 +1,6 @@
 .container {
-  --image-width: 104px;
-  --queue-item-btn-size: 48px;
+  --image-width: var(--queue-image-width, 104px);
+  --queue-item-btn-size: var(--queue-btn-size, 48px);
 
   position: relative;
   /* 104px */

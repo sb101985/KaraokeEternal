@@ -3,6 +3,8 @@ import { useAppSelector } from 'store/hooks'
 import { Link } from 'react-router'
 import ArtistList from '../components/ArtistList/ArtistList'
 import SearchResults from '../components/SearchResults/SearchResults'
+import DesktopLibrary from '../components/DesktopLibrary/DesktopLibrary'
+import { isDesktopWidth } from 'store/modules/ui'
 import TextOverlay from 'components/TextOverlay/TextOverlay'
 import Spinner from 'components/Spinner/Spinner'
 import styles from './LibraryView.css'
@@ -28,13 +30,16 @@ const LibraryView = () => {
     }
   }, [ui.headerHeight, ready])
 
-  if (!ready) return null
+  const isDesktop = isDesktopWidth(ui.innerWidth)
+  if (!ready && !isDesktop) return null
 
   return (
     <>
-      {!isSearching && <ArtistList ui={ui} />}
+      {isDesktop && <DesktopLibrary />}
 
-      {isSearching && <SearchResults ui={ui} />}
+      {!isDesktop && !isSearching && <ArtistList ui={ui} />}
+
+      {!isDesktop && isSearching && <SearchResults ui={ui} />}
 
       {isLoading && <Spinner />}
 

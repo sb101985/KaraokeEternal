@@ -8,6 +8,8 @@ import '../../../styles/global.css'
 import Button from 'components/Button/Button'
 import Header from 'components/Header/Header'
 import TopBar from 'components/TopBar/TopBar'
+import NowPlayingBar from 'components/NowPlayingBar/NowPlayingBar'
+import ShortcutsHost from 'components/Shortcuts/ShortcutsHost'
 import Navigation from 'components/Navigation/Navigation'
 import Modal from 'components/Modal/Modal'
 import ProviderInfoHost from 'components/ProviderInfo/ProviderInfoHost'
@@ -60,8 +62,11 @@ const CoreLayout = () => {
     dispatch(setHeaderHeight(rawHeaderHeight + topBarHeight))
   }, [dispatch, rawHeaderHeight, topBarHeight])
   useEffect(() => {
-    if (!hasBottomNav) dispatch(setFooterHeight(0))
-  }, [dispatch, hasBottomNav])
+    if (!hasBottomNav && !hasTopBar) dispatch(setFooterHeight(0))
+  }, [dispatch, hasBottomNav, hasTopBar])
+  useEffect(() => {
+    document.documentElement.style.setProperty('--footer-height', ui.footerHeight + 'px')
+  }, [ui.footerHeight])
 
   return (
     <ProviderInfoHost>
@@ -80,6 +85,8 @@ const CoreLayout = () => {
       )}
 
       {hasBottomNav && <Navigation ref={setNavEl} />}
+      {hasTopBar && <NowPlayingBar ref={setNavEl} />}
+      {hasTopBar && <ShortcutsHost />}
 
       <SongInfo />
       {isSignedIn && <RequestSongHost />}

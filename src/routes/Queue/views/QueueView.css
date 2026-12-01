@@ -14,3 +14,8 @@
   width: 100%;
   padding: calc(var(--dock-title-height) + 4px) 12px 16px;
 }
+
+/* compact rows in the desktop column */
+.docked {
+  --queue-image-width: 72px;
+}

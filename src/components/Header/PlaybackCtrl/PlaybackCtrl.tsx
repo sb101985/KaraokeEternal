@@ -24,7 +24,7 @@ const handleFullscreen = () => {
   }
 }
 
-const PlaybackCtrl = () => {
+const PlaybackCtrl = ({ variant = 'header' }: { variant?: 'header' | 'bar' }) => {
   const [playerOptionsVisible, setPlayerOptionsVisible] = useState(false)
   const location = useLocation()
   const isPlayer = location.pathname.replace(/\/$/, '').endsWith('/player')
@@ -64,7 +64,7 @@ const PlaybackCtrl = () => {
   }
 
   return (
-    <div className={styles.container}>
+    <div className={clsx(styles.container, variant === 'bar' && styles.inBar)}>
       <button
         type='button'
         className={clsx(styles.round, styles.primary)}
