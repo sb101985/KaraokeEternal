@@ -1,7 +1,6 @@
 import React from 'react'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
-import Accordion from 'components/Accordion/Accordion'
-import Icon from 'components/Icon/Icon'
+import Panel from 'components/Panel/Panel'
 import InputCheckbox from 'components/InputCheckbox/InputCheckbox'
 import { setPref } from 'store/modules/prefs'
 import styles from './PlayerPrefs.css'
@@ -15,15 +14,7 @@ const PlayerPrefs = () => {
   }
 
   return (
-    <Accordion
-      renderHeading={button => <div className={styles.heading}>{button}</div>}
-      heading={(
-        <>
-          <Icon icon='TELEVISION_PLAY' size={32} />
-          <div>Player</div>
-        </>
-      )}
-    >
+    <Panel title='Player' description='How songs sound on the player.' contentClassName={styles.panel}>
       <div className={styles.content}>
         <InputCheckbox
           label='ReplayGain (clip-safe)'
@@ -37,7 +28,7 @@ const PlayerPrefs = () => {
           tags will be analyzed (slower to load) the first time they&apos;re played.
         </p>
       </div>
-    </Accordion>
+    </Panel>
   )
 }
 

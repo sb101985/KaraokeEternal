@@ -1,8 +1,7 @@
 import React, { useState } from 'react'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { DragDropContext, Droppable, DropResult } from '@hello-pangea/dnd'
-import Accordion from 'components/Accordion/Accordion'
-import Icon from 'components/Icon/Icon'
+import Panel from 'components/Panel/Panel'
 import EditProvider from './EditProvider/EditProvider'
 import ProviderItem from './ProviderItem/ProviderItem'
 import Button from 'components/Button/Button'
@@ -48,15 +47,7 @@ const ProviderPrefs = () => {
   const handleClose = () => setEditorOpen(false)
 
   return (
-    <Accordion
-      renderHeading={button => <div className={styles.heading}>{button}</div>}
-      heading={(
-        <>
-          <Icon icon='EXPERIMENTAL' />
-          <div>Providers</div>
-        </>
-      )}
-    >
+    <Panel title='Providers' description='Extra sources songs can come from. Drag to set the order they’re searched in.' contentClassName={styles.panel}>
       <div className={styles.content}>
         {providers.result.length === 0
           && <p style={{ marginTop: 0 }}>Add a provider to extend Baylor Lab Karaoke.</p>}
@@ -86,7 +77,7 @@ const ProviderPrefs = () => {
 
         {editorOpen && <EditProvider onClose={handleClose} provider={editorProvider} />}
       </div>
-    </Accordion>
+    </Panel>
   )
 }
 

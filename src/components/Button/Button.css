@@ -17,13 +17,13 @@
 .default,
 .primary,
 .danger {
-  padding: var(--space-m);
+  padding: 11px 18px; /* Baylor Lab: Singarr-sized */
   width: 100%;
-  font-size: var(--font-size-s);
+  font-size: 14px;
   font-weight: var(--font-weight-bold);
   color: var(--btn-default-color);
   box-shadow: none;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .default {

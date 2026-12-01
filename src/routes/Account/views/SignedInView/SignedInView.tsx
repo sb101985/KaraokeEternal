@@ -9,7 +9,9 @@ import NavIcon from 'components/NavIcon/NavIcon'
 import usersReducer, { sliceInjectNoOp } from '../../modules/users'
 import About from '../../components/About/About'
 import Account from '../../components/Account/Account'
-import Prefs from '../../components/Prefs/Prefs'
+import PathPrefs from '../../components/Prefs/PathPrefs/PathPrefs'
+import PlayerPrefs from '../../components/Prefs/PlayerPrefs/PlayerPrefs'
+import ProviderPrefs from '../../components/Prefs/ProviderPrefs/ProviderPrefs'
 import Rooms from '../../components/Rooms/Rooms'
 import Singarr from '../../components/Singarr/Singarr'
 import Users from '../../components/Users/Users'
@@ -21,7 +23,9 @@ const SECTIONS: Section[] = [
   { id: 'account', label: 'My account', icon: 'account', render: () => <Account /> },
   { id: 'rooms', label: 'Rooms', icon: 'rooms', admin: true, render: () => <Rooms /> },
   { id: 'users', label: 'Users', icon: 'users', admin: true, render: () => <Users /> },
-  { id: 'library', label: 'Library & player', icon: 'sliders', admin: true, render: () => <Prefs /> },
+  { id: 'library', label: 'Library', icon: 'library', admin: true, render: () => <PathPrefs /> },
+  { id: 'player', label: 'Player', icon: 'player', admin: true, render: () => <PlayerPrefs /> },
+  { id: 'providers', label: 'Providers', icon: 'sliders', admin: true, render: () => <ProviderPrefs /> },
   { id: 'singarr', label: 'Singarr', icon: 'mic', admin: true, render: () => <Singarr /> },
   { id: 'about', label: 'About', icon: 'info', render: () => <About /> },
 ]

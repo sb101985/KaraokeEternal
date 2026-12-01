@@ -2,8 +2,7 @@ import React, { useState } from 'react'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { DragDropContext, Droppable, DropResult } from '@hello-pangea/dnd'
 import HttpApi from 'lib/HttpApi'
-import Accordion from 'components/Accordion/Accordion'
-import Icon from 'components/Icon/Icon'
+import Panel from 'components/Panel/Panel'
 import PathChooser from './PathChooser/PathChooser'
 import PathInfo from './PathInfo/PathInfo'
 import PathItem from './PathItem/PathItem'
@@ -82,15 +81,7 @@ const PathPrefs = () => {
   const handleRefreshAll = () => dispatch(requestScan())
 
   return (
-    <Accordion
-      renderHeading={button => <div className={styles.heading}>{button}</div>}
-      heading={(
-        <>
-          <Icon icon='FOLDER_MUSIC' />
-          <div>Media Folders</div>
-        </>
-      )}
-    >
+    <Panel title='Media folders' description='Folders the library is built from. Drag to set which folder wins when the same song is in more than one.' contentClassName={styles.panel}>
       <div className={styles.content}>
         {paths.result.length === 0
           && <p style={{ marginTop: 0 }}>Add a media folder to get started.</p>}
@@ -141,7 +132,7 @@ const PathPrefs = () => {
           />
         )}
       </div>
-    </Accordion>
+    </Panel>
   )
 }
 

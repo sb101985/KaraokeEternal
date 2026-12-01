@@ -1,3 +1,8 @@
+/* Baylor Lab: a card, not an accordion */
+.panel {
+  padding: 0;
+}
+
 .heading  {
   button {
     display: flex;
@@ -16,7 +21,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
-  padding: var(--container-padding);
+  padding: 12px 18px 18px;
 }
 
 .btnContainer {
