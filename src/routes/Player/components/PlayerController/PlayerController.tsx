@@ -1,13 +1,14 @@
-import React, { useEffect, useCallback } from 'react'
+import React, { useEffect, useCallback, useState } from 'react'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import Player from '../Player/Player'
 import PlayerTextOverlay from '../PlayerTextOverlay/PlayerTextOverlay'
 import PlayerQR from '../PlayerQR/PlayerQR'
 import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
-import { playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, type PlayerState } from '../../modules/player'
+import { playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, type PlayerState } from '../../modules/player'
 import getRoomPrefs from '../../selectors/getRoomPrefs'
 import useMediaSource from './useMediaSource'
 import type { QueueItem } from 'shared/types'
+import styles from './PlayerController.css'
 
 interface PlayerControllerProps {
   width: number
@@ -35,9 +36,22 @@ const PlayerController = (props: PlayerControllerProps) => {
   const handleStatus = useCallback((status?: Partial<PlayerState>) => dispatch(playerStatus(status)), [dispatch])
   const handleLoad = () => dispatch(playerLoadCurrent())
   const handlePlay = () => dispatch(playerPlay())
+  // Baylor Lab: browsers block sound until the window has been clicked once; ask for the click
+  // instead of failing the song
+  const [needsClick, setNeedsClick] = useState(false)
   const handleError = (msg: string) => {
+    if (/not allowed by the user agent|NotAllowedError|didn.t interact|user gesture|autoplay/i.test(msg)) {
+      dispatch(playerCmdPause())
+      setNeedsClick(true)
+      handleStatus()
+      return
+    }
     dispatch(playerError(msg))
     handleStatus()
+  }
+  const handleUnblock = () => {
+    setNeedsClick(false)
+    dispatch(playerCmdPlay())
   }
 
   const handleReplay = useCallback((queueId: number) => {
@@ -200,6 +214,17 @@ const PlayerController = (props: PlayerControllerProps) => {
         width={props.width}
         height={props.height}
       />
+      {needsClick && (
+        <button type='button' className={styles.unblock} onClick={handleUnblock}>
+          <span className={styles.unblockCard}>
+            <strong>Click to start the sound</strong>
+            <span>
+              Your browser needs one click in this window before it will play songs.
+              To skip this next time, allow autoplay (sound) for this site in the browser’s site settings.
+            </span>
+          </span>
+        </button>
+      )}
       {roomPrefs?.qr?.isEnabled && (
         <PlayerQR
           height={props.height}

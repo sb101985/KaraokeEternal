@@ -31,8 +31,8 @@ export const playerPlay = createAction(PLAYER_PLAY)
 export const playerCmdNext = createAction(PLAYER_CMD_NEXT)
 
 // triggered by clients
-const playerCmdPause = createAction(PLAYER_CMD_PAUSE)
-const playerCmdPlay = createAction(PLAYER_CMD_PLAY)
+export const playerCmdPause = createAction(PLAYER_CMD_PAUSE)
+export const playerCmdPlay = createAction(PLAYER_CMD_PLAY)
 const playerCmdReplay = createAction<{ queueId: number }>(PLAYER_CMD_REPLAY)
 const playerCmdVolume = createAction<number>(PLAYER_CMD_VOLUME)
 const playerCmdOptions = createAction<{

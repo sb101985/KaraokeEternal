@@ -1,0 +1,41 @@
+/* Baylor Lab: "click to start the sound" when the browser blocks autoplay */
+.unblock {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: rgba(5, 8, 16, .72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  font: inherit;
+}
+
+.unblockCard {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4vh;
+  max-width: 60vw;
+  padding: 4vh 5vh;
+  border-radius: 24px;
+  border: 1px solid rgba(125, 211, 252, .4);
+  background: rgba(10, 15, 28, .9);
+  box-shadow: 0 0 60px rgba(145, 175, 251, .25);
+  text-align: center;
+
+  strong {
+    font-size: 4.5vh;
+    background: linear-gradient(135deg, #7dd3fc, #91affb, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  span {
+    color: #c7d2e6;
+    font-size: 2.4vh;
+    line-height: 1.4;
+  }
+}
