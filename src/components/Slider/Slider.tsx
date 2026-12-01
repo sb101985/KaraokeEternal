@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react'
 import clsx from 'clsx'
 import { lockScrolling } from 'store/modules/ui'
 import RCSlider, { SliderProps as RCSliderProps } from 'rc-slider'
-import Icon from 'components/Icon/Icon'
 import styles from './Slider.css'
 
 interface SliderProps extends RCSliderProps {
@@ -85,7 +84,7 @@ const Slider = ({
         (e.currentTarget as HTMLDivElement).blur()
       },
     }, (
-      handleComponent ?? <Icon icon='CIRCLE' />
+      handleComponent ?? <span className={styles.dot} />
     ))
   }
 

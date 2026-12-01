@@ -1,9 +1,8 @@
-import React, { useState } from 'react'
+import React from 'react'
+import NavIcon from 'components/NavIcon/NavIcon'
 import { useAppDispatch } from 'store/hooks'
 import { requestPlay } from 'store/modules/status'
-import ColorCycle from './ColorCycle/ColorCycle'
 import UpNow from './UpNow/UpNow'
-import Icon from 'components/Icon/Icon'
 import Logo from 'components/Logo/Logo'
 import type { QueueItem } from 'shared/types'
 import styles from './PlayerTextOverlay.css'
@@ -29,7 +28,6 @@ const PlayerTextOverlay = ({
 }: PlayerTextOverlayProps) => {
   const dispatch = useAppDispatch()
   const handlePlay = () => dispatch(requestPlay())
-  const [errorOffset] = useState(() => Math.random() * -300)
 
   let Component
 
@@ -47,24 +45,19 @@ const PlayerTextOverlay = ({
   } else if (!queueItem || (isAtQueueEnd && nextQueueItem)) {
     Component = (
       <>
-        <svg width='0' height='0' style={{ position: 'absolute' }}>
-          <defs>
-            <linearGradient id='play-icon-gradient' x1='0%' y1='0%' x2='100%' y2='100%'>
-              <stop offset='0%' className={styles.gradientStop1} />
-              <stop offset='100%' className={styles.gradientStop2} />
-            </linearGradient>
-          </defs>
-        </svg>
-        <button className={styles.playButton} onClick={handlePlay} aria-label='Play'>
-          <Icon icon='PLAY' />
+        <button className={styles.playButton} onClick={handlePlay} aria-label='Start playing'>
+          <span className={styles.playCircle}><NavIcon name='play' size={64} /></span>
+          <span className={styles.playLabel}>Start the show</span>
         </button>
       </>
     )
   } else if (isErrored) {
     Component = (
       <>
-        <ColorCycle text='OOPS...' offset={errorOffset} className={styles.backdrop} />
-        <ColorCycle text='SEE QUEUE FOR DETAILS' offset={errorOffset} className={styles.backdrop} />
+        <div className={styles.errorBox}>
+          <strong>This song couldn’t be played</strong>
+          <span>See the queue for details — skip to the next song to keep going.</span>
+        </div>
       </>
     )
   } else {

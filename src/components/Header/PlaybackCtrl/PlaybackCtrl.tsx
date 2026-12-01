@@ -6,7 +6,7 @@ import { useLocation } from 'react-router'
 import clsx from 'clsx'
 import screenfull from 'screenfull'
 import { requestOptions, requestPause, requestPlay, requestPlayNext, requestVolume } from 'store/modules/status'
-import Button from 'components/Button/Button'
+import NavIcon from 'components/NavIcon/NavIcon'
 import VolumeSlider from './VolumeSlider/VolumeSlider'
 import NoPlayer from './NoPlayer/NoPlayer'
 import PlayerOptions from './PlayerOptions/PlayerOptions'
@@ -65,43 +65,41 @@ const PlaybackCtrl = () => {
 
   return (
     <div className={styles.container}>
-      <Button
-        animateClassName={styles.btnAnimate}
-        className={clsx(styles.btn, status.isPlaying ? styles.pause : styles.play)}
-        icon={status.isPlaying ? 'PAUSE' : 'PLAY'}
+      <button
+        type='button'
+        className={clsx(styles.round, styles.primary)}
         onClick={status.isPlaying ? handlePause : handlePlay}
         aria-label={status.isPlaying ? 'Pause' : 'Play'}
-      />
-
-      <Button
-        animateClassName={styles.btnAnimate}
-        className={clsx(styles.btn, styles.next)}
-        icon='PLAY_NEXT'
-        onClick={handlePlayNext}
-        aria-label='Play Next'
-      />
+        title={status.isPlaying ? 'Pause' : 'Play'}
+      >
+        <NavIcon name={status.isPlaying ? 'pause' : 'play'} size={18} />
+      </button>
+      <button type='button' className={styles.round} onClick={handlePlayNext} aria-label='Play next' title='Skip to the next song'>
+        <NavIcon name='next' size={16} />
+      </button>
 
       <VolumeSlider
         volume={status.volume}
         onVolumeChange={handleVolume}
       />
 
-      <Button
-        className={clsx(styles.btn, styles.playerOptions)}
-        icon='TUNE'
-        onClick={togglePlayerOptions}
-        size={48}
-        aria-label='Player Options'
-      />
-
-      {isPlayer && screenfull.isEnabled && (
-        <Button
-          className={clsx(styles.btn, styles.fullscreen)}
-          icon='FULLSCREEN'
-          onClick={handleFullscreen}
-          aria-label='Enter Fullscreen'
-        />
-      )}
+      <div className={styles.end}>
+        <button
+          type='button'
+          className={styles.labeled}
+          onClick={togglePlayerOptions}
+          aria-expanded={playerOptionsVisible}
+          title='Key, lyrics display and visualizer'
+        >
+          <NavIcon name='sliders' size={18} />
+          <span>Player options</span>
+        </button>
+        {isPlayer && screenfull.isEnabled && (
+          <button type='button' className={styles.round} onClick={handleFullscreen} aria-label='Enter fullscreen' title='Fullscreen'>
+            <NavIcon name='fullscreen' size={18} />
+          </button>
+        )}
+      </div>
 
       {playerOptionsVisible && (
         <PlayerOptions

@@ -60,6 +60,38 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d='M12 16v-5M12 8h.01' />
     </>
   ),
+  play: <path d='M7 4.5v15l12.5-7.5z' fill='currentColor' />,
+  pause: (
+    <>
+      <rect x='6' y='4.5' width='4' height='15' rx='1' fill='currentColor' stroke='none' />
+      <rect x='14' y='4.5' width='4' height='15' rx='1' fill='currentColor' stroke='none' />
+    </>
+  ),
+  next: (
+    <>
+      <path d='M5 5v14l10-7z' fill='currentColor' />
+      <path d='M19 5v14' />
+    </>
+  ),
+  volume: (
+    <>
+      <path d='M11 5 6 9H3v6h3l5 4z' fill='currentColor' />
+      <path d='M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' />
+    </>
+  ),
+  volumeLow: (
+    <>
+      <path d='M11 5 6 9H3v6h3l5 4z' fill='currentColor' />
+      <path d='M15.5 8.5a5 5 0 0 1 0 7' />
+    </>
+  ),
+  volumeOff: (
+    <>
+      <path d='M11 5 6 9H3v6h3l5 4z' fill='currentColor' />
+      <path d='m16 9 5 6M21 9l-5 6' />
+    </>
+  ),
+  fullscreen: <path d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5' />,
   player: (
     <>
       <rect x='2' y='4' width='20' height='13' rx='2' />

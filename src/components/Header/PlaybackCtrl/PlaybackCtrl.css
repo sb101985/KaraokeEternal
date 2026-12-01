@@ -1,48 +1,93 @@
+/* Baylor Lab: player controls as a glass toolbar */
 .container {
   display: flex;
   align-items: center;
-  padding: 0 var(--container-padding);
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background: rgba(10, 15, 28, .5);
+}
 
-  &::before {
-    content: '';
-    margin-right: auto;
+.round {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border-strong);
+  background: rgba(148, 163, 184, .06);
+  color: var(--color-gray-9);
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, transform .1s;
+
+  &:hover {
+    border-color: rgba(125, 211, 252, .55);
+    background: rgba(125, 211, 252, .1);
+  }
+
+  &:active { transform: scale(.95); }
+
+  &:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+}
+
+.primary {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: var(--accent-gradient);
+  color: #0a0f1c;
+  box-shadow: 0 4px 16px rgba(125, 145, 251, .35);
+
+  &:hover {
+    background: var(--accent-gradient);
+    filter: brightness(1.08);
   }
 }
 
-.btn {
-  color: var(--transport-btn-bg-color);
-  filter: var(--transport-btn-filter);
-
-  svg {
-    height: var(--icon-size-xl);
-  }
-}
-
-.btnAnimate {
-  animation: var(--animation-btn-danger-activate);
-}
-
-.play,
-.pause {
-  /* optically centers the glyph over the Library's search icon when there's no free space */
-  margin-left: -10px;
-
-  svg {
-    height: 2.66rem;
-  }
-}
-
-.next {
-  margin: 0 var(--space-s);
-}
-
-.playerOptions {
+.end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
-  color: var(--btn-active-bg-color);
-  filter: var(--btn-active-filter);
 }
 
-.fullscreen {
-  color: var(--btn-active-bg-color);
-  filter: var(--btn-active-filter);
+.labeled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border-strong);
+  background: rgba(148, 163, 184, .06);
+  color: var(--color-gray-7);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+
+  &:hover {
+    color: var(--color-gray-9);
+    border-color: rgba(125, 211, 252, .55);
+  }
+
+  &[aria-expanded='true'] {
+    color: var(--color-gray-9);
+    border-color: rgba(125, 211, 252, .55);
+    background: rgba(125, 211, 252, .1);
+  }
+
+  @media (max-width: 520px) {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+
+    span { display: none; }
+  }
 }

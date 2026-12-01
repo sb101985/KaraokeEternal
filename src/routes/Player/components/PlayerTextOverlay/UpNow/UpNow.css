@@ -8,9 +8,10 @@
   margin-top: 2vh;
   margin-right: 2vh;
   padding: 2vh;
-  background-color: var(--chrome-bg-color);
-  border: 1px solid var(--chrome-border-color);
-  border-radius: var(--border-radius);
+  background-color: rgba(10, 15, 28, .75);
+  border: 1px solid rgba(148, 163, 184, .22);
+  border-radius: 2.5vh;
+  box-shadow: 0 1vh 5vh rgba(0, 0, 0, .5);
   text-align: center;
 }
 
@@ -37,7 +38,33 @@
   animation-fill-mode: forwards;
 }
 
+.label {
+  margin-top: 1.5vh;
+  color: #7dd3fc;
+  font-size: 1.8vh;
+  font-weight: 800;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.song {
+  display: flex;
+  flex-direction: column;
+  margin-top: .8vh;
+  max-width: 33vw;
+  color: #e6ebf5;
+  font-size: 2.6vh;
+  font-weight: 700;
+
+  span {
+    color: #9aa6bd;
+    font-size: 2.2vh;
+    font-weight: 600;
+  }
+}
+
 .user {
+  font-weight: 800;
   font-size: 6vh;
   text-rendering: optimizeLegibility;
   text-shadow: 1px 1px 5px #000;

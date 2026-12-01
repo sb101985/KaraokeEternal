@@ -14,25 +14,61 @@
 }
 
 .playButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5vh;
   cursor: pointer;
   background: transparent;
   border: 0;
+  color: inherit;
+  font: inherit;
 
   &:focus-visible {
     outline: var(--focus-outline);
+    outline-offset: 8px;
+    border-radius: 24px;
   }
+}
 
-  svg {
-    width: 33vh;
-    height: 33vh;
-    fill: url(#play-icon-gradient);
-    animation: bloom-pulse 6s infinite;
-    will-change: filter;
+.playCircle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20vh;
+  height: 20vh;
+  padding-left: 1.5vh;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7dd3fc, #91affb, #a78bfa);
+  color: #0a0f1c;
+  box-shadow: 0 0 60px rgba(145, 175, 251, .45), 0 10px 40px rgba(0, 0, 0, .5);
+  transition: transform .15s;
 
-    path {
-      fill: url(#play-icon-gradient);
-    }
-  }
+  svg { width: 8vh; height: 8vh; }
+
+  .playButton:hover & { transform: scale(1.04); }
+}
+
+.playLabel {
+  color: #c7d2e6;
+  font-size: 3.2vh;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2vh;
+  padding: 3vh 5vh;
+  border-radius: 24px;
+  border: 1px solid rgba(244, 114, 182, .4);
+  background: rgba(10, 15, 28, .7);
+  text-align: center;
+
+  strong { color: #f9a8d4; font-size: 4vh; }
+  span { color: #c7d2e6; font-size: 2.6vh; }
 }
 
 .gradientStop1 {

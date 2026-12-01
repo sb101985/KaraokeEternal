@@ -1,15 +1,27 @@
 .container {
   display: flex;
-  flex: 0 1 360px;
+  align-items: center;
+  gap: 12px;
+  flex: 0 1 380px;
   min-width: 0;
-  margin: 0 38px 0 30px;
+  margin: 0 20px;
+}
+
+.icon {
+  display: flex;
+  color: var(--color-gray-7);
 }
 
 .slider {
-  width: 100%;
+  flex: 1;
+  min-width: 60px;
 }
 
-.handleIcon {
-  color: var(--transport-btn-bg-color);
-  filter: var(--transport-btn-filter);
+.pct {
+  width: 2.2em;
+  color: var(--color-gray-6);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

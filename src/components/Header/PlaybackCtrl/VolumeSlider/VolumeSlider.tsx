@@ -1,6 +1,6 @@
 import React from 'react'
 import Slider from 'components/Slider/Slider'
-import Icon from 'components/Icon/Icon'
+import NavIcon from 'components/NavIcon/NavIcon'
 import useOptimisticValue from 'lib/useOptimisticValue'
 import styles from './VolumeSlider.css'
 
@@ -9,6 +9,7 @@ interface VolumeSliderProps {
   onVolumeChange: (value: number) => void
 }
 
+// Baylor Lab: line icon, thin track, percentage
 const VolumeSlider = ({ volume, onVolumeChange }: VolumeSliderProps) => {
   // optimistic value, since the player-reported volume is throttled
   const [displayVolume, setDisplayVolume] = useOptimisticValue(volume)
@@ -18,25 +19,21 @@ const VolumeSlider = ({ volume, onVolumeChange }: VolumeSliderProps) => {
     onVolumeChange(val)
   }
 
-  const icon = (() => {
-    if (displayVolume === 0) return 'VOLUME_OFF'
-    if (displayVolume < 0.4) return 'VOLUME_MUTE'
-    if (displayVolume < 0.7) return 'VOLUME_DOWN'
-    return 'VOLUME_UP'
-  })()
+  const icon = displayVolume === 0 ? 'volumeOff' : displayVolume < 0.5 ? 'volumeLow' : 'volume'
 
   return (
     <div className={styles.container}>
+      <span className={styles.icon}><NavIcon name={icon} size={20} /></span>
       <Slider
         aria-label='Volume'
         className={styles.slider}
-        handleComponent={<Icon icon={icon} className={styles.handleIcon} />}
         min={0}
         max={1}
         onChange={handleChange}
         step={0.01}
         value={displayVolume}
       />
+      <span className={styles.pct}>{Math.round(displayVolume * 100)}</span>
     </div>
   )
 }

@@ -51,9 +51,15 @@ const UpNow = ({ queueItem }: UpNowProps) => {
             userId={queueItem.userId}
             dateUpdated={queueItem.userDateUpdated}
             className={styles.userImage}
+            name={queueItem.userDisplayName}
           />
+          <div className={styles.label}>Now singing</div>
           <div className={styles.user}>
             {queueItem.userDisplayName}
+          </div>
+          <div className={styles.song}>
+            {queueItem.title}
+            <span>{queueItem.artist}</span>
           </div>
         </div>
       </div>
