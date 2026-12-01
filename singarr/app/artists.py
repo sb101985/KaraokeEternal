@@ -45,6 +45,8 @@ def mb_search(name, limit=10):
 
 def judge(name, cands):
     """('auto'|'review'|'nomatch', best candidate or None)."""
+    # MusicBrainz's special-purpose artists ('[traditional]', '[unknown]', '[anonymous]') aren't names
+    cands = [c for c in cands if not c['name'].startswith('[')]
     if not cands:
         return 'nomatch', None
     k = loose(name)
@@ -81,7 +83,8 @@ class ArtistMapper:
     def reload(self):
         with self.db() as c:
             self.cache = {r['key']: r['canonical'] for r in c.execute(
-                "SELECT key, canonical FROM artist_map WHERE status IN ('auto','manual') AND canonical IS NOT NULL")}
+                "SELECT key, canonical FROM artist_map WHERE status IN ('auto','manual') AND canonical IS NOT NULL")
+                if r['canonical'] and not r['canonical'].startswith('[')}
 
     # ---------------------------------------------------------------- lookups used by the organizer
     def canonical(self, artist):
