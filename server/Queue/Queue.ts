@@ -18,6 +18,19 @@ function ensureSingerTable () {
   singerTableReady = true
 }
 
+// Baylor Lab: per-room queue order — 'fair' (round robin by singer, the default) or 'manual' (as arranged)
+let orderTableReady = false
+function ensureOrderTable () {
+  if (orderTableReady) return
+  db.exec(`CREATE TABLE IF NOT EXISTS "queueOrder" (
+    "roomId" integer PRIMARY KEY NOT NULL,
+    "mode" text NOT NULL
+  )`)
+  orderTableReady = true
+}
+
+export type QueueOrder = 'fair' | 'manual'
+
 interface QueueEntityBuilding {
   queueId: number
   songId: number
@@ -73,7 +86,61 @@ class Queue {
   /**
    * Get queued items for a given room
    */
-  static get (roomId: number): { result: number[], entities: Record<number, QueueItem> } {
+  static getOrder (roomId: number): QueueOrder {
+    ensureOrderTable()
+    const q = sql`SELECT mode FROM queueOrder WHERE roomId = ${roomId}`
+    const row = db.get<{ mode: string }>(String(q), q.parameters)
+    return row?.mode === 'manual' ? 'manual' : 'fair'
+  }
+
+  static setOrder (roomId: number, mode: QueueOrder): void {
+    ensureOrderTable()
+    const q = sql`INSERT INTO queueOrder (roomId, mode) VALUES (${roomId}, ${mode})
+      ON CONFLICT(roomId) DO UPDATE SET mode = excluded.mode`
+    db.run(String(q), q.parameters)
+  }
+
+  /**
+   * Baylor Lab: put the given (upcoming) items in this order, after everything else, and switch the
+   * room to 'manual' order so it's played as arranged
+   */
+  static reorder (roomId: number, upcoming: number[]): void {
+    const rowsQ = sql`SELECT queueId, prevQueueId FROM queue WHERE roomId = ${roomId}`
+    const rows = db.all<{ queueId: number, prevQueueId: number | null }>(String(rowsQ), rowsQ.parameters)
+    const ids = new Set(rows.map(r => r.queueId))
+    if (!upcoming.every(id => ids.has(id))) throw new Error('Queue item not found')
+
+    // current chain
+    const next = new Map<number | null, number>()
+    rows.forEach(r => next.set(r.prevQueueId, r.queueId))
+    const chain: number[] = []
+    let cur = next.get(null)
+    while (cur !== undefined && chain.length < rows.length) {
+      chain.push(cur)
+      cur = next.get(cur)
+    }
+    rows.forEach(r => !chain.includes(r.queueId) && chain.push(r.queueId))
+
+    const moving = new Set(upcoming)
+    const order = chain.filter(id => !moving.has(id)).concat(upcoming)
+
+    db.exec('BEGIN IMMEDIATE')
+    db.exec('PRAGMA defer_foreign_keys = ON')
+    try {
+      order.forEach((id, i) => {
+        const prev = i === 0 ? null : order[i - 1]
+        const q = sql`UPDATE queue SET prevQueueId = ${prev} WHERE queueId = ${id}`
+        db.run(String(q), q.parameters)
+      })
+      db.exec('COMMIT')
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+    this.setOrder(roomId, 'manual')
+  }
+
+  static get (roomId: number): { result: number[], entities: Record<number, QueueItem>, order: QueueOrder } {
     ensureSingerTable()
     const chain: number[] = []
     const orphaned = new Set<number>()
@@ -181,7 +248,7 @@ class Queue {
     }
 
     const result = chain.filter(queueId => !orphaned.has(queueId))
-    return { result, entities: entities as unknown as Record<number, QueueItem> }
+    return { result, entities: entities as unknown as Record<number, QueueItem>, order: this.getOrder(roomId) }
   }
 
   /**

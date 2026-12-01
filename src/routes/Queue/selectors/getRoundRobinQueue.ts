@@ -63,9 +63,16 @@ export const getUpcomingByUser = createSelector(
   },
 )
 
+const getOrder = (state: RootState) => ensureState(state.queue).order
+
 const getRoundRobinQueue = createSelector(
-  [getEntities, getQueueHistory, getUpcomingByUser],
-  (entities, { history }, upcomingByUser) => {
+  [getEntities, getQueueHistory, getUpcomingByUser, getResult, getOrder],
+  (entities, { history }, upcomingByUser, result, order) => {
+    // Baylor Lab: 'manual' plays the queue as arranged (admins drag songs into place)
+    if (order === 'manual') {
+      const upcoming = result.filter(id => !history.includes(id) && entities[id]?.isOptimistic !== true)
+      return { result: history.concat(upcoming), entities: entities as Record<number, QueueItem> }
+    }
     const playedUserIds = history.map(queueId => (entities[queueId] as QueueItem).userId) // should be no optimistic items
 
     return {

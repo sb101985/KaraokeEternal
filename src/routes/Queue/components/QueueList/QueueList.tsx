@@ -1,11 +1,11 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { ensureState } from 'redux-optimistic-ui'
 import QueueItem from '../QueueItem/QueueItem'
 import ProviderQueueItem from '../ProviderQueueItem/ProviderQueueItem'
 import QueueListAnimator from '../QueueListAnimator/QueueListAnimator'
 import { formatSeconds } from 'lib/dateTime'
-import { moveItem, removeUpcomingItems } from '../../modules/queue'
+import { moveItem, removeUpcomingItems, reorderQueue } from '../../modules/queue'
 import { providerFetchCancel, providerFetchRequest } from '../../../Library/modules/library'
 import getPlayerHistory from '../../selectors/getPlayerHistory'
 import getRoundRobinQueue from '../../selectors/getRoundRobinQueue'
@@ -41,6 +41,43 @@ const QueueList = () => {
     }
 
     dispatch(moveItem({ queueId: qId, prevQueueId: lastPlayed }))
+  }
+
+  // Baylor Lab: admins drag upcoming songs into place
+  const [drag, setDrag] = useState<{ id: number, over: number | null, pos: 'before' | 'after' } | null>(null)
+  const upcomingOrder = queue.result.filter(id => id !== queueId && !playerHistory.includes(id)
+    && queue.entities[id] && !(queue.entities[id] as { isOptimistic?: boolean }).isOptimistic)
+  const dropOn = (targetId: number, pos: 'before' | 'after') => {
+    if (!drag || drag.id === targetId) return
+    const order = upcomingOrder.filter(id => id !== drag.id)
+    const at = order.indexOf(targetId)
+    if (at < 0) return
+    order.splice(pos === 'before' ? at : at + 1, 0, drag.id)
+    dispatch(reorderQueue({ queueIds: order }))
+  }
+  const dragPropsFor = (qId: number): React.HTMLAttributes<HTMLDivElement> & { draggable?: boolean } | undefined => {
+    if (!user.isAdmin || !upcomingOrder.includes(qId) || upcomingOrder.length < 2) return undefined
+    return {
+      draggable: true,
+      onDragStart: (e) => {
+        e.dataTransfer.effectAllowed = 'move'
+        e.dataTransfer.setData('text/plain', String(qId))
+        setDrag({ id: qId, over: null, pos: 'before' })
+      },
+      onDragOver: (e) => {
+        if (!drag) return
+        e.preventDefault()
+        const r = e.currentTarget.getBoundingClientRect()
+        const pos = e.clientY < r.top + r.height / 2 ? 'before' : 'after'
+        if (drag.over !== qId || drag.pos !== pos) setDrag({ ...drag, over: qId, pos })
+      },
+      onDrop: (e) => {
+        e.preventDefault()
+        if (drag) dropOn(qId, drag.pos)
+        setDrag(null)
+      },
+      onDragEnd: () => setDrag(null),
+    }
   }
 
   const handleRemoveUpcoming = (userId: number) => {
@@ -125,6 +162,8 @@ const QueueList = () => {
         isErrored={isCurrent && isErrored}
         isInfoable={user.isAdmin}
         isMovable={isUpcoming && (isOwner || user.isAdmin)}
+        dragProps={dragPropsFor(qId)}
+        dropHint={drag && drag.over === qId && drag.id !== qId ? drag.pos : null}
         isOwner={isOwner}
         isPlayed={!isUpcoming && !isCurrent}
         isPlaying={isCurrent && isPlaying}

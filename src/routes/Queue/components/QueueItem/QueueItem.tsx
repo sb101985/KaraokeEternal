@@ -24,6 +24,8 @@ interface QueueItemProps {
   isErrored: boolean
   isInfoable: boolean
   isMovable: boolean
+  dragProps?: React.HTMLAttributes<HTMLDivElement> & { draggable?: boolean } // Baylor Lab: drag and drop
+  dropHint?: 'before' | 'after' | null
   isOwner: boolean
   isPlayed: boolean
   isPlaying: boolean
@@ -53,6 +55,8 @@ const QueueItem = ({
   isErrored,
   isInfoable,
   isMovable,
+  dragProps,
+  dropHint,
   isOwner,
   isPlayed,
   isPlaying,
@@ -106,7 +110,7 @@ const QueueItem = ({
     onSwipedLeft: () => setExpanded(isExpandable),
     onSwipedRight: () => setExpanded(false),
     preventScrollOnSwipe: true,
-    trackMouse: true,
+    trackMouse: !dragProps?.draggable, // Baylor Lab: the mouse drags to reorder instead
   })
 
   // keyboard equivalent of swiping; ignore keys bubbling up from the buttons
@@ -140,12 +144,16 @@ const QueueItem = ({
   return (
     <div
       {...swipeHandlers}
+      {...dragProps}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       className={clsx(
         styles.container,
         isCurrent && styles.current,
         isCurrent && !isPlaying && styles.paused,
+        dragProps?.draggable && styles.draggable,
+        dropHint === 'before' && styles.dropBefore,
+        dropHint === 'after' && styles.dropAfter,
       )}
       style={{ '--progress': (isCurrent && pctPlayed < 2 ? 2 : pctPlayed) + '%' } as React.CSSProperties}
     >

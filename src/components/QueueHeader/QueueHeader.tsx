@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { ensureState } from 'redux-optimistic-ui'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
-import { removeItem } from 'routes/Queue/modules/queue'
+import { removeItem, setQueueOrder } from 'routes/Queue/modules/queue'
 import getPlayerHistory from 'routes/Queue/selectors/getPlayerHistory'
 import ContextMenu, { type MenuItem } from 'components/ContextMenu/ContextMenu'
 import Modal from 'components/Modal/Modal'
@@ -50,8 +50,18 @@ const QueueHeader = ({ className }: { className?: string }) => {
   const mine = upcoming.filter(id => queue.entities[id]?.userId === userId && !queue.entities[id]?.isOptimistic)
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
+  const order = queue.order ?? 'fair'
   const items: MenuItem[] = isAdmin
     ? [
+        {
+          label: (order === 'fair' ? '✓ ' : '\u2003') + 'Fair rotation (take turns by singer)',
+          onSelect: () => dispatch(setQueueOrder({ order: 'fair' })),
+        },
+        {
+          label: (order === 'manual' ? '✓ ' : '\u2003') + 'As arranged (drag songs into place)',
+          onSelect: () => dispatch(setQueueOrder({ order: 'manual' })),
+        },
+        { label: '', separator: true },
         {
           label: `Clear the queue (${upcoming.length})…`,
           danger: true,
@@ -104,7 +114,7 @@ const QueueHeader = ({ className }: { className?: string }) => {
         <span className={styles.title}>Queue</span>
         <span className={styles.sub}>
           {upcoming.length
-            ? `${plural(upcoming.length, 'song')} up next${minutes ? ` · about ${minutes} min` : ''}`
+            ? `${plural(upcoming.length, 'song')} up next${minutes ? ` · about ${minutes} min` : ''}${isAdmin && order === 'manual' ? ' · as arranged' : ''}`
             : 'Nothing up next'}
         </span>
       </div>

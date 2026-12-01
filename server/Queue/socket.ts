@@ -1,6 +1,6 @@
 import Queue from './Queue.js'
 import Rooms from '../Rooms/Rooms.js'
-import { QUEUE_ADD, QUEUE_MOVE, QUEUE_REMOVE, QUEUE_PUSH, QUEUE_SET_SINGER } from '../../shared/actionTypes.js'
+import { QUEUE_ADD, QUEUE_MOVE, QUEUE_REMOVE, QUEUE_PUSH, QUEUE_SET_SINGER, QUEUE_REORDER, QUEUE_SET_ORDER } from '../../shared/actionTypes.js'
 
 // ------------------------------------
 // Action Handlers
@@ -98,6 +98,29 @@ const ACTION_HANDLERS = {
       type: QUEUE_PUSH,
       payload: Queue.get(sock.user.roomId),
     })
+  },
+  // Baylor Lab: admins drag songs into place (the room then plays them as arranged)
+  [QUEUE_REORDER]: (sock, { payload }, acknowledge) => {
+    if (!sock.user.isAdmin) {
+      return acknowledge({ type: QUEUE_REORDER + '_ERROR', error: 'Only admins can rearrange the queue' })
+    }
+    const ids = Array.isArray(payload?.queueIds) ? payload.queueIds.filter((n: unknown) => Number.isInteger(n)) : []
+    try {
+      Queue.reorder(sock.user.roomId, ids)
+    } catch (err) {
+      return acknowledge({ type: QUEUE_REORDER + '_ERROR', error: (err as Error).message })
+    }
+    acknowledge({ type: QUEUE_REORDER + '_SUCCESS' })
+    sock.server.to(Rooms.prefix(sock.user.roomId)).emit('action', { type: QUEUE_PUSH, payload: Queue.get(sock.user.roomId) })
+  },
+  // Baylor Lab: fair rotation (round robin) or as arranged
+  [QUEUE_SET_ORDER]: (sock, { payload }, acknowledge) => {
+    if (!sock.user.isAdmin) {
+      return acknowledge({ type: QUEUE_SET_ORDER + '_ERROR', error: 'Only admins can change the queue order' })
+    }
+    Queue.setOrder(sock.user.roomId, payload?.order === 'manual' ? 'manual' : 'fair')
+    acknowledge({ type: QUEUE_SET_ORDER + '_SUCCESS' })
+    sock.server.to(Rooms.prefix(sock.user.roomId)).emit('action', { type: QUEUE_PUSH, payload: Queue.get(sock.user.roomId) })
   },
   // Baylor Lab: admins choose who sings a queued song (an account or a typed name)
   [QUEUE_SET_SINGER]: (sock, { payload }, acknowledge) => {

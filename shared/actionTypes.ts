@@ -24,6 +24,8 @@ export const QUEUE_ADD = 'server/QUEUE_ADD'
 export const QUEUE_MOVE = 'server/QUEUE_MOVE'
 export const QUEUE_PUSH = 'queue/PUSH'
 export const QUEUE_REMOVE = 'server/QUEUE_REMOVE'
+export const QUEUE_REORDER = 'server/QUEUE_REORDER' // Baylor Lab: admin drag and drop
+export const QUEUE_SET_ORDER = 'server/QUEUE_SET_ORDER' // Baylor Lab: fair rotation or as arranged
 export const QUEUE_SET_SINGER = 'server/QUEUE_SET_SINGER' // Baylor Lab: admin picks who sings a queued song
 
 // Player internal

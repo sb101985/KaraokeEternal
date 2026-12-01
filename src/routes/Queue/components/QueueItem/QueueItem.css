@@ -222,3 +222,18 @@
   font-size: .85em;
   opacity: .55;
 }
+
+/* Baylor Lab: drag and drop (admins, desktop) */
+.draggable {
+  cursor: grab;
+
+  &:active { cursor: grabbing; }
+}
+
+.dropBefore {
+  box-shadow: inset 0 3px 0 0 var(--accent-1);
+}
+
+.dropAfter {
+  box-shadow: inset 0 -3px 0 0 var(--accent-2);
+}
