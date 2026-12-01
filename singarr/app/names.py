@@ -83,6 +83,7 @@ def parse_stem(stem):
         if m:
             brand = 'Karaoke'
             s = s[:m.start()]
+    s = re.sub(r'(\s*\[(?:karaoke|kar|instrumental|mp3|cdg|hd)[^\]]*\])+\s*$', '', s, flags=re.I)  # extra tags
     if brand:
         brand = BRAND_FIX.get(brand.lower(), brand)
         brand = clean_part(brand)
