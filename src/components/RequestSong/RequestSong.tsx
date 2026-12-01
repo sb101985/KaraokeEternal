@@ -1,4 +1,4 @@
-// Baylor Lab: ask Karaokarr (on Viper) to find a karaoke version of a song that isn't in the library
+// Baylor Lab: ask Singarr (on Viper) to find a karaoke version of a song that isn't in the library
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import Modal from 'components/Modal/Modal'
@@ -7,7 +7,7 @@ import { useAppSelector } from 'store/hooks'
 import { OPEN_EVENT } from './openRequestSong'
 import styles from './RequestSong.css'
 
-const API = '/karaokarr/public'
+const API = '/singarr/public'
 const LS_KEY = 'kk-requests'
 const DONE = ['done', 'exists', 'notfound', 'failed', 'rejected']
 

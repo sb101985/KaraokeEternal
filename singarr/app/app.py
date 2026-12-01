@@ -1,4 +1,4 @@
-"""Karaokarr — requests, gradual fill and library upkeep for Karaoke Eternal."""
+"""Singarr — requests, gradual fill and library upkeep for Karaoke Eternal."""
 import json
 import os
 import re
@@ -45,7 +45,9 @@ DEFAULTS = {
 SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
 
 os.makedirs(DATA, exist_ok=True)
-_db = sqlite3.connect(os.path.join(DATA, 'karaokarr.db'), check_same_thread=False, isolation_level=None)
+if os.path.exists(os.path.join(DATA, 'karaokarr.db')) and not os.path.exists(os.path.join(DATA, 'singarr.db')):
+    os.rename(os.path.join(DATA, 'karaokarr.db'), os.path.join(DATA, 'singarr.db'))  # renamed from Karaokarr
+_db = sqlite3.connect(os.path.join(DATA, 'singarr.db'), check_same_thread=False, isolation_level=None)
 _db.row_factory = sqlite3.Row
 _db.execute('PRAGMA journal_mode=WAL')
 _lock = threading.RLock()
@@ -105,7 +107,7 @@ def ke_token():
                              "WHERE r.name='admin' ORDER BY (u.username='root') DESC LIMIT 1").fetchone()
     con.close()
     now = int(time.time())
-    return jwt.encode({'isAdmin': True, 'isGuest': False, 'name': 'Karaokarr', 'roomId': None,
+    return jwt.encode({'isAdmin': True, 'isGuest': False, 'name': 'Singarr', 'roomId': None,
                        'userId': uid, 'username': uname, 'iat': now, 'exp': now + 600}, key, algorithm='HS256')
 
 

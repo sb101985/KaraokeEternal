@@ -8,7 +8,7 @@ import urllib.request
 from names import loose
 
 MB_URL = 'https://musicbrainz.org/ws/2/artist/'
-UA = 'Karaokarr/1.0 ( https://baylorlab.com )'
+UA = 'Singarr/1.0 ( https://baylorlab.com )'
 SPLIT_FEAT = re.compile(r'\s+(feat\.|ft\.|featuring|vs\.?|with)\s+', re.I)
 SPLIT_AND = re.compile(r'\s+(&|and|x|\+)\s+|\s*,\s+', re.I)
 
