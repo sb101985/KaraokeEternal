@@ -46,7 +46,9 @@ SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
 
 os.makedirs(DATA, exist_ok=True)
 if os.path.exists(os.path.join(DATA, 'karaokarr.db')) and not os.path.exists(os.path.join(DATA, 'singarr.db')):
-    os.rename(os.path.join(DATA, 'karaokarr.db'), os.path.join(DATA, 'singarr.db'))  # renamed from Karaokarr
+    for ext in ('', '-wal', '-shm'):  # renamed from Karaokarr; keep the WAL with its database
+        if os.path.exists(os.path.join(DATA, 'karaokarr.db' + ext)):
+            os.rename(os.path.join(DATA, 'karaokarr.db' + ext), os.path.join(DATA, 'singarr.db' + ext))
 _db = sqlite3.connect(os.path.join(DATA, 'singarr.db'), check_same_thread=False, isolation_level=None)
 _db.row_factory = sqlite3.Row
 _db.execute('PRAGMA journal_mode=WAL')
