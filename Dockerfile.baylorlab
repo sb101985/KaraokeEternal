@@ -1,0 +1,17 @@
+# Baylor Lab Karaoke — container build (same layout/entrypoint as radrootllc/karaoke-eternal)
+FROM node:26-bookworm AS build
+WORKDIR /src
+COPY . .
+RUN npm ci --no-audit --no-fund && npm pack --pack-destination /tmp && mv /tmp/karaoke-eternal-*.tgz /tmp/ke.tgz
+
+FROM node:26-bookworm-slim
+ENV NPM_CONFIG_PREFIX=/opt/.npm-global \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/.npm-global/bin \
+    NODE_ENV=production \
+    KES_CONSOLE_COLORS=false
+COPY --from=build /tmp/ke.tgz /tmp/ke.tgz
+RUN npm i -g --no-audit --no-fund /tmp/ke.tgz && rm /tmp/ke.tgz && npm cache clean --force
+VOLUME /config
+EXPOSE 8080
+ENTRYPOINT ["karaoke-eternal-server"]
+CMD ["-p", "8080", "--data", "/config", "--serverLogLevel", "0", "--scannerLogLevel", "0"]
