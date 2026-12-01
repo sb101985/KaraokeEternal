@@ -20,7 +20,8 @@ m.set('de-karaoke', (ctx, next) => {
 
 // Baylor Lab: drop a trailing [brand] tag (e.g. "[Sing King]", "[Z Karaoke]") so it doesn't end up in the title
 m.set('de-brand', (ctx, next) => {
-  ctx.name = ctx.name.replace(/\s*\[[^[\]]*\]\s*$/, '')
+  // descriptors like [duet], [live] or [acoustic] are part of the song and stay
+  ctx.name = ctx.name.replace(/\s*\[(?![^[\]]*\b(?:duet|live|acoustic|remix|version|edit|explicit|clean|mix)\b)[^[\]]*\]\s*$/i, '')
   next()
 })
 
