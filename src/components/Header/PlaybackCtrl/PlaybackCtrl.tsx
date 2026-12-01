@@ -98,7 +98,8 @@ const PlaybackCtrl = ({ variant = 'header', part = 'all' }: { variant?: 'header'
               className={styles.labeled}
               onClick={togglePlayerOptions}
               aria-expanded={playerOptionsVisible}
-              title='Key, lyrics display and visualizer'
+              title='Player options: key, lyrics display and visualizer'
+              aria-label='Player options'
             >
               <NavIcon name='sliders' size={18} />
               <span>Player options</span>

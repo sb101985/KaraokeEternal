@@ -116,12 +116,21 @@
   min-width: 0;
 }
 
+.divider {
+  flex: none;
+  width: 1px;
+  height: 32px;
+  margin: 0 4px;
+  background: var(--glass-border-strong);
+}
+
 .request {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 16px 7px 12px;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 12px;
   border-radius: 12px;
   border: 1px solid rgba(167, 139, 250, .4);
   background: linear-gradient(135deg, rgba(125, 211, 252, .12), rgba(167, 139, 250, .16));
@@ -133,24 +142,12 @@
   svg { color: var(--accent-1); }
 
   span {
-    display: flex;
-    flex-direction: column;
-    font-size: .88rem;
+    font-size: .9rem;
     font-weight: 700;
-    line-height: 1.15;
-  }
-
-  small {
-    color: var(--color-gray-6);
-    font-size: .72rem;
-    font-weight: 600;
+    white-space: nowrap;
   }
 
   &:hover { border-color: rgba(125, 211, 252, .6); }
-
-  @media (max-width: 1350px) {
-    small { display: none; }
-  }
 }
 
 .openPlayer {

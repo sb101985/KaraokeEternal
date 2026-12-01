@@ -113,7 +113,18 @@
   flex: 1;
   justify-content: flex-end;
 
-  > :first-child { flex: 0 1 220px; margin: 0 4px; }
+  > :first-child { flex: 0 1 220px; margin: 0 16px 0 4px; }
 
   .end { margin-left: 0; }
 }
+
+/* the bar is busy: icon-only options and no volume number there */
+.inBar .labeled {
+  width: 38px;
+  padding: 0;
+  justify-content: center;
+
+  span { display: none; }
+}
+
+.inBar :global(.volume-pct) { display: none; }

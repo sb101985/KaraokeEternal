@@ -33,7 +33,7 @@ const VolumeSlider = ({ volume, onVolumeChange }: VolumeSliderProps) => {
         step={0.01}
         value={displayVolume}
       />
-      <span className={styles.pct}>{Math.round(displayVolume * 100)}</span>
+      <span className={`${styles.pct} volume-pct`}>{Math.round(displayVolume * 100)}</span>
     </div>
   )
 }

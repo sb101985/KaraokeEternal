@@ -117,6 +117,7 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
 
       <div className={styles.right}>
         {status.isPlayerPresent && canControl && <PlaybackCtrl variant='bar' part='extras' />}
+        <span className={styles.divider} aria-hidden='true' />
         <button
           type='button'
           className={styles.request}
@@ -124,10 +125,7 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
           title='Can’t find a song? Request it and Singarr looks for a karaoke version online and adds it to the library.'
         >
           <NavIcon name='mic' size={18} />
-          <span>
-            Request a song
-            <small>Not in the library? We’ll find it</small>
-          </span>
+          <span>Request a song</span>
         </button>
       </div>
     </div>
