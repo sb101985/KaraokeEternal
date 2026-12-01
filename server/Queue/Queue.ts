@@ -42,7 +42,7 @@ class Queue {
   /**
    * Add a songId to a room's queue
    */
-  static add ({ roomId, songId, userId }: { roomId: number, songId: number, userId: number }): void {
+  static add ({ roomId, songId, userId }: { roomId: number, songId: number, userId: number }): number {
     const fields = new Map()
     fields.set('roomId', roomId)
     fields.set('songId', songId)
@@ -66,6 +66,8 @@ class Queue {
     if (res.changes !== 1) {
       throw new Error('Could not add song to queue')
     }
+
+    return Number(res.lastID) // Baylor Lab: callers may set the singer
   }
 
   /**

@@ -65,3 +65,8 @@
     border-color: transparent;
   }
 }
+
+.chip[data-me] {
+  border-color: rgba(125, 211, 252, .55);
+  background: linear-gradient(135deg, rgba(125, 211, 252, .18), rgba(167, 139, 250, .18));
+}

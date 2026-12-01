@@ -8,13 +8,17 @@
 }
 
 .sm {
-  color: #aaa;
+  color: var(--color-gray-6);
   font-size: 75%;
   margin-top: 1em;
 }
 
 .pseudolink {
-  text-decoration: underline;
+  text-decoration: none;
+}
+
+.content a {
+  text-decoration: none;
 }
 
 .changelog {

@@ -39,7 +39,11 @@ body.scroll-lock {
 a {
   color: var(--link-color);
   font-weight: bold;
+  text-decoration: none; /* Baylor Lab: no underlines */
   cursor: pointer;
+  transition: color .15s;
+
+  &:hover { color: var(--accent-2); }
 }
 
 /* Form elements */

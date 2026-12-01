@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react'
+import { openQueueSinger } from 'components/QueueSinger/openQueueSinger'
 import { ensureState } from 'redux-optimistic-ui'
 import type { Artist, Song } from 'shared/types'
 import { RootState } from 'store/store'
@@ -284,7 +285,9 @@ const SearchResults = ({ ui }: SearchResultsProps) => {
     [providers],
   )
 
-  const onSongQueue = useCallback((id: number) => dispatch(queueSong(id)), [dispatch])
+  const isAdminUser = useAppSelector(state => state.user.isAdmin)
+  // Baylor Lab: admins choose the singer first
+  const onSongQueue = useCallback((id: number) => (isAdminUser ? openQueueSinger({ songId: id }) : dispatch(queueSong(id))), [dispatch, isAdminUser])
   const onSongInfo = useCallback((id: number) => dispatch(showSongInfo(id)), [dispatch])
   const onSongStar = useCallback((id: number) => dispatch(toggleSongStarred(id)), [dispatch])
 

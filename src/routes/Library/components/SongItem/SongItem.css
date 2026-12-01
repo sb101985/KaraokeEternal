@@ -1,5 +1,5 @@
 .container {
-  --song-item-btn-size: 48px;
+  --song-item-btn-size: 28px; /* Baylor Lab: smaller stars and info */
 
   display: flex;
   align-items: center;

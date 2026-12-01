@@ -11,7 +11,7 @@ import { requestPlayNext, requestReplay } from 'store/modules/status'
 import { showSongInfo } from 'store/modules/songInfo'
 import { toggleSongStarred } from 'store/modules/userStars'
 import { showErrorMessage } from 'store/modules/ui'
-import { queueSong, removeItem } from '../../modules/queue'
+import { queueSong, removeItem, setSinger } from '../../modules/queue'
 import SingerModal from '../SingerModal/SingerModal'
 import styles from './QueueItem.css'
 
@@ -289,7 +289,7 @@ const QueueItem = ({
 
       {isSingerOpen && (
         <SingerModal
-          queueId={queueId}
+          onPick={choice => dispatch(setSinger({ queueId, ...choice }))}
           title={title}
           artist={artist}
           currentName={userDisplayName}

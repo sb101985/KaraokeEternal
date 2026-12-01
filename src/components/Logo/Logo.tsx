@@ -8,7 +8,6 @@ interface LogoProps {
   className?: string
 }
 
-
 const Logo = (props: LogoProps) => (
   <div className={clsx(styles.container, props.className)} role='img' aria-label='Baylor Lab Karaoke'>
     <img className={styles.mark} src={MARK} alt='' />

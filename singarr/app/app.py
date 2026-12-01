@@ -12,12 +12,13 @@ import xml.etree.ElementTree as ET
 from contextlib import contextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import organizer as org
 import youtube as yt
 import artists as am
+import images as ai
 from names import build_name, folder_name, song_key, clean_part
 
 DATA = os.environ.get('DATA', '/data')
@@ -94,6 +95,7 @@ def log(op, src, dst=None, info=''):
 
 
 MAPPER = None  # set after db helpers exist
+IMAGES = None
 
 STATE = {'index': {}, 'songs': 0, 'artists': 0, 'last_organize': None, 'last_organize_result': None,
          'busy': '', 'scan_due': 0, 'last_lidarr': 0, 'preview': None, 'ytdlp': '', 'last_error': '',
@@ -485,6 +487,21 @@ def public_status(rid: int):
     return r[0]
 
 
+@app.get('/public/artist-image')
+def artist_image(name: str):
+    """Small square picture of an artist for the library list (404 = none; the app shows initials)."""
+    p = IMAGES.get(name[:200]) if IMAGES else None
+    if not p:
+        return Response(status_code=404, headers={'Cache-Control': 'public, max-age=86400'})
+    return FileResponse(p, media_type='image/jpeg', headers={'Cache-Control': 'public, max-age=2592000'})
+
+
+@app.post('/api/artist-image/forget')
+async def artist_image_forget(req: Request):
+    IMAGES.forget(str((await req.json()).get('name', '')))
+    return {'ok': True}
+
+
 @app.get('/public/logo.svg')
 def logo():
     return FileResponse(os.path.join(STATIC, 'baylorlab-logo.svg'), media_type='image/svg+xml')
@@ -702,5 +719,6 @@ def search_test(artist: str, title: str):
 
 
 MAPPER = am.ArtistMapper(db, log)
+IMAGES = ai.ArtistImages(db, DATA, MAPPER.canonical)
 threading.Thread(target=worker, daemon=True).start()
 threading.Thread(target=artist_worker, daemon=True).start()

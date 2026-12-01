@@ -43,7 +43,7 @@ const LibraryView = () => {
           <h1>Library Empty</h1>
           {isAdmin && (
             <p>
-              <Link to='/account'>Add media folders</Link>
+              <Link to='/account?section=library'>Add media folders</Link>
               {' '}
               to get started.
             </p>

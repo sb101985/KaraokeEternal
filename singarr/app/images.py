@@ -1,0 +1,105 @@
+"""Artist pictures for the library list (Deezer's public API: no key, generous limits). Cached on disk."""
+import json
+import os
+import re
+import threading
+import time
+import urllib.parse
+import urllib.request
+
+from names import loose, main_artist
+
+UA = 'Singarr/1.0 ( https://baylorlab.com )'
+SIZE = 120            # px, square; shown at 36px (3x for sharp screens)
+RETRY_DAYS = 30       # look again for artists that had no picture
+
+_lock = threading.Lock()
+_key_locks = {}
+_last = [0.0]
+
+
+def _get(url, timeout=10):
+    with _lock:  # ~8 requests/second at most
+        wait = 0.12 - (time.time() - _last[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last[0] = time.time()
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    return urllib.request.urlopen(req, timeout=timeout).read()
+
+
+def _search(name):
+    data = json.loads(_get('https://api.deezer.com/search/artist?' + urllib.parse.urlencode({'q': name, 'limit': 8})))
+    k = loose(name)
+    hits = [a for a in data.get('data', []) if loose(a.get('name', '')) == k
+            and a.get('picture_medium') and '/artist//' not in a['picture_medium']]
+    if not hits:
+        return None
+    best = max(hits, key=lambda a: a.get('nb_fan') or 0)
+    return best['picture_medium'].replace('250x250', f'{SIZE}x{SIZE}')
+
+
+class ArtistImages:
+    def __init__(self, db, data_dir, canonical=None):
+        self.db = db
+        self.dir = os.path.join(data_dir, 'artist-images')
+        self.canonical = canonical or (lambda n: None)
+        os.makedirs(self.dir, exist_ok=True)
+        with db() as c:
+            c.execute('CREATE TABLE IF NOT EXISTS artist_images(key TEXT PRIMARY KEY, name TEXT, status TEXT, '
+                      'url TEXT, checked REAL)')
+
+    def path(self, key):
+        return os.path.join(self.dir, re.sub(r'[^a-z0-9]', '_', key)[:120] + '.jpg')
+
+    def get(self, name):
+        """Path of the artist's picture, looking it up if needed; None if there isn't one."""
+        key = loose(name)
+        if not key:
+            return None
+        p = self.path(key)
+        if os.path.exists(p):
+            return p
+        with self.db() as c:
+            r = c.execute('SELECT status, checked FROM artist_images WHERE key=?', (key,)).fetchone()
+        if r and r['status'] == 'none' and time.time() - r['checked'] < RETRY_DAYS * 86400:
+            return None
+        lk = _key_locks.setdefault(key, threading.Lock())
+        with lk:
+            if os.path.exists(p):
+                return p
+            url = None
+            try:
+                tries = []
+                for n in (self.canonical(name), name, main_artist(name),
+                          re.split(r'\s+(?:&|and|,|x|\+)\s+', main_artist(name), maxsplit=1)[0]):
+                    if n and n not in tries:
+                        tries.append(n)
+                for n in tries:
+                    url = _search(n)
+                    if url:
+                        break
+                if url:
+                    img = _get(url)
+                    tmp = p + '.tmp'
+                    with open(tmp, 'wb') as f:
+                        f.write(img)
+                    os.replace(tmp, p)
+            except Exception:
+                return None  # network trouble: try again next time
+            finally:
+                _key_locks.pop(key, None)
+            with self.db() as c:
+                c.execute('INSERT OR REPLACE INTO artist_images(key, name, status, url, checked) VALUES(?,?,?,?,?)',
+                          (key, name, 'ok' if url else 'none', url, time.time()))
+            return p if url else None
+
+    def forget(self, name):
+        """Drop the cached picture (e.g. a wrong match) so the next look-up starts fresh."""
+        key = loose(name)
+        try:
+            os.remove(self.path(key))
+        except FileNotFoundError:
+            pass
+        with self.db() as c:
+            c.execute('DELETE FROM artist_images WHERE key=?', (key,))

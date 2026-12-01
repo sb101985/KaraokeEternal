@@ -18,11 +18,19 @@ const ACTION_HANDLERS = {
       })
     }
 
-    Queue.add({
+    const queueId = Queue.add({
       roomId: sock.user.roomId,
       songId,
       userId: sock.user.userId,
     })
+
+    // Baylor Lab: an admin can queue a song for someone else in one step
+    const singer = payload.singer as { userId?: number, name?: string } | undefined
+    if (sock.user.isAdmin && singer && (singer.userId || singer.name)) {
+      try {
+        Queue.setSinger({ queueId, roomId: sock.user.roomId, userId: singer.userId ?? null, name: singer.name ?? null })
+      } catch { /* the song is still queued (as the admin) */ }
+    }
 
     // success
     acknowledge({ type: QUEUE_ADD + '_SUCCESS' })

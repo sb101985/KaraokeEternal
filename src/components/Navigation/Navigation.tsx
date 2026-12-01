@@ -8,7 +8,7 @@ import styles from './Navigation.css'
 const TABS = [
   { to: '/library', icon: 'library', label: 'Songs' },
   { to: '/queue', icon: 'queue', label: 'Queue' },
-  { to: '/account', icon: 'account', label: 'Account' },
+  { to: '/account', icon: 'settings', label: 'Settings' },
 ]
 
 const Navigation = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => (

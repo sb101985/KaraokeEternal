@@ -3,25 +3,27 @@ import React, { useEffect, useMemo, useState } from 'react'
 import HttpApi from 'lib/HttpApi'
 import Modal from 'components/Modal/Modal'
 import Button from 'components/Button/Button'
-import { useAppDispatch } from 'store/hooks'
-import { setSinger } from '../../modules/queue'
+import { useAppSelector } from 'store/hooks'
 import styles from './SingerModal.css'
 
 const api = new HttpApi('')
 
+export type SingerChoice = { userId: number, name?: undefined } | { userId?: undefined, name: string }
+
 interface Props {
-  queueId: number
   title: string
   artist: string
-  currentName: string
-  currentUserId: number
+  currentName?: string
+  currentUserId?: number
+  actionLabel?: string
+  onPick: (choice: SingerChoice) => void
   onClose: () => void
 }
 
 interface ApiUser { userId: number, name: string, username: string, rooms?: number[], role?: string }
 
-const SingerModal = ({ queueId, title, artist, currentName, currentUserId, onClose }: Props) => {
-  const dispatch = useAppDispatch()
+const SingerModal = ({ title, artist, currentName, currentUserId, actionLabel = 'Set singer', onPick, onClose }: Props) => {
+  const me = useAppSelector(state => state.user)
   const [users, setUsers] = useState<ApiUser[]>([])
   const [name, setName] = useState('')
 
@@ -37,7 +39,7 @@ const SingerModal = ({ queueId, title, artist, currentName, currentUserId, onClo
     (Number(!!b.rooms?.length) - Number(!!a.rooms?.length)) || a.name.localeCompare(b.name)), [users])
 
   const pickUser = (u: ApiUser) => {
-    dispatch(setSinger({ queueId, userId: u.userId }))
+    onPick({ userId: u.userId })
     onClose()
   }
 
@@ -46,7 +48,7 @@ const SingerModal = ({ queueId, title, artist, currentName, currentUserId, onClo
     const n = name.trim()
     if (!n) return
     const match = users.find(u => u.name.toLowerCase() === n.toLowerCase())
-    dispatch(setSinger(match ? { queueId, userId: match.userId } : { queueId, name: n }))
+    onPick(match ? { userId: match.userId } : { name: n })
     onClose()
   }
 
@@ -70,14 +72,21 @@ const SingerModal = ({ queueId, title, artist, currentName, currentUserId, onClo
         <datalist id='kk-singers'>
           {sorted.map(u => <option key={u.userId} value={u.name} />)}
         </datalist>
-        <Button type='submit' variant='primary' disabled={!name.trim()}>Set singer</Button>
+        <Button type='submit' variant='primary' disabled={!name.trim()}>{actionLabel}</Button>
       </form>
 
       {sorted.length > 0 && (
         <>
           <div className={styles.label}>Or pick someone</div>
           <div className={styles.chips}>
-            {sorted.map(u => (
+            {currentUserId === undefined && me.userId !== null && (
+              <button type='button' className={styles.chip} data-me='' onClick={() => pickUser({ userId: me.userId as number, name: me.name ?? '', username: '' })}>
+                Me (
+                {me.name}
+                )
+              </button>
+            )}
+            {sorted.filter(u => u.userId !== me.userId || currentUserId !== undefined).map(u => (
               <button
                 key={u.userId}
                 type='button'

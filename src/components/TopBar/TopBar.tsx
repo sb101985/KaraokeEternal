@@ -29,8 +29,8 @@ const TopBar = () => {
           Library
         </NavLink>
         <NavLink to='/account' replace className={linkClass}>
-          <NavIcon name='account' />
-          Account
+          <NavIcon name='settings' />
+          Settings
         </NavLink>
         {isAdmin && (
           <NavLink to='/player' target='_blank' className={styles.link} title={isPlayerPresent ? 'A player is already open' : 'Open the player (on the TV)'}>

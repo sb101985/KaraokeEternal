@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from 'react'
+import { openQueueSinger } from 'components/QueueSinger/openQueueSinger'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { ensureState } from 'redux-optimistic-ui'
 import SongItem from '../SongItem/SongItem'
@@ -24,7 +25,8 @@ const SongList = (props: SongListProps) => {
 
   const starredSet = useMemo(() => new Set(starredSongs), [starredSongs])
 
-  const handleSongQueue = useCallback((songId: number) => dispatch(queueSong(songId)), [dispatch])
+  // Baylor Lab: admins choose the singer first
+  const handleSongQueue = useCallback((songId: number) => (isAdmin ? openQueueSinger({ songId }) : dispatch(queueSong(songId))), [dispatch, isAdmin])
   const handleSongInfo = useCallback((songId: number) => dispatch(showSongInfo(songId)), [dispatch])
   const handleSongStar = useCallback((songId: number) => dispatch(toggleSongStarred(songId)), [dispatch])
 

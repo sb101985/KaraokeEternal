@@ -16,6 +16,7 @@ import Spinner from 'components/Spinner/Spinner'
 import Routes from '../Routes/Routes'
 import QueueView from 'routes/Queue/views/QueueView'
 import { RequestSongHost } from 'components/RequestSong/RequestSong'
+import QueueSingerHost from 'components/QueueSinger/QueueSingerHost'
 import { clearErrorMessage, setFooterHeight, setHeaderHeight, getDockWidth, isDesktopWidth } from 'store/modules/ui'
 import styles from './CoreLayout.css'
 
@@ -82,6 +83,7 @@ const CoreLayout = () => {
 
       <SongInfo />
       {isSignedIn && <RequestSongHost />}
+      {isSignedIn && <QueueSingerHost />}
 
       {ui.isErrored && (
         <Modal

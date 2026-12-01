@@ -1,0 +1,94 @@
+/* Baylor Lab: unified settings */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-m);
+  margin-block: var(--space-m) !important;
+}
+
+.title {
+  display: none;
+  margin: 4px 12px 12px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  color: var(--color-gray-9);
+}
+
+.nav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+
+  &::-webkit-scrollbar { display: none; }
+}
+
+.item {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: rgba(10, 15, 28, .4);
+  color: var(--color-gray-6);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .15s, background-color .15s, border-color .15s;
+
+  &:hover { color: var(--color-gray-9); }
+
+  &:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+}
+
+.active {
+  color: var(--color-gray-9);
+  border-color: rgba(125, 211, 252, .45);
+  background: linear-gradient(135deg, rgba(125, 211, 252, .16), rgba(167, 139, 250, .16));
+
+  svg { color: var(--accent-1); }
+}
+
+.content {
+  min-width: 0;
+
+  & > div + div { margin-top: var(--space-m); }
+}
+
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .title { display: block; }
+
+  .nav {
+    position: sticky;
+    top: var(--space-m);
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .item {
+    border-radius: 12px;
+    border-color: transparent;
+    background: transparent;
+    padding: 10px 12px;
+  }
+
+  .item:hover { background: rgba(148, 163, 184, .07); }
+
+  .active,
+  .active:hover {
+    border-color: rgba(125, 211, 252, .4);
+    background: linear-gradient(135deg, rgba(125, 211, 252, .14), rgba(167, 139, 250, .14));
+  }
+}

@@ -1,19 +1,36 @@
+// Baylor Lab: one Settings page — sections on the left (desktop) or as tabs (phone)
 import React, { useEffect } from 'react'
+import clsx from 'clsx'
+import { useSearchParams } from 'react-router'
 import combinedReducer from 'store/reducers'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { fetchAccount } from 'store/modules/user'
+import NavIcon from 'components/NavIcon/NavIcon'
 import usersReducer, { sliceInjectNoOp } from '../../modules/users'
 import About from '../../components/About/About'
 import Account from '../../components/Account/Account'
 import Prefs from '../../components/Prefs/Prefs'
-import Singarr from '../../components/Singarr/Singarr'
 import Rooms from '../../components/Rooms/Rooms'
+import Singarr from '../../components/Singarr/Singarr'
 import Users from '../../components/Users/Users'
+import styles from './SignedInView.css'
+
+interface Section { id: string, label: string, icon: string, admin?: boolean, render: () => React.ReactElement }
+
+const SECTIONS: Section[] = [
+  { id: 'account', label: 'My account', icon: 'account', render: () => <Account /> },
+  { id: 'rooms', label: 'Rooms', icon: 'rooms', admin: true, render: () => <Rooms /> },
+  { id: 'users', label: 'Users', icon: 'users', admin: true, render: () => <Users /> },
+  { id: 'library', label: 'Library & player', icon: 'sliders', admin: true, render: () => <Prefs /> },
+  { id: 'singarr', label: 'Singarr', icon: 'mic', admin: true, render: () => <Singarr /> },
+  { id: 'about', label: 'About', icon: 'info', render: () => <About /> },
+]
 
 const SignedInView = () => {
   const { isAdmin } = useAppSelector(state => state.user)
   const sliceExists = !!useAppSelector(state => state.users)
   const dispatch = useAppDispatch()
+  const [params, setParams] = useSearchParams()
 
   if (isAdmin && !sliceExists) {
     combinedReducer.inject({ reducerPath: 'users', reducer: usersReducer })
@@ -25,24 +42,37 @@ const SignedInView = () => {
     (async () => dispatch(fetchAccount()))()
   }, [dispatch])
 
+  const sections = SECTIONS.filter(s => !s.admin || isAdmin)
+  const current = sections.find(s => s.id === params.get('section')) ?? sections[0]
+
+  const select = (id: string) => {
+    const next = new URLSearchParams(params)
+    next.set('section', id)
+    setParams(next, { replace: true })
+  }
+
   return (
-    <>
-      {isAdmin
-        && <Rooms />}
+    <div className={styles.layout}>
+      <nav className={styles.nav} aria-label='Settings'>
+        <h1 className={styles.title}>Settings</h1>
+        {sections.map(s => (
+          <button
+            key={s.id}
+            type='button'
+            className={clsx(styles.item, s.id === current.id && styles.active)}
+            aria-current={s.id === current.id ? 'page' : undefined}
+            onClick={() => select(s.id)}
+          >
+            <NavIcon name={s.icon} size={18} />
+            <span>{s.label}</span>
+          </button>
+        ))}
+      </nav>
 
-      {isAdmin
-        && <Users />}
-
-      {isAdmin
-        && <Prefs />}
-
-      {isAdmin
-        && <Singarr />}
-
-      <Account />
-
-      <About />
-    </>
+      <section className={styles.content} key={current.id}>
+        {current.render()}
+      </section>
+    </div>
   )
 }
 

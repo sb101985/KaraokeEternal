@@ -21,8 +21,8 @@ export const queuePush = createAction<QueueState>(QUEUE_PUSH)
 // Baylor Lab: admins choose who sings a queued song
 export const setSinger = createAction<{ queueId: number, userId?: number, name?: string }>(QUEUE_SET_SINGER)
 
-export const queueSong = createAction(QUEUE_ADD, (songId: number) => ({
-  payload: { songId },
+export const queueSong = createAction(QUEUE_ADD, (songId: number, singer?: { userId?: number, name?: string }) => ({
+  payload: singer ? { songId, singer } : { songId },
   meta: { isOptimistic: true },
 }))
 

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import clsx from 'clsx'
 import SongList from '../SongList/SongList'
 import Icon from 'components/Icon/Icon'
@@ -23,6 +23,23 @@ const initials = (name: string) => {
   return (words.length > 1 && !/^\d+$/.test(words[0]) ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase()
 }
 
+// picture from Singarr (Deezer); falls back to the initials underneath
+const ArtistPicture = ({ name }: { name: string }) => {
+  const [state, setState] = useState<'loading' | 'ok' | 'none'>('loading')
+  if (state === 'none') return null
+  return (
+    <img
+      src={`singarr/public/artist-image?name=${encodeURIComponent(name)}`}
+      alt=''
+      loading='lazy'
+      decoding='async'
+      className={clsx(styles.picture, state === 'ok' && styles.loaded)}
+      onLoad={() => setState('ok')}
+      onError={() => setState('none')}
+    />
+  )
+}
+
 const ArtistItem = ({
   artistSongIds,
   isExpanded,
@@ -42,7 +59,10 @@ const ArtistItem = ({
   return (
     <div style={style} translate='no'>
       <div onClick={onArtistClick} className={clsx(styles.container, isChildStarred && styles.hasStarred)}>
-        <div className={styles.avatar} aria-hidden='true'>{initials(name)}</div>
+        <div className={styles.avatar} aria-hidden='true'>
+          {initials(name)}
+          <ArtistPicture name={name} />
+        </div>
         <div
           className={clsx(styles.name, isChildUpcoming && styles.isChildUpcoming, glow.className)}
           onAnimationEnd={glow.onAnimationEnd}
