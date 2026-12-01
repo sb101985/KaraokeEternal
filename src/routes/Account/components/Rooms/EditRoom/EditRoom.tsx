@@ -4,6 +4,7 @@ import { createRoom, removeRoom, updateRoom, requestPrefsPush } from 'store/modu
 import { getFormData } from 'lib/util'
 import Button from 'components/Button/Button'
 import Modal from 'components/Modal/Modal'
+import Panel from 'components/Panel/Panel'
 import UserPrefs from './UserPrefs/UserPrefs'
 import QRPrefs from './QRPrefs/QRPrefs'
 import type { Room, IRoomPrefs } from 'shared/types'
@@ -12,9 +13,10 @@ import styles from './EditRoom.css'
 interface EditRoomProps {
   room?: Room
   onClose: () => void
+  inline?: boolean // Baylor Lab: a card on the Rooms page instead of a dialog
 }
 
-const EditRoom = ({ onClose, room }: EditRoomProps) => {
+const EditRoom = ({ onClose, room, inline = false }: EditRoomProps) => {
   const formRef = useRef(null)
   const [roomPassword, setRoomPassword] = useState(room && room.hasPassword ? '*'.repeat(32) : '')
   const [prefs, setPrefs] = useState<IRoomPrefs>(room?.prefs || {} as IRoomPrefs)
@@ -69,62 +71,80 @@ const EditRoom = ({ onClose, room }: EditRoomProps) => {
     setRoomPassword(e.target.value)
   }
 
+  const form = (
+    <form onSubmit={handleSubmit} ref={formRef}>
+      <div className={styles.fieldContainer}>
+        <input
+          type='text'
+          autoComplete='off'
+          defaultValue={room ? room.name : ''}
+          name='name'
+          placeholder='Room name'
+          // https://github.com/facebook/react/issues/23301
+          ref={r => typeof room === 'undefined' ? r?.setAttribute('autofocus', 'true') : undefined}
+        />
+
+        <input
+          type='password'
+          autoComplete='new-password'
+          value={roomPassword}
+          name='password'
+          onChange={handlePasswordChange}
+          onFocus={e => e.target.select()}
+          placeholder='Room password (optional)'
+        />
+
+        <select
+          name='status'
+          defaultValue={room?.status ?? 'open'}
+        >
+          <option value='open'>Open</option>
+          <option value='closed'>Closed</option>
+        </select>
+      </div>
+
+      <div className={styles.prefsContainer}>
+        <UserPrefs prefs={prefs} onChange={handlePrefsChange} initialExpanded={inline} />
+        <QRPrefs initialExpanded={inline} prefs={prefs} onChange={handlePrefsChange} roomPassword={roomPassword} roomPasswordDirty={passwordDirty} roomId={room?.roomId} roomName={room?.name} />
+      </div>
+
+      <div className={styles.btnContainer}>
+        <Button type='submit' variant='primary'>
+          {room ? (inline ? 'Save changes' : 'Update Room') : 'Create Room'}
+        </Button>
+        {room && (
+          <Button onClick={handleRemoveClick} variant='danger'>
+            Remove Room
+          </Button>
+        )}
+        {!inline && (
+          <Button onClick={handleClose} variant='default'>
+            Cancel
+          </Button>
+        )}
+      </div>
+    </form>
+  )
+
+  if (inline && room) {
+    return (
+      <Panel
+        title={room.name}
+        description={`${room.status === 'open' ? 'Open' : 'Closed'}${room.numUsers ? ` · ${room.numUsers} signed in` : ''}`}
+        contentClassName={styles.inline}
+      >
+        {form}
+      </Panel>
+    )
+  }
+
   return (
     <Modal
       className={styles.modal}
       onClose={handleClose}
       title={room ? 'Edit Room' : 'Create Room'}
     >
-      <form onSubmit={handleSubmit} ref={formRef}>
-        <div className={styles.fieldContainer}>
-          <input
-            type='text'
-            autoComplete='off'
-            defaultValue={room ? room.name : ''}
-            name='name'
-            placeholder='Room name'
-            // https://github.com/facebook/react/issues/23301
-            ref={r => typeof room === 'undefined' ? r?.setAttribute('autofocus', 'true') : undefined}
-          />
-
-          <input
-            type='password'
-            autoComplete='new-password'
-            value={roomPassword}
-            name='password'
-            onChange={handlePasswordChange}
-            onFocus={e => e.target.select()}
-            placeholder='Room password (optional)'
-          />
-
-          <select
-            name='status'
-            defaultValue={room?.status ?? 'open'}
-          >
-            <option value='open'>Open</option>
-            <option value='closed'>Closed</option>
-          </select>
-        </div>
-
-        <div className={styles.prefsContainer}>
-          <UserPrefs prefs={prefs} onChange={handlePrefsChange} />
-          <QRPrefs prefs={prefs} onChange={handlePrefsChange} roomPassword={roomPassword} roomPasswordDirty={passwordDirty} roomId={room?.roomId} roomName={room?.name} />
-        </div>
-
-        <div className={styles.btnContainer}>
-          <Button type='submit' variant='primary'>
-            {room ? 'Update Room' : 'Create Room'}
-          </Button>
-          {room && (
-            <Button onClick={handleRemoveClick} variant='danger'>
-              Remove Room
-            </Button>
-          )}
-          <Button onClick={handleClose} variant='default'>
-            Cancel
-          </Button>
-        </div>
-      </form>
+      {form}
     </Modal>
   )
 }

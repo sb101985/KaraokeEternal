@@ -10,6 +10,7 @@ import type { IRoomPrefs } from 'shared/types'
 import styles from './QRPrefs.css'
 
 interface QRPrefsProps {
+  initialExpanded?: boolean // Baylor Lab: open on the inline room cards
   prefs: Partial<IRoomPrefs>
   onChange: (prefs: Partial<IRoomPrefs>) => void
   roomPassword: string
@@ -18,7 +19,7 @@ interface QRPrefsProps {
   roomName?: string
 }
 
-const QRPrefs = ({ onChange, prefs = {}, roomPassword, roomPasswordDirty, roomId, roomName }: QRPrefsProps) => {
+const QRPrefs = ({ initialExpanded = false, onChange, prefs = {}, roomPassword, roomPasswordDirty, roomId, roomName }: QRPrefsProps) => {
   const [qrPasswordEnabled, setQrPasswordEnabled] = useState(!!prefs?.qr?.password)
 
   const handleSetPref = useCallback((update: Partial<IRoomPrefs>) => {
@@ -33,6 +34,7 @@ const QRPrefs = ({ onChange, prefs = {}, roomPassword, roomPasswordDirty, roomId
 
   return (
     <Accordion
+      initialExpanded={initialExpanded}
       renderHeading={button => <div className={styles.heading}>{button}</div>}
       heading={(
         <>

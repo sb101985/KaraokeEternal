@@ -34,3 +34,24 @@
   text-overflow: ellipsis;
   max-width: 0;
 }
+
+/* Baylor Lab */
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--color-gray-7);
+
+  button { width: auto; }
+}
+
+.roomCard {
+  margin-top: var(--space-m);
+}
+
+.whoLink {
+  display: inline-block;
+  margin: 8px 4px 0;
+  font-size: 13px;
+}

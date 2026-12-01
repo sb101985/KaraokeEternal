@@ -7,11 +7,12 @@ import type { IRoomPrefs } from 'shared/types'
 import styles from './UserPrefs.css'
 
 interface UserPrefsProps {
+  initialExpanded?: boolean // Baylor Lab: open on the inline room cards
   prefs: Partial<IRoomPrefs>
   onChange: (prefs: Partial<IRoomPrefs>) => void
 }
 
-const UserPrefs = ({ onChange, prefs = {} }: UserPrefsProps) => {
+const UserPrefs = ({ initialExpanded = false, onChange, prefs = {} }: UserPrefsProps) => {
   const roles = useAppSelector(state => state.prefs.roles)
 
   const getRoleId = (roleName: string) => {
@@ -40,6 +41,7 @@ const UserPrefs = ({ onChange, prefs = {} }: UserPrefsProps) => {
 
   return (
     <Accordion
+      initialExpanded={initialExpanded}
       renderHeading={button => <div className={styles.heading}>{button}</div>}
       heading={(
         <>
