@@ -9,6 +9,7 @@ import Button from 'components/Button/Button'
 import Header from 'components/Header/Header'
 import TopBar from 'components/TopBar/TopBar'
 import NowPlayingBar from 'components/NowPlayingBar/NowPlayingBar'
+import QueueHeader from 'components/QueueHeader/QueueHeader'
 import ShortcutsHost from 'components/Shortcuts/ShortcutsHost'
 import Navigation from 'components/Navigation/Navigation'
 import Modal from 'components/Modal/Modal'
@@ -79,7 +80,7 @@ const CoreLayout = () => {
 
       {dockWidth > 0 && (
         <aside className={styles.dock} style={{ width: dockWidth }} aria-label='Queue'>
-          <div className={styles.dockTitle}>Queue</div>
+          <QueueHeader className={styles.dockTitle} />
           <QueueView docked />
         </aside>
       )}

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import QueueHeader from 'components/QueueHeader/QueueHeader'
 import { useAppSelector } from 'store/hooks'
 import { ensureState } from 'redux-optimistic-ui'
 import { Link } from 'react-router'
@@ -68,6 +69,7 @@ const QueueView = ({ docked = false }: { docked?: boolean }) => {
         </TextOverlay>
       )}
 
+      {!docked && isInRoom && <QueueHeader className={styles.mobileHeader} />}
       <QueueList />
     </div>
   )

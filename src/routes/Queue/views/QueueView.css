@@ -19,3 +19,7 @@
 .docked {
   --queue-image-width: 72px;
 }
+
+.mobileHeader {
+  padding: 12px 4px 4px;
+}
