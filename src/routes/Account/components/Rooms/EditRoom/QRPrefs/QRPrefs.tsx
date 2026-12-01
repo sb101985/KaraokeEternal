@@ -3,6 +3,9 @@ import Accordion from 'components/Accordion/Accordion'
 import InputCheckbox from 'components/InputCheckbox/InputCheckbox'
 import Icon from 'components/Icon/Icon'
 import Slider from 'components/Slider/Slider'
+import Button from 'components/Button/Button'
+import printQRSign from 'lib/printQRSign'
+import roomJoinURL from 'lib/roomJoinURL'
 import type { IRoomPrefs } from 'shared/types'
 import styles from './QRPrefs.css'
 
@@ -11,9 +14,11 @@ interface QRPrefsProps {
   onChange: (prefs: Partial<IRoomPrefs>) => void
   roomPassword: string
   roomPasswordDirty: boolean
+  roomId?: number // Baylor Lab: for the printable sign
+  roomName?: string
 }
 
-const QRPrefs = ({ onChange, prefs = {}, roomPassword, roomPasswordDirty }: QRPrefsProps) => {
+const QRPrefs = ({ onChange, prefs = {}, roomPassword, roomPasswordDirty, roomId, roomName }: QRPrefsProps) => {
   const [qrPasswordEnabled, setQrPasswordEnabled] = useState(!!prefs?.qr?.password)
 
   const handleSetPref = useCallback((update: Partial<IRoomPrefs>) => {
@@ -37,9 +42,20 @@ const QRPrefs = ({ onChange, prefs = {}, roomPassword, roomPasswordDirty }: QRPr
       )}
     >
       <div className={styles.content}>
+        {roomId !== undefined && (
+          <div>
+            <Button
+              variant='default'
+              onClick={() => printQRSign({ url: roomJoinURL(roomId, prefs?.qr, true), roomName })}
+            >
+              Print a QR code sign
+            </Button>
+            <p className={styles.hint}>A page with the Baylor Lab logo, the QR code and the address, so the code doesn’t have to stay on the TV.</p>
+          </div>
+        )}
         <div>
           <InputCheckbox
-            label='Show QR code'
+            label='Show QR code on the player'
             checked={prefs?.qr?.isEnabled ?? false}
             onChange={event => handleSetPref({ qr: { ...prefs.qr, isEnabled: event.currentTarget.checked } })}
           />

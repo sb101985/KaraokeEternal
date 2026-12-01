@@ -8,6 +8,8 @@ import getPlayerHistory from 'routes/Queue/selectors/getPlayerHistory'
 import ContextMenu, { type MenuItem } from 'components/ContextMenu/ContextMenu'
 import Modal from 'components/Modal/Modal'
 import Button from 'components/Button/Button'
+import printQRSign from 'lib/printQRSign'
+import roomJoinURL from 'lib/roomJoinURL'
 import styles from './QueueHeader.css'
 
 interface Confirm { title: string, body: string, action: string, ids: number[] }
@@ -18,7 +20,8 @@ const QueueHeader = ({ className }: { className?: string }) => {
   const history = useAppSelector(getPlayerHistory)
   const status = useAppSelector(state => state.status)
   const songs = useAppSelector(state => state.songs.entities)
-  const { isAdmin, userId } = useAppSelector(state => state.user)
+  const { isAdmin, userId, roomId } = useAppSelector(state => state.user)
+  const room = useAppSelector(state => (roomId !== null ? state.rooms.entities[roomId] : undefined))
   const [menu, setMenu] = useState<{ x: number, y: number } | null>(null)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
 
@@ -60,6 +63,12 @@ const QueueHeader = ({ className }: { className?: string }) => {
         {
           label: (order === 'manual' ? '✓ ' : '\u2003') + 'As arranged (drag songs into place)',
           onSelect: () => dispatch(setQueueOrder({ order: 'manual' })),
+        },
+        { label: '', separator: true },
+        {
+          label: 'Print the QR code sign…',
+          disabled: roomId === null,
+          onSelect: () => printQRSign({ url: roomJoinURL(roomId as number, room?.prefs?.qr, true), roomName: room?.name }),
         },
         { label: '', separator: true },
         {

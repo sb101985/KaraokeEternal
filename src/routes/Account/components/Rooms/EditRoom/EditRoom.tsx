@@ -108,7 +108,7 @@ const EditRoom = ({ onClose, room }: EditRoomProps) => {
 
         <div className={styles.prefsContainer}>
           <UserPrefs prefs={prefs} onChange={handlePrefsChange} />
-          <QRPrefs prefs={prefs} onChange={handlePrefsChange} roomPassword={roomPassword} roomPasswordDirty={passwordDirty} />
+          <QRPrefs prefs={prefs} onChange={handlePrefsChange} roomPassword={roomPassword} roomPasswordDirty={passwordDirty} roomId={room?.roomId} roomName={room?.name} />
         </div>
 
         <div className={styles.btnContainer}>

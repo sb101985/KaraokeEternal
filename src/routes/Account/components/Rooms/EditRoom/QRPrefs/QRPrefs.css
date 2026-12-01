@@ -22,3 +22,9 @@
   gap: var(--space-m);
   padding: var(--space-m) var(--container-padding);
 }
+
+.hint {
+  margin: 6px 0 0;
+  color: var(--color-gray-6);
+  font-size: 13px;
+}

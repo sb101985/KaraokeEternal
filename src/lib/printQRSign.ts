@@ -1,0 +1,53 @@
+// Baylor Lab: a printable sign with the room's QR code, so it doesn't have to stay on the TV
+import qrcode from 'qrcode-generator'
+import { MARK } from 'components/Logo/mark'
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
+
+export default function printQRSign ({ url, roomName }: { url: string, roomName?: string }) {
+  const qr = qrcode(0, 'M')
+  qr.addData(url)
+  qr.make()
+  const svg = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true })
+  const host = new URL(url).host
+
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Baylor Lab Karaoke — scan to join</title>
+<style>
+@page { size: letter portrait; margin: 0.5in; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: #0f172a; font-family: Manrope, "Segoe UI", system-ui, -apple-system, sans-serif; }
+.sheet { min-height: 9.8in; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.18in; }
+.logo { width: 1.5in; height: 1.5in; }
+h1 { margin: 0; font-size: 44pt; font-weight: 800; letter-spacing: -0.01em;
+  background: linear-gradient(135deg, #38bdf8, #6366f1, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kicker { margin: -0.08in 0 0; font-size: 13pt; font-weight: 800; letter-spacing: 0.5em; text-transform: uppercase; color: #475569; }
+.qr { width: 4.6in; height: 4.6in; padding: 0.12in; border: 3px solid #c7d2fe; border-radius: 0.28in; margin-top: 0.12in; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.cta { margin: 0.06in 0 0; font-size: 22pt; font-weight: 800; }
+.steps { margin: 0; font-size: 13pt; color: #334155; }
+.url { margin-top: 0.06in; font-size: 18pt; font-weight: 700; color: #4f46e5; }
+.room { font-size: 11pt; color: #64748b; }
+@media screen { body { background: #e2e8f0; } .sheet { width: 8.5in; margin: 0.3in auto; padding: 0.5in; background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.2); } }
+</style></head><body>
+<div class="sheet">
+  <img class="logo" src="${MARK}" alt="">
+  <h1>Baylor Lab Karaoke</h1>
+  <p class="kicker">Sing with us</p>
+  <div class="qr">${svg}</div>
+  <p class="cta">Scan to join and queue up a song</p>
+  <p class="steps">Point your phone’s camera at the code, sign in, then pick your songs.</p>
+  <div class="url">${esc(host)}</div>
+  ${roomName ? `<div class="room">Room: ${esc(roomName)}</div>` : ''}
+</div>
+<script>window.onload = () => setTimeout(() => window.print(), 300)</script>
+</body></html>`
+
+  const win = window.open('', 'bl-qr-sign', 'popup=yes,width=900,height=1000')
+  if (!win) {
+    alert('Allow pop-ups for this site to print the sign.')
+    return
+  }
+  win.document.open()
+  win.document.write(html)
+  win.document.close()
+}
