@@ -193,6 +193,38 @@
   &:hover { color: var(--color-gray-9); }
 }
 
+.scope {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border-strong);
+  background: rgba(10, 15, 28, .5);
+
+  button {
+    height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--color-gray-6);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover { color: var(--color-gray-9); }
+  }
+}
+
+.scopeOn,
+.scopeOn:hover {
+  background: linear-gradient(135deg, rgba(125, 211, 252, .2), rgba(167, 139, 250, .22)) !important;
+  color: var(--color-gray-9) !important;
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, .4);
+}
+
 .helpBtn {
   display: flex;
   align-items: center;
@@ -209,6 +241,25 @@
     color: var(--color-gray-9);
     border-color: rgba(125, 211, 252, .5);
   }
+}
+
+.hero {
+  gap: 24px !important;
+  padding: 18px 20px 16px !important;
+
+  h2 { font-size: 34px !important; letter-spacing: -.02em !important; }
+}
+
+.heroAvatar {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(148, 163, 184, .2);
+}
+
+.kicker {
+  color: var(--accent-1);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
 }
 
 .titleRow {

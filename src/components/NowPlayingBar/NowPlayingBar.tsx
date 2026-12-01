@@ -8,6 +8,7 @@ import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
 import UserImage from 'components/UserImage/UserImage'
 import NavIcon from 'components/NavIcon/NavIcon'
 import PlaybackCtrl from 'components/Header/PlaybackCtrl/PlaybackCtrl'
+import { openRequestSong } from 'components/RequestSong/openRequestSong'
 import styles from './NowPlayingBar.css'
 
 const fmt = (sec: number) => {
@@ -57,8 +58,6 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
 
   return (
     <div className={styles.bar} ref={ref}>
-      <div className={styles.progress} style={{ width: pct + '%' }} />
-
       <div className={styles.now}>
         {curItem && curSong
           ? (
@@ -76,11 +75,6 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
                     <span className={styles.dot}>·</span>
                     <span className={styles.singer}>{curItem.userDisplayName}</span>
                   </div>
-                </div>
-                <div className={styles.time}>
-                  {fmt(status.position)}
-                  {' / '}
-                  {fmt(duration)}
                 </div>
               </>
             )
@@ -103,14 +97,38 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
             )}
       </div>
 
-      <div className={styles.controls}>
-        {status.isPlayerPresent && canControl && <PlaybackCtrl variant='bar' />}
+      <div className={styles.center}>
+        {status.isPlayerPresent && canControl && <PlaybackCtrl variant='bar' part='transport' />}
         {!status.isPlayerPresent && isAdmin && isInRoom && (
           <Link to='/player' target='_blank' className={styles.openPlayer}>
             <NavIcon name='player' size={18} />
             Open the player
           </Link>
         )}
+        {status.isPlayerPresent && (
+          <div className={styles.timeline}>
+            <span>{curItem ? fmt(status.position) : '–:––'}</span>
+            <div className={styles.track}><div className={styles.fill} style={{ width: pct + '%' }} /></div>
+            <span>{curItem ? fmt(duration) : '–:––'}</span>
+          </div>
+        )}
+        {!status.isPlayerPresent && !isAdmin && <span className={styles.waiting}>Waiting for the player to open</span>}
+      </div>
+
+      <div className={styles.right}>
+        {status.isPlayerPresent && canControl && <PlaybackCtrl variant='bar' part='extras' />}
+        <button
+          type='button'
+          className={styles.request}
+          onClick={() => openRequestSong()}
+          title='Can’t find a song? Request it and Singarr looks for a karaoke version online and adds it to the library.'
+        >
+          <NavIcon name='mic' size={18} />
+          <span>
+            Request a song
+            <small>Not in the library? We’ll find it</small>
+          </span>
+        </button>
       </div>
     </div>
   )

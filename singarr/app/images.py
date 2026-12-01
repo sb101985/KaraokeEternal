@@ -49,14 +49,30 @@ class ArtistImages:
             c.execute('CREATE TABLE IF NOT EXISTS artist_images(key TEXT PRIMARY KEY, name TEXT, status TEXT, '
                       'url TEXT, checked REAL)')
 
-    def path(self, key):
-        return os.path.join(self.dir, re.sub(r'[^a-z0-9]', '_', key)[:120] + '.jpg')
+    def path(self, key, big=False):
+        return os.path.join(self.dir, re.sub(r'[^a-z0-9]', '_', key)[:120] + ('-big' if big else '') + '.jpg')
 
-    def get(self, name):
+    def get(self, name, big=False):
         """Path of the artist's picture, looking it up if needed; None if there isn't one."""
         key = loose(name)
         if not key:
             return None
+        if big:  # the large one for the artist page, from the same match
+            small = self.get(name)
+            if not small:
+                return None
+            pb = self.path(key, True)
+            if not os.path.exists(pb):
+                with self.db() as c:
+                    r = c.execute('SELECT url FROM artist_images WHERE key=?', (key,)).fetchone()
+                try:
+                    img = _get(r['url'].replace(f'{SIZE}x{SIZE}', '500x500'))
+                    with open(pb + '.tmp', 'wb') as f:
+                        f.write(img)
+                    os.replace(pb + '.tmp', pb)
+                except Exception:
+                    return small
+            return pb
         p = self.path(key)
         if os.path.exists(p):
             return p
@@ -97,9 +113,10 @@ class ArtistImages:
     def forget(self, name):
         """Drop the cached picture (e.g. a wrong match) so the next look-up starts fresh."""
         key = loose(name)
-        try:
-            os.remove(self.path(key))
-        except FileNotFoundError:
-            pass
+        for big in (False, True):
+            try:
+                os.remove(self.path(key, big))
+            except FileNotFoundError:
+                pass
         with self.db() as c:
             c.execute('DELETE FROM artist_images WHERE key=?', (key,))

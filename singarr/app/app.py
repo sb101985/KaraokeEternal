@@ -501,9 +501,9 @@ def public_status(rid: int):
 
 
 @app.get('/public/artist-image')
-def artist_image(name: str):
-    """Small square picture of an artist for the library list (404 = none; the app shows initials)."""
-    p = IMAGES.get(name[:200]) if IMAGES else None
+def artist_image(name: str, size: str = ''):
+    """Square picture of an artist for the library (404 = none; the app shows initials). size=big: 500px."""
+    p = IMAGES.get(name[:200], size == 'big') if IMAGES else None
     if not p:
         return Response(status_code=404, headers={'Cache-Control': 'public, max-age=86400'})
     return FileResponse(p, media_type='image/jpeg', headers={'Cache-Control': 'public, max-age=2592000'})

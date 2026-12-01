@@ -6,7 +6,6 @@ import { useAppSelector } from 'store/hooks'
 import NavIcon from 'components/NavIcon/NavIcon'
 import { MARK } from 'components/Logo/mark'
 import SourceLink from 'components/SourceLink/SourceLink'
-import { openRequestSong } from 'components/RequestSong/openRequestSong'
 import styles from './TopBar.css'
 
 const TopBar = () => {
@@ -43,18 +42,6 @@ const TopBar = () => {
       </nav>
 
       <div className={styles.end}>
-        <button
-          type='button'
-          className={styles.request}
-          onClick={() => openRequestSong()}
-          title='Can’t find a song? Request it and Singarr looks for a karaoke version online and adds it to the library.'
-        >
-          <NavIcon name='mic' size={18} />
-          <span>
-            Request a song
-            <small>Not in the library? We’ll find it</small>
-          </span>
-        </button>
         <SourceLink compact />
         {name && <div className={styles.user}>{name}</div>}
       </div>

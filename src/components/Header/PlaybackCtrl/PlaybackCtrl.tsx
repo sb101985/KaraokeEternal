@@ -24,7 +24,10 @@ const handleFullscreen = () => {
   }
 }
 
-const PlaybackCtrl = ({ variant = 'header' }: { variant?: 'header' | 'bar' }) => {
+// Baylor Lab: the desktop now-playing bar shows the transport and the extras (volume, options) apart
+type Part = 'all' | 'transport' | 'extras'
+
+const PlaybackCtrl = ({ variant = 'header', part = 'all' }: { variant?: 'header' | 'bar', part?: Part }) => {
   const [playerOptionsVisible, setPlayerOptionsVisible] = useState(false)
   const location = useLocation()
   const isPlayer = location.pathname.replace(/\/$/, '').endsWith('/player')
@@ -64,42 +67,50 @@ const PlaybackCtrl = ({ variant = 'header' }: { variant?: 'header' | 'bar' }) =>
   }
 
   return (
-    <div className={clsx(styles.container, variant === 'bar' && styles.inBar)}>
-      <button
-        type='button'
-        className={clsx(styles.round, styles.primary)}
-        onClick={status.isPlaying ? handlePause : handlePlay}
-        aria-label={status.isPlaying ? 'Pause' : 'Play'}
-        title={status.isPlaying ? 'Pause' : 'Play'}
-      >
-        <NavIcon name={status.isPlaying ? 'pause' : 'play'} size={18} />
-      </button>
-      <button type='button' className={styles.round} onClick={handlePlayNext} aria-label='Play next' title='Skip to the next song'>
-        <NavIcon name='next' size={16} />
-      </button>
-
-      <VolumeSlider
-        volume={status.volume}
-        onVolumeChange={handleVolume}
-      />
-
-      <div className={styles.end}>
-        <button
-          type='button'
-          className={styles.labeled}
-          onClick={togglePlayerOptions}
-          aria-expanded={playerOptionsVisible}
-          title='Key, lyrics display and visualizer'
-        >
-          <NavIcon name='sliders' size={18} />
-          <span>Player options</span>
-        </button>
-        {isPlayer && screenfull.isEnabled && (
-          <button type='button' className={styles.round} onClick={handleFullscreen} aria-label='Enter fullscreen' title='Fullscreen'>
-            <NavIcon name='fullscreen' size={18} />
+    <div className={clsx(styles.container, variant === 'bar' && styles.inBar, part !== 'all' && styles[part])}>
+      {part !== 'extras' && (
+        <>
+          <button
+            type='button'
+            className={clsx(styles.round, styles.primary)}
+            onClick={status.isPlaying ? handlePause : handlePlay}
+            aria-label={status.isPlaying ? 'Pause' : 'Play'}
+            title={status.isPlaying ? 'Pause' : 'Play'}
+          >
+            <NavIcon name={status.isPlaying ? 'pause' : 'play'} size={18} />
           </button>
-        )}
-      </div>
+          <button type='button' className={styles.round} onClick={handlePlayNext} aria-label='Play next' title='Skip to the next song'>
+            <NavIcon name='next' size={16} />
+          </button>
+        </>
+      )}
+
+      {part !== 'transport' && (
+        <>
+          <VolumeSlider
+            volume={status.volume}
+            onVolumeChange={handleVolume}
+          />
+
+          <div className={styles.end}>
+            <button
+              type='button'
+              className={styles.labeled}
+              onClick={togglePlayerOptions}
+              aria-expanded={playerOptionsVisible}
+              title='Key, lyrics display and visualizer'
+            >
+              <NavIcon name='sliders' size={18} />
+              <span>Player options</span>
+            </button>
+            {isPlayer && screenfull.isEnabled && (
+              <button type='button' className={styles.round} onClick={handleFullscreen} aria-label='Enter fullscreen' title='Fullscreen'>
+                <NavIcon name='fullscreen' size={18} />
+              </button>
+            )}
+          </div>
+        </>
+      )}
 
       {playerOptionsVisible && (
         <PlayerOptions
