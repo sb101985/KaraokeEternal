@@ -243,7 +243,23 @@ def fetch(entry, artist, title, origin):
         artist, title = p  # the channel's spelling is usually cleaner than what was typed
     brand = entry.get('brand') or yt.trusted_brand(entry['channel'], setting('trusted'))[1] or 'Karaoke'
     STATE['busy'] = f'Downloading {artist} - {title}'
-    path = yt.download(entry['id'], lib_dest(artist, title, brand), log)
+    STATE['progress'] = {'phase': 'downloading', 'title': f'{artist} - {title}', 'channel': entry.get('channel', ''),
+                         'pct': 0, 'speed': 0, 'eta': None, 'started': time.time()}
+
+    def on_progress(d):
+        p = STATE.get('progress') or {}
+        if d.get('status') == 'downloading':
+            total = d.get('total_bytes') or d.get('total_bytes_estimate') or 0
+            # video and audio come down separately; show each part's progress
+            p.update(pct=round(100 * d.get('downloaded_bytes', 0) / total, 1) if total else p.get('pct', 0),
+                     speed=d.get('speed') or 0, eta=d.get('eta'), part=os.path.basename(d.get('filename', ''))[-12:])
+        elif d.get('status') == 'converting':
+            p.update(phase='converting', pct=100, speed=0, eta=None)
+        STATE['progress'] = p
+    try:
+        path = yt.download(entry['id'], lib_dest(artist, title, brand), log, on_progress)
+    finally:
+        STATE['progress'] = None
     with db() as c:
         c.execute('INSERT INTO downloads(ts,video,file,origin) VALUES(?,?,?,?)', (time.time(), entry['id'], path, origin))
     STATE['index'][song_key(artist, title)] = f'{artist} - {title}'
@@ -290,13 +306,35 @@ def pick_wanted():
     return rows[0] if rows else None
 
 
-def fill_tick():
+def _peek_wanted():
     w = pick_wanted()
     if not w:
-        return
+        return None
+    return f"{w['artist']} - {w['title']}" if w['kind'] == 'song' else f"{w['artist']} (any songs)"
+
+
+def fill_tick(wid=None):
+    w = None
+    if wid:
+        with db() as c:
+            w = c.execute('SELECT * FROM wanted WHERE id=?', (wid,)).fetchone()
+    w = w or pick_wanted()
+    if not w:
+        return False
     with db() as c:
         c.execute('UPDATE wanted SET last_searched=?, attempts=attempts+1 WHERE id=?', (time.time(), w['id']))
     trusted = setting('trusted')
+    STATE['progress'] = {'phase': 'searching', 'title': f"{w['artist']} - {w['title']}" if w['kind'] == 'song'
+                         else f"{w['artist']} (any songs)", 'pct': None, 'started': time.time()}
+    try:
+        return _fill(w, trusted)
+    finally:
+        if STATE.get('progress') and STATE['progress'].get('phase') == 'searching':
+            STATE['progress'] = None
+
+
+def _fill(w, trusted):
+    """Work on one wanted entry. Returns True if it went to YouTube (so the next one waits its turn)."""
     if w['kind'] == 'song':
         if have(w['artist'], w['title']):
             for p in json.loads(w['ref'] or '[]'):  # a playable copy exists, the lyric-less file can go
@@ -306,7 +344,7 @@ def fill_tick():
                     pass
             with db() as c:
                 c.execute("UPDATE wanted SET status='done', detail='Already in library' WHERE id=?", (w['id'],))
-            return
+            return False
         STATE['busy'] = f'Searching for {w["artist"]} - {w["title"]}'
         best, cands = yt.find_song(w['artist'], w['title'], trusted, setting('other_channels'))
         if best:
@@ -327,7 +365,7 @@ def fill_tick():
     else:  # artist rotation (Lidarr)
         STATE['busy'] = f'Looking for {w["artist"]} karaoke'
         got = 0
-        found = yt.find_artist_songs(w['artist'], trusted)
+        found = yt.find_artist_songs(w['artist'], trusted, allow_other=setting('other_channels'))
         for a, t, e in found:
             if got >= setting('per_artist') or downloads_today() >= setting('daily_cap'):
                 break
@@ -341,6 +379,7 @@ def fill_tick():
                       (got, 'wanted' if missing else 'done' if found else 'notfound',
                        f'{len(found)} on YouTube, {missing} still missing', w['id']))
     STATE['busy'] = ''
+    return True
 
 
 def lidarr_artists():
@@ -442,10 +481,17 @@ def worker():
                 continue
             if setting('lidarr_enabled') and now - STATE['last_lidarr'] > 86400:
                 lidarr_sync()
+            if STATE.get('search_now') and not STATE['organizing']:  # 'Search next' / 'Search now' buttons
+                wid, STATE['search_now'] = STATE['search_now'], None
+                fill_tick(wid if wid is not True else None)
+                last_fill = time.time()
+                continue
+            STATE['next_fill'] = last_fill + setting('fill_minutes') * 60 if setting('fill_enabled') else None
             if setting('fill_enabled') and now - last_fill > setting('fill_minutes') * 60 \
                     and downloads_today() < setting('daily_cap') and not STATE['organizing']:
                 last_fill = now
-                fill_tick()
+                if not fill_tick():
+                    last_fill = 0  # nothing went to YouTube (already in the library): straight on to the next one
                 continue
             if now - last_upd > 86400:
                 last_upd = now
@@ -569,7 +615,9 @@ def overview():
             'requests': rc, 'wanted': wc, 'downloads_total': dl, 'downloads_today': downloads_today(),
             'busy': STATE['busy'], 'last_organize': STATE['last_organize'],
             'last_organize_result': STATE['last_organize_result'], 'preview': STATE['preview'],
-            'last_error': STATE['last_error'], 'settings': {k: setting(k) for k in DEFAULTS}}
+            'last_error': STATE['last_error'], 'settings': {k: setting(k) for k in DEFAULTS},
+            'progress': STATE.get('progress'), 'next_fill': STATE.get('next_fill'), 'now': time.time(),
+            'up_next': _peek_wanted()}
 
 
 @app.get('/api/homepage')
@@ -660,11 +708,18 @@ async def add_wanted(req: Request):
     return {'added': n}
 
 
+@app.post('/api/fill-now')
+def fill_now():
+    STATE['search_now'] = True
+    return {'ok': True}
+
+
 @app.post('/api/wanted/{wid}/{action}')
 def wanted_action(wid: int, action: str):
     with db() as c:
         if action == 'next':
             c.execute("UPDATE wanted SET last_searched=NULL, status='wanted', added=? WHERE id=?", (time.time(), wid))
+            STATE['search_now'] = wid  # the worker picks it up within a couple of seconds
         elif action == 'delete':
             c.execute('DELETE FROM wanted WHERE id=?', (wid,))
         else:

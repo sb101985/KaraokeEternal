@@ -132,13 +132,18 @@ def find_song(artist, title, trusted, allow_other=True):
     return best, [e for e in ranked if e['score'] > 20][:8]
 
 
-def find_artist_songs(artist, trusted, n=40):
-    """Karaoke videos by an artist from trusted channels: [(artist, title, entry)]."""
+def find_artist_songs(artist, trusted, n=40, allow_other=True):
+    """Karaoke videos by an artist: [(artist, title, entry)], trusted channels first."""
     res = search(f"{artist} karaoke", n)
+    res.sort(key=lambda e: trusted_brand(e['channel'], trusted)[0] is None)  # trusted ones first
     out, seen = [], set()
     for e in res:
         pri, brand = trusted_brand(e['channel'], trusted)
-        if pri is None or NEGATIVE.search(e['title']) or not (60 <= (e['duration'] or 200) <= 900):
+        if NEGATIVE.search(e['title']) or not (60 <= (e['duration'] or 200) <= 900):
+            continue
+        if pri is None and not (allow_other and re.search(r'karaoke', e['title'], re.I)
+                                and not re.search(r'instrumental|no lyrics|without lyrics|backing track|lyrics? video|cover',
+                                                  e['title'], re.I)):
             continue
         p = parse_video_title(e['title'], e['channel'], artist)
         if not p:
@@ -165,7 +170,7 @@ def _probe(path):
         return {}
 
 
-def download(video_id, dest_path, log=None):
+def download(video_id, dest_path, log=None, progress=None):
     """Download a video as H.264/AAC MP4 to dest_path (without extension). Returns final path."""
     import yt_dlp
     inc = os.path.join(HOLD, 'incoming')
@@ -177,11 +182,15 @@ def download(video_id, dest_path, log=None):
         'retries': 5, 'fragment_retries': 5, 'concurrent_fragment_downloads': 4, 'socket_timeout': 30,
         'overwrites': True,
     }
+    if progress:  # progress(dict): status, downloaded_bytes, total_bytes, speed, eta
+        opts['progress_hooks'] = [progress]
     with yt_dlp.YoutubeDL(opts) as y:
         info = y.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=True)
         fn = y.prepare_filename(info)
     if not os.path.exists(fn):
         fn = os.path.splitext(fn)[0] + '.mp4'
+    if progress:
+        progress({'status': 'converting'})
     codecs = _probe(fn)
     final_tmp = os.path.join(inc, video_id + '.final.mp4')
     if codecs.get('video') == 'h264' and codecs.get('audio') in ('aac', None):

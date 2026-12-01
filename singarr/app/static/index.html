@@ -57,6 +57,15 @@ textarea, input[type=text], input[type=number] { width:100%; box-sizing:border-b
 .busy { color:#7dd3fc; font-size:13.5px; }
 .busy:before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:#7dd3fc; margin-right:7px; box-shadow:0 0 10px #7dd3fc; vertical-align:1px; }
 .idle { color:var(--mut); font-size:13.5px; }
+.activity { margin-top:12px; display:flex; align-items:center; gap:16px; }
+.activity .a-main { flex:1; min-width:0; }
+.activity .a-label { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-weight:600; }
+.activity .a-title { font-size:15px; font-weight:650; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.activity .a-sub { color:var(--mut); font-size:12.5px; margin-top:2px; }
+.bar { height:6px; border-radius:999px; background:rgba(148,163,184,.18); overflow:hidden; margin-top:8px; }
+.bar > div { height:100%; border-radius:999px; background:linear-gradient(90deg,#7dd3fc,#91affb,#a78bfa); transition:width .6s; }
+.bar.indet > div { width:30% !important; animation:indet 1.2s ease-in-out infinite; }
+@keyframes indet { from { margin-left:-30%; } to { margin-left:100%; } }
 .kv { display:grid; grid-template-columns:220px 1fr; gap:10px 14px; align-items:center; }
 .kv label { color:var(--mut); font-size:13.5px; }
 h3 { margin:0 0 10px; font-size:15px; font-weight:650; }
@@ -84,6 +93,8 @@ html.embed, html.embed body { background:transparent !important; }
     <div class="card stat"><div class="l">Wanted</div><div class="n" id="s-want">–</div><div class="s" id="s-want2"></div></div>
     <div class="card stat"><div class="l">Downloaded today</div><div class="n" id="s-today">–</div><div class="s" id="s-today2"></div></div>
   </div>
+
+  <div class="card activity" id="activity"></div>
 
   <nav class="tabs">
     <button data-t="requests" class="on">Requests<span class="badge" id="b-review" hidden></span></button>
@@ -196,7 +207,31 @@ async function overview() {
   $('#org-state').innerHTML = (o.settings.auto_organize ? 'Automatic upkeep is <b>on</b>.' : 'Automatic upkeep is <b>off</b>.') +
     (o.last_organize ? ` Last run ${ago(o.last_organize)}` + (lr ? ': ' + Object.entries(lr).map(([k,v]) => `${v} ${k}`).join(', ') : '') : '');
   if (o.preview && tab === 'library') renderPreview(o.preview);
+  renderActivity(o);
 }
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+function renderActivity(o) {
+  const p = o.progress, el = $('#activity');
+  if (p) {
+    const lbl = {searching:'Searching YouTube for', downloading:'Downloading', converting:'Converting to MP4'}[p.phase] || p.phase;
+    const pct = p.pct == null ? null : p.pct;
+    const sub = p.phase === 'downloading'
+      ? [pct != null ? pct.toFixed(0) + '%' : '', p.speed ? (p.speed/1048576).toFixed(1) + ' MB/s' : '', p.eta != null ? mmss(p.eta) + ' left' : '', p.channel ? 'from ' + esc(p.channel) : ''].filter(Boolean).join(' · ')
+      : 'started ' + mmss(o.now - p.started) + ' ago';
+    el.innerHTML = `<div class="a-main"><div class="a-label">${lbl}</div><div class="a-title">${esc(p.title)}</div>
+      <div class="bar ${pct == null || p.phase === 'converting' ? 'indet' : ''}"><div style="width:${pct || 0}%"></div></div><div class="a-sub">${sub}</div></div>`;
+  } else {
+    const s = o.settings, capped = o.downloads_today >= s.daily_cap;
+    const wait = o.next_fill ? o.next_fill - o.now : null;
+    const line = !s.fill_enabled ? 'Gradual fill is off (Settings)' : capped ? `Daily cap of ${s.daily_cap} reached — resumes tomorrow` :
+      (wait != null && wait > 0 ? `Next search in ${mmss(wait)}` : 'Next search any moment');
+    el.innerHTML = `<div class="a-main"><div class="a-label">Waiting</div><div class="a-title">${line}</div>
+      <div class="a-sub">${o.up_next ? 'Up next: ' + esc(o.up_next) : 'The wanted list is empty'}</div></div>
+      ${s.fill_enabled && !capped && o.up_next ? '<button class="b primary" onclick="fillNow()">Search now</button>' : ''}`;
+  }
+  clearTimeout(window._poll); window._poll = setTimeout(() => { if (tab !== 'settings' && tab !== 'artists') load(); else overview(); }, p ? 1500 : 8000);
+}
+window.fillNow = async () => { await api('api/fill-now', {method:'POST'}); setTimeout(overview, 1500); };
 function renderPreview(p) {
   const el = $('#preview'); el.hidden = false;
   const lbl = {delete:'clutter files deleted', rename:'songs renamed/moved into artist folders', 'hold:duplicate':'duplicate copies set aside', 'hold:nolyrics':'lyric-less MP3s set aside + queued for YouTube', 'hold:orphan':'CDGs with no audio set aside + queued', move:'unparseable files moved to _Unsorted'};
@@ -220,7 +255,7 @@ async function loadWanted() {
   const ws = await api('api/wanted?' + q);
   $('#wants').innerHTML = ws.length ? ws.map(w => `<tr><td><b>${esc(w.artist)}</b>${w.title ? ' – '+esc(w.title) : ' <span class="m">(artist)</span>'}<div class="m">${esc(w.detail||'')}</div></td><td class="m">${w.source}</td><td><span class="pill p-${w.status}">${w.status}</span></td><td class="m">${ago(w.last_searched)}${w.attempts ? ' · '+w.attempts+'×' : ''}</td><td style="white-space:nowrap"><button class="b" onclick="wact(${w.id},'next')">Search next</button> <button class="b" onclick="wact(${w.id},'delete')">✕</button></td></tr>`).join('') : '<tr><td colspan="5" class="m">Nothing here.</td></tr>';
 }
-window.wact = async (id, a) => { await api(`api/wanted/${id}/${a}`, {method:'POST'}); loadWanted(); };
+window.wact = async (id, a) => { await api(`api/wanted/${id}/${a}`, {method:'POST'}); loadWanted(); if (a === 'next') { window.scrollTo({top:0, behavior:'smooth'}); setTimeout(overview, 1500); } };
 ['#w-src','#w-st'].forEach(s => $(s).onchange = loadWanted); $('#w-q').oninput = () => { clearTimeout(window._wq); window._wq = setTimeout(loadWanted, 300); };
 $('#w-add').onclick = async () => { const r = await api('api/wanted', {method:'POST', body:JSON.stringify({lines:$('#w-lines').value})}); $('#w-msg').textContent = `Added ${r.added}`; $('#w-lines').value=''; loadWanted(); };
 async function loadArtists() {
@@ -266,7 +301,7 @@ $('#org-preview').onclick = async () => { $('#org-preview').disabled = true; $('
 $('#org-run').onclick = async () => { await api('api/organize/run', {method:'POST'}); overview(); };
 $('#ke-scan').onclick = () => api('api/scan', {method:'POST'});
 async function load() { await overview(); if (tab==='requests') loadReqs(); if (tab==='wanted') loadWanted(); if (tab==='activity') loadEvents(); if (tab==='artists') loadArtists(); if (tab==='settings') loadSettings(); }
-show(); setInterval(() => { if (tab !== 'settings' && tab !== 'artists') load(); }, 8000);
+show();
 </script>
 <script>
 if (EMBED && parent !== window) {
