@@ -286,7 +286,7 @@ def library_index(units):
 def purge_holding(days, log):
     cutoff = time.time() - days * 86400
     n = 0
-    for sub in ('duplicates', 'orphans', 'removed'):
+    for sub in ('duplicates', 'orphans', 'removed', 'replaced'):
         d = os.path.join(HOLD, sub)
         if not os.path.isdir(d):
             continue

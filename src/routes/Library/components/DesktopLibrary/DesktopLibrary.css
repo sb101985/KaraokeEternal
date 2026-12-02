@@ -371,6 +371,13 @@
 
 .tableHead .cTime { text-align: right; }
 
+/* header labels stay on one line; a sort arrow on the narrow Length column spills left */
+.tableHead button { white-space: nowrap; }
+.tableHead .cTime {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .cStar {
   display: flex;
   justify-content: flex-start;

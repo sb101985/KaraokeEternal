@@ -7,6 +7,7 @@ import {
   UI_WINDOW_RESIZE,
 } from 'shared/actionTypes'
 import { RootState } from 'store/store'
+import { applyScreenScale, viewportSize } from 'lib/screenScale'
 
 let scrollLockTimer: ReturnType<typeof setTimeout> | null
 
@@ -82,8 +83,7 @@ const initialState: UIState = {
   errorMessage: null,
   footerHeight: 0,
   headerHeight: 0,
-  innerWidth: window.innerWidth,
-  innerHeight: window.innerHeight,
+  ...(applyScreenScale(), viewportSize()),
 }
 
 const uiReducer = createReducer(initialState, (builder) => {

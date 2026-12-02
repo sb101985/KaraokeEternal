@@ -287,7 +287,7 @@ async function serverWorker ({ env, startPathScanner, startFileScanner, stopPath
   })
   app.use(koaRange)
   app.use(compressAndCache(urlPath)) // Baylor Lab: smaller downloads, cached build files
-  app.use(pwa(urlPath)) // Baylor Lab: installable app
+  app.use(pwa(urlPath, env.KES_PATH_ASSETS)) // Baylor Lab: installable app
   app.use(singarrProxy(urlPath, jwtKey)) // Baylor Lab: before the body parser so bodies stream through
   // Only /api routes ever read a body, so scope the parser there.
   // The public API routes (login/setup/signup) still parse before auth out of

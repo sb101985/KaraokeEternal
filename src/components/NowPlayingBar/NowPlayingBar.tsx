@@ -37,7 +37,9 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
   const curArtist = curSong ? artists[curSong.artistId]?.name : ''
 
   const idx = rr.result.indexOf(status.queueId)
-  const nextId = status.isAtQueueEnd ? rr.result[idx + 1] ?? rr.result[0] : rr.result[idx + 1]
+  // before the first song, the first in line; after that, whatever comes after the last song
+  // played (nothing at the end of the queue, rather than a song that's already been sung)
+  const nextId = idx === -1 ? rr.result[0] : rr.result[idx + 1]
   const next = nextId !== undefined ? rr.entities[nextId] : undefined
   const nextSong = next && !next.isOptimistic ? songs[next.songId] : undefined
 

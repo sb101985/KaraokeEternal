@@ -3,6 +3,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import styles from './ContextMenu.css'
+import { currentScale } from 'lib/screenScale'
 
 export interface MenuItem {
   label: string
@@ -23,7 +24,8 @@ interface Props {
 
 const ContextMenu = ({ x, y, title, items, onClose }: Props) => {
   const ref = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState({ left: x, top: y })
+  // x/y are window coordinates; on scaled-up wide screens the page's own pixels are bigger
+  const [pos, setPos] = useState(() => ({ left: x / currentScale(), top: y / currentScale() }))
   const [active, setActive] = useState(-1)
   const choices = items.map((it, i) => (it.separator || it.disabled ? -1 : i)).filter(i => i >= 0)
 
@@ -32,9 +34,10 @@ const ContextMenu = ({ x, y, title, items, onClose }: Props) => {
     const el = ref.current
     if (!el) return
     const r = el.getBoundingClientRect()
+    const z = currentScale()
     setPos({
-      left: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)),
-      top: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)),
+      left: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) / z,
+      top: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) / z,
     })
   }, [x, y])
 

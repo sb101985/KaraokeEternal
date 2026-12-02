@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import Modal from 'components/Modal/Modal'
 import Button from 'components/Button/Button'
 import { useAppSelector } from 'store/hooks'
-import { OPEN_EVENT } from './openRequestSong'
+import { OPEN_EVENT, type RequestPrefill } from './openRequestSong'
 import styles from './RequestSong.css'
 
 const API = '/singarr/public'
@@ -41,7 +41,7 @@ const save = (l: Req[]) => {
 
 /** mounted once (CoreLayout); listens for openRequestSong() */
 export const RequestSongHost = () => {
-  const [prefill, setPrefill] = useState<{ artist?: string, title?: string } | null>(null)
+  const [prefill, setPrefill] = useState<RequestPrefill | null>(null)
 
   useEffect(() => {
     const onOpen = (e: Event) => setPrefill((e as CustomEvent).detail || {})
@@ -52,7 +52,8 @@ export const RequestSongHost = () => {
   return prefill ? <RequestSong prefill={prefill} onClose={() => setPrefill(null)} /> : null
 }
 
-const RequestSong = ({ prefill, onClose }: { prefill: { artist?: string, title?: string }, onClose: () => void }) => {
+const RequestSong = ({ prefill, onClose }: { prefill: RequestPrefill, onClose: () => void }) => {
+  const isVersion = !!prefill.version
   const userName = useAppSelector(state => state.user.name)
   const [artist, setArtist] = useState(prefill.artist ?? '')
   const [title, setTitle] = useState(prefill.title ?? '')
@@ -100,11 +101,15 @@ const RequestSong = ({ prefill, onClose }: { prefill: { artist?: string, title?:
       const r = await fetch(`${API}/request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ artist: artist.trim(), title: title.trim(), name: userName ?? '' }),
+        body: JSON.stringify({ artist: artist.trim(), title: title.trim(), name: userName ?? '', version: isVersion }),
       })
       const x = await r.json()
       if (!r.ok) throw new Error(x.detail || 'Something went wrong')
-      setMsg(x.status === 'exists' ? `${x.message} — search the library for it.` : 'Got it! It usually shows up within a couple of minutes.')
+      setMsg(x.status === 'exists'
+        ? `${x.message} — search the library for it.`
+        : isVersion
+          ? 'Got it! Stephen will pick a different version, and it replaces the one in the library.'
+          : 'Got it! It usually shows up within a couple of minutes.')
       const list = [{ id: x.id, artist: artist.trim(), title: title.trim(), status: x.status, detail: x.message }, ...mine.filter(q => q.id !== x.id)]
       save(list)
       setMine(list)
@@ -117,8 +122,12 @@ const RequestSong = ({ prefill, onClose }: { prefill: { artist?: string, title?:
   }
 
   return (
-    <Modal title='Request a song' onClose={onClose} className={styles.modal}>
-      <p className={styles.intro}>Can’t find it in the library? Ask for it and a karaoke version will be added — usually within a couple of minutes.</p>
+    <Modal title={isVersion ? 'Request a different version' : 'Request a song'} onClose={onClose} className={styles.modal}>
+      <p className={styles.intro}>
+        {isVersion
+          ? 'Not happy with the karaoke version in the library? Ask for another one and it’ll replace this one once it’s picked.'
+          : 'Can’t find it in the library? Ask for it and a karaoke version will be added — usually within a couple of minutes.'}
+      </p>
       <form onSubmit={submit}>
         <label className={styles.label} htmlFor='kk-artist'>Artist</label>
         <input id='kk-artist' type='text' autoComplete='off' placeholder='e.g. Journey' value={artist} onChange={e => setArtist(e.target.value)} autoFocus={!artist} />

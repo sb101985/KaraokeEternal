@@ -1,5 +1,5 @@
 // Baylor Lab: one Settings page — sections on the left (desktop) or as tabs (phone)
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import clsx from 'clsx'
 import { useSearchParams } from 'react-router'
 import combinedReducer from 'store/reducers'
@@ -49,6 +49,16 @@ const SignedInView = () => {
   const sections = SECTIONS.filter(s => !s.admin || isAdmin)
   const current = sections.find(s => s.id === params.get('section')) ?? sections[0]
 
+  // phones show the sections as a sideways strip: keep the open one in view
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const nav = navRef.current
+    const el = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (nav && el && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2
+    }
+  }, [current.id])
+
   const select = (id: string) => {
     const next = new URLSearchParams(params)
     next.set('section', id)
@@ -57,7 +67,7 @@ const SignedInView = () => {
 
   return (
     <div className={styles.layout}>
-      <nav className={styles.nav} aria-label='Settings'>
+      <nav className={styles.nav} aria-label='Settings' ref={navRef}>
         <h1 className={styles.title}>Settings</h1>
         {sections.map(s => (
           <button

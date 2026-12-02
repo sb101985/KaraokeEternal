@@ -54,6 +54,9 @@ const QueueView = ({ docked = false }: { docked?: boolean }) => {
         </TextOverlay>
       )}
 
+      {/* first, so an empty-queue message can't push the admin menu off screen */}
+      {!docked && isInRoom && <QueueHeader className={styles.mobileHeader} />}
+
       {isLoading && <Spinner />}
 
       {!isLoading && queue.result.length === 0 && pending.length === 0 && (
@@ -73,7 +76,6 @@ const QueueView = ({ docked = false }: { docked?: boolean }) => {
         </TextOverlay>
       )}
 
-      {!docked && isInRoom && <QueueHeader className={styles.mobileHeader} />}
       <QueueList />
     </div>
   )

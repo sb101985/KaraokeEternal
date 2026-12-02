@@ -1,5 +1,7 @@
 // Baylor Lab: installable app — web app manifest and a minimal service worker
 import type Koa from 'koa'
+import fs from 'fs'
+import path from 'path'
 
 const SW = `// Baylor Lab Karaoke: lets browsers install the site as an app. Everything still comes from the
 // network (the library and queue are live), with an offline notice if the server can't be reached.
@@ -17,7 +19,7 @@ self.addEventListener('fetch', (e) => {
 })
 `
 
-export default function pwa (urlPath: string): Koa.Middleware {
+export default function pwa (urlPath: string, assetsDir?: string): Koa.Middleware {
   const manifest = JSON.stringify({
     name: 'Baylor Lab Karaoke',
     short_name: 'Karaoke',
@@ -46,6 +48,13 @@ export default function pwa (urlPath: string): Koa.Middleware {
       ctx.type = 'application/manifest+json'
       ctx.set('Cache-Control', 'public, max-age=3600')
       ctx.body = manifest
+      return
+    }
+    // iPhones and iPads look here for the Home Screen icon when a page doesn't say (and some apps always do)
+    if (assetsDir && (ctx.path === `${urlPath}apple-touch-icon.png` || ctx.path === `${urlPath}apple-touch-icon-precomposed.png`)) {
+      ctx.type = 'image/png'
+      ctx.set('Cache-Control', 'public, max-age=86400')
+      ctx.body = fs.createReadStream(path.join(assetsDir, 'apple-touch-icon.png'))
       return
     }
     if (ctx.path === `${urlPath}sw.js`) {

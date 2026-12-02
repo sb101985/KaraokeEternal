@@ -15,9 +15,10 @@
   padding: calc(var(--dock-title-height) + 4px) 12px 16px;
 }
 
-/* compact rows in the desktop column */
+/* compact rows in the desktop column: smaller buttons leave room for the title and both duet names */
 .docked {
   --queue-image-width: 72px;
+  --queue-btn-size: 36px;
 }
 
 .mobileHeader {

@@ -302,6 +302,13 @@ const DesktopLibrary = () => {
     })
   }, [baseIds, sort, songs.entities, artists.entities, starCounts])
 
+  // a new search starts in best-match order (a column sort from before would bury the matches)
+  const [prevQuery, setPrevQuery] = useState(query)
+  if (prevQuery !== query) {
+    setPrevQuery(query)
+    if (query && sort.key) setSort({ key: null, dir: 1 })
+  }
+
   const showRequest = isSearching
   const rowCount = ids.length + (showRequest ? 1 : 0)
 
@@ -362,7 +369,7 @@ const DesktopLibrary = () => {
         label: `Show all by ${index.entities[aid]?.name ?? artistName}`,
         onSelect: () => selectView({ kind: 'artist', artistId: aid }),
       })),
-      { label: 'Request a different version…', onSelect: () => openRequestSong({ artist: artistName, title: song.title }) },
+      { label: 'Request a different version…', onSelect: () => openRequestSong({ artist: artistName, title: song.title, version: true }) },
       ...(isAdmin ? [{ label: 'Song info', hint: 'I', onSelect: () => dispatch(showSongInfo(songId)) }] : []),
     ]
   }

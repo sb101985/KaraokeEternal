@@ -88,6 +88,10 @@ with db() as c:
     CREATE INDEX IF NOT EXISTS w_pick ON wanted(status, last_searched);
     ''')
 
+    # 'a different version' requests (the song is already in the library)
+    if 'other' not in [r[1] for r in c.execute('PRAGMA table_info(requests)')]:
+        c.execute('ALTER TABLE requests ADD COLUMN other INTEGER DEFAULT 0')
+
     # one-time repair: disc codes ('VSPH04-706 - Artist - Title') were read as the artist
     for r in c.execute("SELECT id, artist, title FROM wanted WHERE kind='song'").fetchall():
         if re.fullmatch(r'[A-Z]{2,6}\s?\d{1,5}[A-Z]?(?:[-_.]\d{1,3})?', r['artist'] or '') and ' - ' in (r['title'] or ''):
@@ -280,6 +284,23 @@ def fetch(entry, artist, title, origin):
     return path
 
 
+def _set_aside(artist, title):
+    """Move the library's current copy of a song to holding/replaced. Returns [(old path, held path)]."""
+    key, moved = song_key(artist, title), []
+    folder = os.path.dirname(lib_dest(artist, title, 'Karaoke'))
+    try:
+        files = sorted(os.listdir(folder))
+    except OSError:
+        return moved
+    for f in files:
+        parsed = names.parse_stem(os.path.splitext(f)[0])
+        if parsed and song_key(parsed[0], parsed[1]) == key:
+            src = os.path.join(folder, f)
+            moved.append((src, org._mv(src, os.path.join(org.HOLD, 'replaced', f))))
+            log('hold', src, moved[-1][1], 'replaced by a different version')
+    return moved
+
+
 def upd_req(rid, **kw):
     kw['updated'] = time.time()
     with db() as c:
@@ -288,6 +309,22 @@ def upd_req(rid, **kw):
 
 def process_request(r):
     rid, a, t = r['id'], r['artist'], r['title']
+    if r['other']:  # a different version of a song we have: always offer the choice
+        upd_req(rid, status='searching', detail='Searching YouTube for other versions')
+        STATE['busy'] = f'Searching for {a} - {t}'
+        try:
+            _, cands = yt.find_song(a, t, setting('trusted'), setting('other_channels'))
+            with db() as c:
+                had = {x['video'] for x in c.execute('SELECT video FROM downloads')}
+            cands = [x for x in cands if x['id'] not in had]
+            if cands:
+                upd_req(rid, status='review', candidates=json.dumps(cands),
+                        detail='A different version was asked for — pick one to replace the current one')
+            else:
+                upd_req(rid, status='notfound', detail='No other karaoke versions found on YouTube')
+        finally:
+            STATE['busy'] = ''
+        return
     h = have(a, t)
     if h:
         return upd_req(rid, status='exists', detail=f'Already in the library as “{h}”')
@@ -679,15 +716,19 @@ async def public_request(req: Request):
     if len(hits) >= setting('request_rate_per_hour'):
         raise HTTPException(429, 'That’s a lot of requests — try again in a bit')
     _rate[ip] = hits + [now]
+    other = 1 if b.get('version') else 0
     h = have(a, t)
     with db() as c:
         dup = c.execute("SELECT id FROM requests WHERE artist=? COLLATE NOCASE AND title=? COLLATE NOCASE "
                         "AND status IN ('pending','searching','downloading','review')", (a, t)).fetchone()
         if dup:
             return {'id': dup['id'], 'status': 'pending', 'message': 'Already requested — it’s on the way'}
-        st, det = ('exists', f'Already in the library as “{h}”') if h else ('pending', 'Queued')
-        cur = c.execute('INSERT INTO requests(artist,title,requester,ip,created,updated,status,detail) '
-                        'VALUES(?,?,?,?,?,?,?,?)', (a, t, who, ip, now, now, st, det))
+        if other:
+            st, det = 'pending', 'Different version wanted'
+        else:
+            st, det = ('exists', f'Already in the library as “{h}”') if h else ('pending', 'Queued')
+        cur = c.execute('INSERT INTO requests(artist,title,requester,ip,created,updated,status,detail,other) '
+                        'VALUES(?,?,?,?,?,?,?,?,?)', (a, t, who, ip, now, now, st, det, other))
     return {'id': cur.lastrowid, 'status': st, 'message': det}
 
 
@@ -843,10 +884,18 @@ async def pick(rid: int, req: Request):
     upd_req(rid, status='downloading', video=e['id'], detail=f'{e["channel"]}: {e["title"]}')
 
     def go():
+        # a different version replaces the current one: set it aside first (put back if the download fails)
+        moved = _set_aside(r['artist'], r['title']) if r['other'] else []
         try:
             p = fetch(e, r['artist'], r['title'], 'request')
-            upd_req(rid, status='done', file=os.path.relpath(p, org.LIB), detail=f'Added from {e["channel"]}')
+            upd_req(rid, status='done', file=os.path.relpath(p, org.LIB),
+                    detail=f'{"Replaced with" if moved else "Added from"} {e["channel"]}')
         except Exception as ex:
+            for src, dst in moved:
+                try:
+                    org._mv(dst, src)
+                except OSError:
+                    pass
             upd_req(rid, status='failed', detail=str(ex)[:300])
     threading.Thread(target=go, daemon=True).start()
     return {'ok': True}

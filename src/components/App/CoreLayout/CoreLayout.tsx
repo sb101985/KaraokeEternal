@@ -21,7 +21,8 @@ import QueueView from 'routes/Queue/views/QueueView'
 import { RequestSongHost } from 'components/RequestSong/RequestSong'
 import QueueSingerHost from 'components/QueueSinger/QueueSingerHost'
 import AmbientMusicHost from 'components/AmbientMusic/AmbientMusicHost'
-import { clearErrorMessage, setFooterHeight, setHeaderHeight, getDockWidth, isDesktopWidth } from 'store/modules/ui'
+import { clearErrorMessage, setFooterHeight, setHeaderHeight, getDockWidth, isDesktopWidth, windowResize } from 'store/modules/ui'
+import { applyScreenScale, viewportSize } from 'lib/screenScale'
 import styles from './CoreLayout.css'
 
 const TOPBAR_HEIGHT = 64
@@ -45,6 +46,12 @@ const CoreLayout = () => {
     onResize: ({ height }) => { dispatch(setFooterHeight(height)) },
     element: navEl,
   })
+
+  // Baylor Lab: wide-screen scaling is off on the player; re-check when moving to or from it
+  useEffect(() => {
+    applyScreenScale()
+    dispatch(windowResize(viewportSize()))
+  }, [dispatch, isPlayerRoute])
 
   const ui = useAppSelector(state => state.ui)
   const closeError = () => dispatch(clearErrorMessage())

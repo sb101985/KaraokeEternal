@@ -12,12 +12,13 @@ import {
   REGISTER,
 } from 'redux-persist'
 import { windowResize } from './modules/ui'
+import { applyScreenScale, viewportSize } from 'lib/screenScale'
 
-// resize action
-window.addEventListener('resize', () => store.dispatch(windowResize({
-  innerWidth: window.innerWidth,
-  innerHeight: window.innerHeight,
-})))
+// resize action (sizes are in the app's CSS pixels; very wide screens are scaled up)
+window.addEventListener('resize', () => {
+  applyScreenScale()
+  store.dispatch(windowResize(viewportSize()))
+})
 
 export interface OptimisticAction extends Action {
   meta: {

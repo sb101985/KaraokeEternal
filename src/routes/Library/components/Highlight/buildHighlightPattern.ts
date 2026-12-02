@@ -6,9 +6,10 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * short-circuit rendering.
  */
 const buildHighlightPattern = (filterStr: string): RegExp | null => {
-  const tokens = filterStr.trim().split(/\s+/).filter(Boolean)
+  // search ignores punctuation, so "dont" finds "Don’t": let the highlight skip it too
+  const tokens = filterStr.trim().split(/\s+/).map(t => t.replace(/[\p{P}\p{S}]/gu, '')).filter(Boolean)
   if (tokens.length === 0) return null
-  return new RegExp(`(${tokens.map(escapeRegExp).join('|')})`, 'gi')
+  return new RegExp(`(${tokens.map(t => [...t].map(escapeRegExp).join('[’\'.\\-]?')).join('|')})`, 'gi')
 }
 
 export default buildHighlightPattern
