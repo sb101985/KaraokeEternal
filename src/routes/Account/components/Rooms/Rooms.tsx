@@ -45,15 +45,20 @@ const Rooms = () => {
         <div className={styles.picker}>
           <select
             value={currentId ?? ''}
-            onChange={e => setSelectedId(parseInt(e.target.value, 10))}
+            onChange={(e) => {
+              if (e.target.value === 'new') handleCreate() // the select snaps back to the current room
+              else setSelectedId(parseInt(e.target.value, 10))
+            }}
             aria-label='Room'
-            disabled={!ids.length}
           >
             {ids.map((id) => {
               const r = allRooms.entities[id]
               const extra = [r.status === 'open' ? 'open' : 'closed', r.numUsers ? `${r.numUsers} signed in` : ''].filter(Boolean).join(' · ')
               return <option key={id} value={id}>{`${r.name} (${extra})`}</option>
             })}
+            {!ids.length && <option value=''>No rooms yet</option>}
+            <option disabled>──────────</option>
+            <option value='new'>+ Add a new room…</option>
           </select>
           {current && current.numUsers > 0 && (
             <a className={styles.whoLink} data-room-id={current.roomId} onClick={handleFilterUsers}>
@@ -68,12 +73,6 @@ const Rooms = () => {
           <EditRoom key={current.roomId} inline room={current} onClose={handleClose} />
         </div>
       )}
-
-      <div className={styles.roomCard}>
-        <button type='button' className={styles.addRoom} onClick={handleCreate}>
-          + Add a new room
-        </button>
-      </div>
 
       {isEditorOpen && !editorRoom && <EditRoom onClose={handleClose} />}
     </>
