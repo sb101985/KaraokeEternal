@@ -327,7 +327,8 @@ async function loadMusic() {
   const dtxt = Object.keys(decades).sort().map(d => `${String(d).slice(2)}s ${decades[d]}`).join(' · ');
   $('#mu-state').innerHTML = (r.building ? `Looking up how popular each artist’s songs are… <b>${fmt(r.done)}</b> of <b>${fmt(r.total)}</b> artists. ` : '') +
     `Plays on the player when nobody is singing. Songs stream straight from the music library and are converted as they play — nothing is copied. ` +
-    `<b>${fmt(r.playlist.length)}</b> songs by <b>${fmt(new Set(r.playlist.map(t => t.artist)).size)}</b> artists, from <b>${fmt(r.matched)}</b> well-known songs found in <b>${fmt(r.artists_checked)}</b> artists.` + (dtxt ? `<div style="margin-top:6px">By decade: ${dtxt}</div>` : '');
+    `<b>${fmt(r.playlist.length)}</b> songs by <b>${fmt(new Set(r.playlist.map(t => t.artist)).size)}</b> artists, from <b>${fmt(r.matched)}</b> well-known songs found in <b>${fmt(r.artists_checked)}</b> artists.` + (dtxt ? `<div style="margin-top:6px">By decade: ${dtxt}</div>` : '')
+    + (r.plex ? `<div style="margin-top:6px">In Plex as playlists: ${r.plex_mixes.length ? r.plex_mixes.map(m => '<b>' + esc(m.title) + '</b>').join(', ') + ` · updated ${ago(Math.min(...r.plex_mixes.map(m => m.synced)))} (weekly, and when you press Save &amp; reshuffle)` : 'being created…'}</div>` : '<div style="margin-top:6px">Add a Plex token under Settings to put these mixes in Plex as playlists.</div>');
   if (document.activeElement?.closest?.('#t-music .kv') == null) {
     $('#mu-size').value = s.ambient_size; $('#mu-per').value = s.ambient_per_artist; $('#mu-rank').value = String(s.ambient_min_rank); $('#mu-clean').checked = !!s.ambient_clean;
   }
@@ -345,7 +346,8 @@ window.muPlay = (id, btn) => {
 };
 $('#mu-save').onclick = async () => {
   await api('api/settings', {method:'PUT', body:JSON.stringify({ambient_size:+$('#mu-size').value, ambient_per_artist:+$('#mu-per').value, ambient_min_rank:+$('#mu-rank').value, ambient_clean:$('#mu-clean').checked})});
-  await overview(); loadMusic(); $('#mu-msg').textContent = 'Saved'; setTimeout(() => $('#mu-msg').textContent = '', 2000);
+  await api('api/ambient/plex-sync', {method:'POST'});
+  await overview(); window._muSig = ''; loadMusic(); $('#mu-msg').textContent = 'Saved — the Plex playlists update in a minute'; setTimeout(() => $('#mu-msg').textContent = '', 4000);
 };
 $('#mu-rebuild').onclick = async () => { await api('api/ambient/rebuild', {method:'POST'}); $('#mu-msg').textContent = 'Starting — this takes a few minutes'; setTimeout(loadMusic, 3000); };
 async function load() { await overview(); if (tab==='requests') loadReqs(); if (tab==='wanted') loadWanted(); if (tab==='activity') loadEvents(); if (tab==='artists') loadArtists(); if (tab==='settings') loadSettings(); if (tab==='music') loadMusic(); }

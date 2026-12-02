@@ -72,3 +72,70 @@ def find_track(tid):
             if r['id'] == tid:
                 return r['path']
     return None
+
+
+# ---------------------------------------------------------------- writing playlists to Plex
+def reverse_map(p, mapping=None):
+    """Singarr's path -> the path Plex sees."""
+    return map_path(p, {v: k for k, v in (mapping or DEFAULT_MAP).items()})
+
+
+def _send(base, token, method, path, params=None):
+    url = base.rstrip('/') + path + ('?' + urllib.parse.urlencode(params) if params else '')
+    req = urllib.request.Request(url, method=method, headers={'Accept': 'application/json', 'X-Plex-Token': token,
+                                                              'X-Plex-Product': 'Singarr', 'X-Plex-Client-Identifier': 'singarr'})
+    body = urllib.request.urlopen(req, timeout=30).read()
+    return json.loads(body) if body.strip().startswith(b'{') else {}
+
+
+def music_section(base, token, mapping=None):
+    """The Plex music library that holds the files Singarr knows (by folder)."""
+    roots = set((mapping or DEFAULT_MAP).keys())
+    for d in _get(base, token, '/library/sections').get('MediaContainer', {}).get('Directory', []):
+        if d.get('type') != 'artist':
+            continue
+        if any(loc.get('path', '').rstrip('/') in roots for loc in d.get('Location', [])):
+            return d['key']
+    return None
+
+
+def rating_key(db, base, token, section, path, artist, title, mapping=None):
+    """Plex's id for one of our files (cached in the database)."""
+    with db() as c:
+        r = c.execute('SELECT rating_key FROM plex_keys WHERE path=?', (path,)).fetchone()
+    if r:
+        return r[0]
+    want = reverse_map(path, mapping)
+    found = None
+    for q in (title, title.split(' (')[0]):
+        data = _get(base, token, f'/library/sections/{section}/all', {'type': 10, 'title': q})
+        for m in data.get('MediaContainer', {}).get('Metadata', []):
+            for media in m.get('Media', []):
+                for part in media.get('Part', []):
+                    if part.get('file') == want:
+                        found = str(m['ratingKey'])
+        if found:
+            break
+    with db() as c:
+        c.execute('INSERT OR REPLACE INTO plex_keys VALUES (?,?,?)', (path, found, time.time()))
+    return found
+
+
+def write_playlist(base, token, title, keys, summary=''):
+    """Create or replace a Plex music playlist with these tracks, in this order."""
+    machine = _get(base, token, '/').get('MediaContainer', {}).get('machineIdentifier')
+    uri = f'server://{machine}/com.plexapp.plugins.library/library/metadata/' + ','.join(keys)
+    existing = next((p for p in _get(base, token, '/playlists', {'playlistType': 'audio'}).get('MediaContainer', {})
+                     .get('Metadata', []) if p.get('title') == title and not p.get('smart')), None)
+    if existing:
+        pid = existing['ratingKey']
+        _send(base, token, 'DELETE', f'/playlists/{pid}/items')
+        _send(base, token, 'PUT', f'/playlists/{pid}/items', {'uri': uri})
+    else:
+        made = _send(base, token, 'POST', '/playlists', {'type': 'audio', 'title': title, 'smart': 0, 'uri': uri})
+        pid = made.get('MediaContainer', {}).get('Metadata', [{}])[0].get('ratingKey')
+    if pid and summary:
+        _send(base, token, 'PUT', f'/playlists/{pid}', {'summary': summary})
+    _cache['lists'] = (0, [])
+    _cache['items'].pop(str(pid), None)
+    return str(pid) if pid else None

@@ -455,21 +455,58 @@ def ambient_worker():
             AMBIENT['building'] = False
             log('error', 'background music', None, str(e)[:300])
         STATE['ambient_rebuild'] = False
+        try:
+            mixes = plex_mixes()
+            if setting('plex_token') and (STATE.pop('plex_sync', False) or not mixes
+                                          or min(m['synced'] for m in mixes.values()) < time.time() - 7 * 86400):
+                plex_sync()
+        except Exception as e:
+            log('error', 'Plex playlists', None, str(e)[:300])
         for _ in range(24 * 360):
-            if STATE.get('ambient_rebuild'):
+            if STATE.get('ambient_rebuild') or STATE.get('plex_sync'):
                 break
             time.sleep(10)
 
 
-def ambient_list(source='popular', clean=None):
-    clean = setting('ambient_clean') if clean is None else clean
-    if source.startswith('plex:'):
-        try:
-            rows = plexlists.items(setting('plex_url'), setting('plex_token'), source[5:])
-        except Exception as e:
-            log('error', 'Plex playlist', None, str(e)[:200])
-            return []
-        return ambient.mix(rows)
+MIX_TITLES = {'popular': 'Party Mix: Popular', **{i: f'Party Mix: {label}' for i, label, _, _ in ambient.DECADES}}
+
+
+def plex_mixes():
+    with db() as c:
+        c.execute('CREATE TABLE IF NOT EXISTS plex_mixes(source TEXT PRIMARY KEY, plex_key TEXT, title TEXT, synced REAL)')
+        c.execute('CREATE TABLE IF NOT EXISTS plex_keys(path TEXT PRIMARY KEY, rating_key TEXT, checked REAL)')
+        return {r['source']: dict(r) for r in c.execute('SELECT * FROM plex_mixes')}
+
+
+def plex_sync():
+    """Write the party mixes to Plex as playlists (they can be played in Plexamp too)."""
+    base, token = setting('plex_url'), setting('plex_token')
+    if not token:
+        return 0
+    plex_mixes()
+    section = plexlists.music_section(base, token)
+    if not section:
+        log('error', 'Plex playlists', None, 'no Plex music library holds the music folder')
+        return 0
+    made = 0
+    for source, title in MIX_TITLES.items():
+        rows = ambient_local(source, clean=False)
+        keys = [k for k in (plexlists.rating_key(db, base, token, section, r['path'], r['artist'], r['title'])
+                            for r in rows) if k]
+        if not keys:
+            continue
+        label = 'The best-known songs in the music library' if source == 'popular' else title.split(': ', 1)[1]
+        pid = plexlists.write_playlist(base, token, title, keys,
+                                       f'{label}, by popularity, mixed so artists and decades alternate. Made by Singarr.')
+        if pid:
+            made += 1
+            with db() as c:
+                c.execute('INSERT OR REPLACE INTO plex_mixes VALUES (?,?,?,?)', (source, pid, title, time.time()))
+    log('ambient', 'Plex playlists', None, f'wrote {made} party mixes to Plex')
+    return made
+
+
+def ambient_local(source='popular', clean=False):
     years = next(((a, b) for i, _, a, b in ambient.DECADES if i == source), None)
     if years:
         return ambient.playlist(db, size=150, per_artist=3, min_rank=setting('ambient_min_rank') - 100000,
@@ -478,12 +515,37 @@ def ambient_list(source='popular', clean=None):
                             min_rank=setting('ambient_min_rank'), clean=clean)
 
 
+def _explicit_paths():
+    with db() as c:
+        return {r[0] for r in c.execute('SELECT path FROM ambient_tracks WHERE explicit=1')}
+
+
+def ambient_list(source='popular', clean=None):
+    clean = setting('ambient_clean') if clean is None else clean
+    mix = plex_mixes().get(source) if setting('plex_token') else None
+    if mix:  # the mix lives in Plex now, so edits made there count
+        source = 'plex:' + mix['plex_key']
+    if source.startswith('plex:'):
+        try:
+            rows = plexlists.items(setting('plex_url'), setting('plex_token'), source[5:])
+        except Exception as e:
+            log('error', 'Plex playlist', None, str(e)[:200])
+            return []
+        if clean:
+            bad = _explicit_paths()
+            rows = [r for r in rows if r['path'] not in bad]
+        return ambient.mix(rows)
+    return ambient_local(source, clean)
+
+
 def ambient_sources():
     out = [{'id': 'popular', 'label': 'Popular mix', 'group': 'mix', 'count': len(ambient_list('popular'))}]
     out += [{'id': i, 'label': label, 'group': 'mix', 'count': len(ambient_list(i))} for i, label, _, _ in ambient.DECADES]
     try:
+        ours = {m['plex_key'] for m in plex_mixes().values()}
         out += [{'id': 'plex:' + p['key'], 'label': p['title'], 'group': 'plex', 'count': p['count']}
-                for p in plexlists.playlists(setting('plex_url'), setting('plex_token'))]
+                for p in plexlists.playlists(setting('plex_url'), setting('plex_token'))
+                if p['key'] not in ours and p['count']]
     except Exception as e:
         log('error', 'Plex playlists', None, str(e)[:200])
     return out
@@ -654,7 +716,15 @@ def ambient_info():
     with db() as c:
         matched = c.execute('SELECT COUNT(*) FROM ambient_tracks').fetchone()[0]
         artists = c.execute('SELECT COUNT(*) FROM ambient_artists').fetchone()[0]
-    return {**AMBIENT, 'matched': matched, 'artists_checked': artists, 'playlist': ambient_list()}
+    pl = [{k: v for k, v in t.items() if k != 'path'} for t in ambient_local('popular', setting('ambient_clean'))]
+    return {**AMBIENT, 'matched': matched, 'artists_checked': artists, 'playlist': pl,
+            'plex': bool(setting('plex_token')), 'plex_mixes': [{'title': m['title'], 'synced': m['synced']} for m in plex_mixes().values()]}
+
+
+@app.post('/api/ambient/plex-sync')
+def ambient_plex_sync():
+    STATE['plex_sync'] = True
+    return {'ok': True}
 
 
 @app.post('/api/ambient/rebuild')

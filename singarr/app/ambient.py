@@ -163,7 +163,7 @@ def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=Non
         args += list(years)
     with db() as c:
         rows = [dict(r) for r in c.execute(
-            'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit FROM ambient_tracks t '
+            'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit, t.path FROM ambient_tracks t '
             'JOIN ambient_artists a ON a.folder = t.folder WHERE t.rank >= ? AND a.fans >= ? ' + where
             + ('AND t.explicit = 0 ' if clean else '') + 'ORDER BY t.rank DESC', args)]
     picked, per = [], {}
