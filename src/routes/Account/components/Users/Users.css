@@ -34,3 +34,49 @@
   text-overflow: ellipsis;
   max-width: 0;
 }
+
+/* Baylor Lab */
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+
+  select {
+    flex: 1;
+    min-width: 240px;
+    max-width: 420px;
+    height: 42px;
+    padding: 0 36px 0 14px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+}
+
+.count {
+  color: var(--color-gray-6);
+  font-size: 13px;
+}
+
+.addWrap {
+  margin-top: var(--space-m);
+}
+
+.add {
+  width: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px dashed rgba(125, 211, 252, .45);
+  background: rgba(15, 23, 42, .35);
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(125, 211, 252, .08);
+    border-color: rgba(125, 211, 252, .7);
+  }
+}

@@ -3,9 +3,9 @@ import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { closeUserEditor, fetchUsers, filterByOnline, filterByRoom, openUserEditor, type UserWithRoomsAndRole } from '../../modules/users'
 import { formatDateTime } from 'lib/dateTime'
 import Panel from 'components/Panel/Panel'
-import Button from 'components/Button/Button'
 import EditUser from './EditUser/EditUser'
 import getUsers from '../../selectors/getUsers'
+import { fetchRooms } from 'store/modules/rooms'
 import styles from './Users.css'
 
 const Users = () => {
@@ -32,6 +32,7 @@ const Users = () => {
   // once per mount
   useEffect(() => {
     dispatch(fetchUsers())
+    dispatch(fetchRooms()) // for the room choices
   }, [dispatch])
 
   const rows = users.result.map((userId) => {
@@ -63,49 +64,62 @@ const Users = () => {
     )
   })
 
-  const roomOpts = rooms.result
-    .filter(roomId => !!rooms.entities[roomId].numUsers)
-    .map(roomId => <option key={roomId} value={roomId}>{rooms.entities[roomId].name}</option>)
-
+  // Baylor Lab: the filter is a labeled dropdown on the card, like Rooms; new users at the bottom
   const userFilter = (
-    <select className={styles.usersFilter} onChange={handleFilterChange} value={filterOnline ? 'online' : filterRoomId || 'all'}>
-      <option key='all' value='all'>All</option>
-      <option key='online' value='online'>Online</option>
-      <optgroup label='Online in...'>
-        {roomOpts}
-      </optgroup>
+    <select
+      className={styles.usersFilter}
+      onChange={handleFilterChange}
+      value={filterOnline ? 'online' : filterRoomId || 'all'}
+      aria-label='Show'
+    >
+      <option value='all'>Everyone with an account</option>
+      <option value='online'>Signed in now (any room)</option>
+      {rooms.result.length > 0 && (
+        <optgroup label='Signed in to a room'>
+          {rooms.result.map(roomId => (
+            <option key={roomId} value={roomId}>
+              {`${rooms.entities[roomId].name}${rooms.entities[roomId].numUsers ? ` (${rooms.entities[roomId].numUsers})` : ''}`}
+            </option>
+          ))}
+        </optgroup>
+      )}
     </select>
   )
 
   return (
-    <Panel
-      title='Users'
-      titleComponent={userFilter}
-    >
-      <>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>Username</th>
-              <th>Role</th>
-              <th>Joined</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows}
-          </tbody>
-        </table>
+    <>
+      <Panel title='Users' description='Accounts aren’t tied to a room. Choose who to list; click a name to edit it.'>
+        <>
+          <div className={styles.picker}>
+            {userFilter}
+            <span className={styles.count}>{`${users.result.length} ${users.result.length === 1 ? 'person' : 'people'}`}</span>
+          </div>
 
-        <br />
-        <Button onClick={handleOpen} variant='primary'>
-          Create User
-        </Button>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Joined</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows}
+            </tbody>
+          </table>
+        </>
+      </Panel>
 
-        {isEditorOpen && (
-          <EditUser onClose={handleClose} user={editorUser} />
-        )}
-      </>
-    </Panel>
+      <div className={styles.addWrap}>
+        <button type='button' className={styles.add} onClick={handleOpen}>
+          + Add a new user
+        </button>
+      </div>
+
+      {isEditorOpen && (
+        <EditUser onClose={handleClose} user={editorUser} />
+      )}
+    </>
   )
 }
 
