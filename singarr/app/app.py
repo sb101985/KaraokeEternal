@@ -457,7 +457,7 @@ def ambient_worker():
         STATE['ambient_rebuild'] = False
         try:
             mixes = plex_mixes()
-            if setting('plex_token') and (STATE.pop('plex_sync', False) or not mixes
+            if setting('plex_token') and (STATE.pop('plex_sync', False) or set(MIX_TITLES) - set(mixes)
                                           or min(m['synced'] for m in mixes.values()) < time.time() - 7 * 86400):
                 plex_sync()
         except Exception as e:
