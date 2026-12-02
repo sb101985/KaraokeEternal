@@ -147,6 +147,10 @@ const AmbientMusicModal = ({ onClose }: { onClose: () => void }) => {
         />
       </div>
       <label className={styles.check}>
+        <input type='checkbox' checked={extras.ambientShuffle ?? true} disabled={noPlayer} onChange={() => set({ ambientShuffle: !(extras.ambientShuffle ?? true) })} />
+        Shuffle
+      </label>
+      <label className={styles.check}>
         <input type='checkbox' checked={extras.ambientClean} disabled={noPlayer} onChange={() => set({ ambientClean: !extras.ambientClean })} />
         Leave out explicit songs
       </label>

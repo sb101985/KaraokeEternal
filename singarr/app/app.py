@@ -50,6 +50,7 @@ DEFAULTS = {
     'ambient_per_artist': 2,    # ...at most this many from one artist
     'ambient_min_rank': 550000, # ...Deezer popularity (0-1,000,000) a song needs
     'ambient_clean': False,     # ...leave out explicit songs
+    'ambient_min_bpm': 100,     # ...upbeat only: songs at least this fast (0 = any tempo)
     'plex_url': 'http://192.168.1.223:32400',  # Plex playlists as background music
     'plex_token': '',
 }
@@ -450,7 +451,8 @@ def ambient_worker():
     time.sleep(60)
     while True:
         try:
-            ambient.build(db, log, AMBIENT)
+            if ambient.build(db, log, AMBIENT):  # new songs or tempos: rewrite the Plex mixes
+                STATE['plex_sync'] = True
         except Exception as e:
             AMBIENT['building'] = False
             log('error', 'background music', None, str(e)[:300])
@@ -510,9 +512,9 @@ def ambient_local(source='popular', clean=False):
     years = next(((a, b) for i, _, a, b in ambient.DECADES if i == source), None)
     if years:
         return ambient.playlist(db, size=150, per_artist=3, min_rank=setting('ambient_min_rank') - 100000,
-                                clean=clean, years=years)
+                                clean=clean, years=years, min_bpm=setting('ambient_min_bpm'))
     return ambient.playlist(db, size=setting('ambient_size'), per_artist=setting('ambient_per_artist'),
-                            min_rank=setting('ambient_min_rank'), clean=clean)
+                            min_rank=setting('ambient_min_rank'), clean=clean, min_bpm=setting('ambient_min_bpm'))
 
 
 def _explicit_paths():
@@ -520,7 +522,7 @@ def _explicit_paths():
         return {r[0] for r in c.execute('SELECT path FROM ambient_tracks WHERE explicit=1')}
 
 
-def ambient_list(source='popular', clean=None):
+def ambient_list(source='popular', clean=None, shuffle=True):
     clean = setting('ambient_clean') if clean is None else clean
     mix = plex_mixes().get(source) if setting('plex_token') else None
     if mix:  # the mix lives in Plex now, so edits made there count
@@ -534,7 +536,7 @@ def ambient_list(source='popular', clean=None):
         if clean:
             bad = _explicit_paths()
             rows = [r for r in rows if r['path'] not in bad]
-        return ambient.mix(rows)
+        return ambient.mix(rows) if shuffle else rows
     return ambient_local(source, clean)
 
 
@@ -705,9 +707,9 @@ def ambient_sources_api():
 
 
 @app.get('/public/ambient/playlist')
-def ambient_playlist(source: str = 'popular', clean: str = ''):
+def ambient_playlist(source: str = 'popular', clean: str = '', shuffle: str = '1'):
     return [{k: t.get(k) for k in ('id', 'artist', 'title', 'year')}
-            for t in ambient_list(source, clean=True if clean == '1' else None)]
+            for t in ambient_list(source, clean=True if clean == '1' else None, shuffle=shuffle != '0')]
 
 
 @app.get('/public/ambient/{tid}.mp3')

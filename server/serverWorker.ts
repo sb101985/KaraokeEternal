@@ -279,6 +279,12 @@ async function serverWorker ({ env, startPathScanner, startFileScanner, stopPath
   })
 
   app.use(koaFavicon(path.join(env.KES_PATH_ASSETS, 'favicon.ico')))
+  // Baylor Lab: background music is a live stream with no length; koa-range would tee it into a
+  // slice nobody reads, which stalls the response after a few seconds
+  app.use((ctx, next) => {
+    if (ctx.path.includes('/singarr/public/ambient/')) delete ctx.request.header.range
+    return next()
+  })
   app.use(koaRange)
   app.use(compressAndCache(urlPath)) // Baylor Lab: smaller downloads, cached build files
   app.use(pwa(urlPath)) // Baylor Lab: installable app

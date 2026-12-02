@@ -18,7 +18,7 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
   const fadeRef = useRef<number | null>(null)
   const wantRef = useRef(false)
   const errorsRef = useRef(0)
-  const sourceRef = useRef({ source: extras.ambientSource, clean: extras.ambientClean })
+  const sourceRef = useRef({ source: extras.ambientSource, clean: extras.ambientClean, shuffle: extras.ambientShuffle })
   const volRef = useRef(extras.ambientVolume)
   useEffect(() => {
     volRef.current = extras.ambientVolume
@@ -50,8 +50,8 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
 
   const loadList = async () => {
     try {
-      const { source, clean } = sourceRef.current
-      const q = new URLSearchParams({ source, clean: clean ? '1' : '' })
+      const { source, clean, shuffle } = sourceRef.current
+      const q = new URLSearchParams({ source, clean: clean ? '1' : '', shuffle: shuffle ? '1' : '0' })
       const res = await fetch(`singarr/public/ambient/playlist?${q}`, { credentials: 'same-origin' })
       if (!res.ok) return false
       const list = await res.json() as Track[]
@@ -146,13 +146,13 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
   // a different playlist (or explicit songs on/off): switch right away
   useEffect(() => {
     const cur = sourceRef.current
-    if (cur.source === extras.ambientSource && cur.clean === extras.ambientClean) return
-    sourceRef.current = { source: extras.ambientSource, clean: extras.ambientClean }
+    if (cur.source === extras.ambientSource && cur.clean === extras.ambientClean && cur.shuffle === extras.ambientShuffle) return
+    sourceRef.current = { source: extras.ambientSource, clean: extras.ambientClean, shuffle: extras.ambientShuffle }
     listRef.current = []
     idxRef.current = 0
     if (wantRef.current) fadeTo(0, () => playNext())
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [extras.ambientSource, extras.ambientClean])
+  }, [extras.ambientSource, extras.ambientClean, extras.ambientShuffle])
 
   // "skip this song" from a phone
   useEffect(() => {

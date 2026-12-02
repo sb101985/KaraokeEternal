@@ -43,6 +43,10 @@ def _init(db):
             c.execute("INSERT OR REPLACE INTO ambient_meta VALUES ('version', ?)", (VERSION,))
         c.execute('CREATE TABLE IF NOT EXISTS ambient_tracks(id INTEGER PRIMARY KEY, folder TEXT, artist TEXT, '
                   'title TEXT, album TEXT, year INTEGER, rank INTEGER, explicit INTEGER, path TEXT UNIQUE)')
+        cols = {r[1] for r in c.execute('PRAGMA table_info(ambient_tracks)')}
+        for col in ('deezer_track INTEGER', 'bpm REAL', 'gain REAL'):  # tempo, for upbeat-only mixes
+            if col.split()[0] not in cols:
+                c.execute(f'ALTER TABLE ambient_tracks ADD COLUMN {col}')
 
 
 def _local_tracks(folder):
@@ -87,6 +91,46 @@ def _deezer_artist(name):
     return best['id'], best.get('nb_fan') or 0
 
 
+def _deezer_track(tid):
+    """(bpm, gain) for a Deezer track; bpm 0 means Deezer doesn't know it."""
+    d = json.loads(_get(f'https://api.deezer.com/track/{tid}'))
+    return float(d.get('bpm') or 0), float(d.get('gain') or 0)
+
+
+def fill_tempo(db, log, state):
+    """Look up the tempo of songs found before tempo was kept (one request per song)."""
+    with db() as c:
+        todo = [dict(r) for r in c.execute(
+            'SELECT a.folder, a.deezer_id FROM ambient_artists a WHERE a.deezer_id IS NOT NULL AND EXISTS '
+            '(SELECT 1 FROM ambient_tracks t WHERE t.folder = a.folder AND t.bpm IS NULL)')]
+    if not todo:
+        return 0
+    state.update(building=True, done=0, total=len(todo), phase='tempo')
+    n = 0
+    for i, a in enumerate(todo):
+        state['done'] = i
+        try:
+            with db() as c:
+                mine = {title_key(r['title']): r['id'] for r in c.execute(
+                    'SELECT id, title FROM ambient_tracks WHERE folder=? AND bpm IS NULL', (a['folder'],))}
+            for t in _deezer_top(a['deezer_id']):
+                k = title_key(t.get('title_short') or t.get('title') or '')
+                if k in mine:
+                    bpm, gain = _deezer_track(t['id'])
+                    with db() as c:
+                        c.execute('UPDATE ambient_tracks SET deezer_track=?, bpm=?, gain=? WHERE id=?',
+                                  (t['id'], bpm, gain, mine.pop(k)))
+                    n += 1
+            with db() as c:  # songs no longer in the artist's top list
+                c.executemany('UPDATE ambient_tracks SET bpm=0 WHERE id=?', [(v,) for v in mine.values()])
+        except Exception as e:
+            log('error', f'background music tempo: {a["folder"]}', None, str(e)[:200])
+            time.sleep(2)
+    state.update(building=False, done=len(todo), phase='')
+    log('ambient', 'background music', None, f'looked up the tempo of {n} songs')
+    return n
+
+
 def _deezer_top(aid, limit=15):
     data = json.loads(_get(f'https://api.deezer.com/artist/{aid}/top?limit={limit}'))
     return data.get('data', [])
@@ -120,12 +164,16 @@ def build(db, log, state):
                     if k in local and k not in seen:
                         seen.add(k)
                         p, title, album, year = local[k]
+                        try:
+                            bpm, gain = _deezer_track(t['id'])
+                        except Exception:
+                            bpm, gain = None, None
                         rows.append((folder, folder, title, album, year, int(t.get('rank') or 0),
-                                     int(bool(t.get('explicit_lyrics'))), p))
+                                     int(bool(t.get('explicit_lyrics'))), p, t.get('id'), bpm, gain))
             with db() as c:
                 c.execute('DELETE FROM ambient_tracks WHERE folder=?', (folder,))
-                c.executemany('INSERT OR REPLACE INTO ambient_tracks(folder, artist, title, album, year, rank, explicit, path) '
-                              'VALUES (?,?,?,?,?,?,?,?)', rows)
+                c.executemany('INSERT OR REPLACE INTO ambient_tracks(folder, artist, title, album, year, rank, explicit, '
+                              'path, deezer_track, bpm, gain) VALUES (?,?,?,?,?,?,?,?,?,?,?)', rows)
                 c.execute('INSERT OR REPLACE INTO ambient_artists VALUES (?,?,?,?)', (folder, aid, fans, time.time()))
             added += len(rows)
         except Exception as e:  # one bad artist shouldn't stop the rest
@@ -133,6 +181,7 @@ def build(db, log, state):
             time.sleep(2)
     state.update(building=False, done=len(folders), built=time.time())
     log('ambient', 'background music', None, f'checked {len(folders)} artists, {added} songs matched')
+    return fill_tempo(db, log, state) or added  # something changed: the Plex mixes need rewriting
 
 
 MIN_FANS = 150000  # artists most people would know
@@ -154,16 +203,19 @@ DECADES = [  # (id, label, from, to)
 ]
 
 
-def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=None):
+def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=None, min_bpm=0):
     """The best-known songs, at most `per_artist` each, shuffled so artists and decades mix."""
     _init(db)
     where, args = '', [min_rank, MIN_FANS]
     if years:
         where = 'AND t.year BETWEEN ? AND ? '
         args += list(years)
+    if min_bpm:  # upbeat only: a known tempo at or above min_bpm (not yet looked up counts for now)
+        where += 'AND (t.bpm IS NULL OR t.bpm >= ?) '
+        args.append(min_bpm)
     with db() as c:
         rows = [dict(r) for r in c.execute(
-            'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit, t.path FROM ambient_tracks t '
+            'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit, t.path, t.bpm FROM ambient_tracks t '
             'JOIN ambient_artists a ON a.folder = t.folder WHERE t.rank >= ? AND a.fans >= ? ' + where
             + ('AND t.explicit = 0 ' if clean else '') + 'ORDER BY t.rank DESC', args)]
     picked, per = [], {}

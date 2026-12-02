@@ -177,6 +177,7 @@
 .slider { margin: 0 1.25rem; }
 
 .check {
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
   gap: 10px;

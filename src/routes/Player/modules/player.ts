@@ -76,6 +76,7 @@ export const sanitizeExtras = (m: Partial<PlayerExtras> = {}, base: PlayerExtras
   ambientVolume: clamp(m.ambientVolume, 0, 1, base.ambientVolume),
   ambientSource: typeof m.ambientSource === 'string' && m.ambientSource.length < 80 ? m.ambientSource : base.ambientSource,
   ambientClean: typeof m.ambientClean === 'boolean' ? m.ambientClean : base.ambientClean,
+  ambientShuffle: typeof m.ambientShuffle === 'boolean' ? m.ambientShuffle : base.ambientShuffle,
 })
 
 const loadExtras = (): PlayerExtras => {
