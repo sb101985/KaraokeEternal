@@ -1,6 +1,6 @@
 // Baylor Lab: list collaborations under each artist — "50 Cent & Eminem" shows under 50 Cent and Eminem.
-// A duo/group with 3+ songs of its own keeps its own entry too, unless every member has their own
-// entry already ("Sonny & Cher" stays; "Willie Nelson & Waylon Jennings" lists under each of them).
+// A duo/group with 3+ songs of its own keeps its own entry too ("Sonny & Cher"), unless every member
+// already has an entry or is clearly a person ("Willie Nelson & Waylon Jennings" lists under each).
 // Featured artists (feat./ft./featuring) are always split out. "&", "and", "x", "+", "," and "with" split
 // only when at least one part is already an artist on its own (or is one through another
 // collaboration: "David Guetta & Afrojack" makes Afrojack an artist, so "Afrojack & Eva Simons"
@@ -29,13 +29,20 @@ const virtualId = (k: string) => {
   return -Math.abs(h || 1)
 }
 
+// "Rae Sremmurd & Gucci Mane": every part reads like a person's (or act's) full name, so it's a
+// collaboration even when neither has songs of their own. Single words ("Simon & Garfunkel",
+// "Earth, Wind & Fire") and backing bands ("& The Pips", "& His Comets") stay whole.
+const looksLikePerson = (b: string) => b.split(/\s+/).length >= 2
+  && !/^(the|his|her|their|its)\b/i.test(b)
+  && !/\b(band|boys|girls|orchestra|brothers|sisters|gang|crew|family|singers|choir|trio|quartet|cast)$/i.test(b)
+
 export const splitArtists = (name: string, known: Set<string>): string[] => {
   const [main, ...featured] = name.split(FEAT)
   const parts: string[] = []
   const groups = [main, ...featured]
   for (const g of groups) {
     const bits = g.split(JOIN).map(b => b.trim()).filter(Boolean)
-    if (bits.length > 1 && bits.some(b => known.has(key(b))) && bits.every(b => key(b).length > 1)) {
+    if (bits.length > 1 && bits.every(b => key(b).length > 1) && (bits.some(b => known.has(key(b))) || bits.every(looksLikePerson))) {
       parts.push(...bits)
     } else {
       parts.push(g.trim())
@@ -88,7 +95,8 @@ const getArtistIndex = createSelector([getArtists], (artists): ArtistIndex => {
     const a = artists.entities[id]
     const parts = splitArtists(a.name, known)
     // an act with several songs of its own (Sonny & Cher) keeps its entry as well
-    const keepWhole = a.songIds.length >= 3 && !parts.every(p => solo.has(key(p)))
+    const keepWhole = a.songIds.length >= 3 && !FEAT.test(a.name)
+      && !parts.every(p => solo.has(key(p))) && !parts.every(looksLikePerson)
     const targets = parts.length > 1
       ? [...parts.map(ensure), ...(keepWhole ? [ensure(a.name)] : [])]
       : [ensure(a.name)]
