@@ -21,15 +21,21 @@ router.get(['/', '/:roomId'], (ctx) => {
   const status = ctx.user.isAdmin ? STATUSES : undefined
   const res = Rooms.get(roomId, { status })
 
-  res.result.forEach((roomId) => {
+  for (const roomId of res.result) {
     if (ctx.user.isAdmin) {
-      const room = ctx.io.sockets.adapter.rooms.get(Rooms.prefix(roomId))
-      res.entities[roomId].numUsers = room ? room.size : 0
+      // Baylor Lab: count people, not connections (one person may have the app, the player and a phone open)
+      const ids = ctx.io.sockets.adapter.rooms.get(Rooms.prefix(roomId)) ?? new Set<string>()
+      const people = new Set<unknown>()
+      for (const id of ids) {
+        const sock = ctx.io.sockets.sockets.get(id) as unknown as { user?: { userId?: number } } | undefined
+        people.add(sock?.user?.userId ?? id)
+      }
+      res.entities[roomId].numUsers = people.size
     } else {
       // only pass the 'roles' prefs key
       res.entities[roomId].prefs = res.entities[roomId].prefs?.roles ? { roles: res.entities[roomId].prefs.roles } : {}
     }
-  })
+  }
 
   ctx.body = res
 })

@@ -14,6 +14,7 @@ import type { ListImperativeAPI, RowComponentProps } from 'react-window'
 
 const ROW_HEIGHT_ARTIST = 48
 const ROW_HEIGHT_SONG = 56
+const ROW_HEIGHT_SONG_WITH_ARTIST = 68 // 64px + 4px margin
 
 interface ArtistListProps {
   ui: RootState['ui']
@@ -66,6 +67,7 @@ const ArtistList = ({
   const scrollOffset = useAppSelector(state => state.library.artistsScrollOffset)
   const alphaPickerMap = useAppSelector(getAlphaPickerMap)
   const artists = useAppSelector(getArtistIndex) // Baylor Lab: collaborations listed under each artist
+  const songs = useAppSelector(state => state.songs.entities)
 
   const lastScrollOffsetRef = useRef(scrollOffset)
   const listRef = useRef<ListImperativeAPI | null>(null)
@@ -81,7 +83,10 @@ const ArtistList = ({
     let height = ROW_HEIGHT_ARTIST
 
     if (expandedArtists.includes(artistId)) {
-      height += artists.entities[artistId].songIds.length * ROW_HEIGHT_SONG
+      // Baylor Lab: collaborations listed here show their artist line, so they're taller
+      for (const songId of artists.entities[artistId].songIds) {
+        height += songs[songId] && songs[songId].artistId !== artistId ? ROW_HEIGHT_SONG_WITH_ARTIST : ROW_HEIGHT_SONG
+      }
     }
 
     return height
@@ -117,7 +122,7 @@ const ArtistList = ({
         onScroll={handleScroll}
         onRef={handleRef}
         paddingTop={ui.headerHeight}
-        paddingRight={30} // width of AlphaPicker
+        paddingRight={40} // width of AlphaPicker, plus room so the stars don't sit under the letters
         paddingBottom={ui.footerHeight}
         width={ui.innerWidth - getDockWidth(ui.innerWidth)}
         height={ui.innerHeight}

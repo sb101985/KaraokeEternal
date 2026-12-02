@@ -116,7 +116,7 @@ const SongItem = ({
         </div>
       </div>
 
-      <Buttons btnWidth={56} isExpanded={expanded}>
+      <Buttons btnWidth={36} isExpanded={expanded}>
         <ButtonStar
           className={styles.btn}
           onClick={handleStarClick}

@@ -90,8 +90,8 @@
 
   svg {
     display: block;
-    width: var(--song-item-btn-size);
-    height: var(--song-item-btn-size);
+    width: var(--song-item-btn-size) !important;
+    height: var(--song-item-btn-size) !important;
   }
 }
 
