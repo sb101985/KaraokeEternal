@@ -75,6 +75,7 @@ const QueueItem = ({
   title,
   userDateUpdated,
   userDisplayName,
+  duetName = null,
   userId,
   wait,
 }: QueueItemProps) => {
