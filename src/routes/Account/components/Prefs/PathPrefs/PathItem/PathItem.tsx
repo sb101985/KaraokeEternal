@@ -30,7 +30,8 @@ const PathItem = ({ index, onInfo, onRefresh, path }: PathItemProps) => {
             <Icon icon='DRAG_INDICATOR' className={styles.btnDrag} />
           </div>
           <div className={styles.pathName}>
-            {path.path}
+            {/* Baylor Lab: <bdi> keeps the leading slash at the front in the right-to-left (ellipsis) box */}
+            <bdi>{path.path}</bdi>
           </div>
           <Button
             className={styles.btnRefresh}

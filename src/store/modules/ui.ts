@@ -62,7 +62,8 @@ const headerHeightChange = createAction<number>(HEADER_HEIGHT_CHANGE)
 export const DESKTOP_MIN_WIDTH = 1100
 export const DOCK_WIDTH = 460
 export const isDesktopWidth = (innerWidth: number) => innerWidth >= DESKTOP_MIN_WIDTH
-export const getDockWidth = (innerWidth: number) => isDesktopWidth(innerWidth) ? DOCK_WIDTH : 0
+// Baylor Lab: a narrower queue column on smaller desktop screens so the song list keeps room
+export const getDockWidth = (innerWidth: number) => !isDesktopWidth(innerWidth) ? 0 : innerWidth >= 1500 ? DOCK_WIDTH : 360
 
 // ------------------------------------
 // Reducer

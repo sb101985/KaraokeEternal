@@ -4,7 +4,7 @@
   left: 0;
   right: var(--dock-width);
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
+  grid-template-columns: clamp(220px, 18vw, 290px) minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -138,12 +138,13 @@
 .toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 12px 20px 4px;
 }
 
 .searchBox {
-  flex: 1;
+  flex: 1 1 260px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -286,7 +287,7 @@
 .tableHead,
 .songRow {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1.4fr) minmax(0, 1fr) 70px 64px;
+  grid-template-columns: 76px minmax(0, 1.4fr) minmax(0, 1fr) 56px 56px;
   align-items: center;
   column-gap: 12px;
   padding: 0 16px 0 12px;
@@ -482,4 +483,17 @@
   inset: 40px 0 auto;
   text-align: center;
   color: var(--color-gray-6);
+}
+
+/* smaller desktop screens: tighter rows, the help button goes */
+@media (max-width: 1350px) {
+  .tableHead,
+  .songRow {
+    grid-template-columns: 64px minmax(0, 1.5fr) minmax(0, 1fr) 48px 44px;
+    column-gap: 8px;
+  }
+
+  .helpBtn { display: none; }
+
+  .hero h2 { font-size: 28px !important; }
 }

@@ -29,6 +29,11 @@ const Singarr = () => {
     }
   }
 
+  const retry = () => {
+    setFailed(false)
+    if (frameRef.current) frameRef.current.src = SRC
+  }
+
   return (
     <Panel
       title='Singarr'
@@ -43,13 +48,19 @@ const Singarr = () => {
         <p className={styles.intro}>
           Song requests, the wanted list, library tidy-up and artist names.
         </p>
-        {failed && <p className={styles.error}>Singarr isn’t responding right now.</p>}
+        {failed && (
+          <p className={styles.error}>
+            Singarr isn’t responding right now.
+            {' '}
+            <button type='button' className={styles.retry} onClick={retry}>Try again</button>
+          </p>
+        )}
         <iframe
           ref={frameRef}
           src={SRC}
           title='Singarr'
           className={styles.frame}
-          style={{ height }}
+          style={{ height, display: failed ? 'none' : undefined }}
           onLoad={onLoad}
         />
       </>

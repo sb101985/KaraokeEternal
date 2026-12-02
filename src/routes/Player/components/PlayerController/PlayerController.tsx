@@ -2,6 +2,7 @@ import React, { useEffect, useCallback, useState } from 'react'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import Player from '../Player/Player'
 import PlayerTextOverlay from '../PlayerTextOverlay/PlayerTextOverlay'
+import MicEffectsHost from '../MicEffects/MicEffectsHost'
 import PlayerQR from '../PlayerQR/PlayerQR'
 import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
 import { playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, type PlayerState } from '../../modules/player'
@@ -131,6 +132,9 @@ const PlayerController = (props: PlayerControllerProps) => {
     player.cdgAlpha,
     player.cdgSize,
     player.isPlaying,
+    player.mic,
+    player.micDevices,
+    player.micStatus,
     player.mp4Alpha,
     player.pitch,
     player.volume,
@@ -214,6 +218,7 @@ const PlayerController = (props: PlayerControllerProps) => {
         width={props.width}
         height={props.height}
       />
+      <MicEffectsHost />
       {needsClick && (
         <button type='button' className={styles.unblock} onClick={handleUnblock}>
           <span className={styles.unblockCard}>

@@ -10,7 +10,7 @@ import {
   PLAYER_STATUS,
   PLAYER_LEAVE,
 } from 'shared/actionTypes'
-import { MediaType, PlaybackOptions } from 'shared/types'
+import { MIC_DEFAULTS, MediaType, MicDevice, MicSettings, PlaybackOptions } from 'shared/types'
 
 // ------------------------------------
 // Actions
@@ -69,6 +69,9 @@ export interface StatusState {
   isVideoKeyingEnabled: boolean
   isWebGLSupported: boolean
   mediaType: MediaType | null
+  mic: MicSettings
+  micDevices: MicDevice[]
+  micStatus: string
   mp4Alpha: number
   nextUserId: number | null
   pitch: number
@@ -91,6 +94,9 @@ const initialState: StatusState = {
   isVideoKeyingEnabled: false,
   isWebGLSupported: false,
   mediaType: null,
+  mic: MIC_DEFAULTS,
+  micDevices: [],
+  micStatus: '',
   mp4Alpha: 1,
   nextUserId: null,
   pitch: 0,

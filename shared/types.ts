@@ -190,7 +190,34 @@ export interface UserWithRole extends User {
 export const PITCH_SEMITONES_MIN = -6
 export const PITCH_SEMITONES_MAX = 6
 
+// Baylor Lab: live mic effects on the player computer (off unless turned on)
+export interface MicSettings {
+  isEnabled: boolean
+  deviceId: string
+  volume: number // 0..1.5
+  reverb: number // 0..1
+  echo: number // 0..1
+  clarity: number // 0..1
+  isNoiseReduced: boolean
+}
+
+export interface MicDevice {
+  id: string
+  label: string
+}
+
+export const MIC_DEFAULTS: MicSettings = {
+  isEnabled: false,
+  deviceId: '',
+  volume: 1,
+  reverb: 0.3,
+  echo: 0,
+  clarity: 0.4,
+  isNoiseReduced: true,
+}
+
 export interface PlaybackOptions {
+  mic?: Partial<MicSettings>
   cdgAlpha?: number
   cdgSize?: number
   mp4Alpha?: number

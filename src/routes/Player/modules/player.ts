@@ -4,7 +4,7 @@ import { AppThunk } from 'store/store'
 import { CANCEL } from 'redux-throttle'
 import getWebGLSupport from 'lib/getWebGLSupport'
 import { pitchShifterEngine } from 'lib/pitchShifter'
-import { PITCH_SEMITONES_MAX, PITCH_SEMITONES_MIN } from 'shared/types'
+import { MIC_DEFAULTS, MicDevice, MicSettings, PITCH_SEMITONES_MAX, PITCH_SEMITONES_MIN } from 'shared/types'
 import {
   PLAYER_CMD_NEXT,
   PLAYER_CMD_OPTIONS,
@@ -40,7 +40,36 @@ const playerCmdOptions = createAction<{
   cdgSize: number
   mp4Alpha: number
   pitch: number
+  mic: Partial<MicSettings>
 }>(PLAYER_CMD_OPTIONS)
+
+// Baylor Lab: mic settings are kept on the player computer, since that's where the mic is
+const MIC_KEY = 'bl-mic'
+const clamp = (v: unknown, lo: number, hi: number, d: number) => typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d
+
+export const sanitizeMic = (m: Partial<MicSettings> = {}, base: MicSettings = MIC_DEFAULTS): MicSettings => ({
+  isEnabled: typeof m.isEnabled === 'boolean' ? m.isEnabled : base.isEnabled,
+  deviceId: typeof m.deviceId === 'string' ? m.deviceId : base.deviceId,
+  volume: clamp(m.volume, 0, 1.5, base.volume),
+  reverb: clamp(m.reverb, 0, 1, base.reverb),
+  echo: clamp(m.echo, 0, 1, base.echo),
+  clarity: clamp(m.clarity, 0, 1, base.clarity),
+  isNoiseReduced: typeof m.isNoiseReduced === 'boolean' ? m.isNoiseReduced : base.isNoiseReduced,
+})
+
+const loadMic = (): MicSettings => {
+  try {
+    return sanitizeMic(JSON.parse(localStorage.getItem(MIC_KEY) || '{}'))
+  } catch {
+    return { ...MIC_DEFAULTS }
+  }
+}
+
+export const saveMic = (mic: MicSettings) => {
+  try {
+    localStorage.setItem(MIC_KEY, JSON.stringify(mic))
+  } catch { /* storage unavailable */ }
+}
 
 // ------------------------------------
 // Actions for emitting to room
@@ -140,6 +169,9 @@ export interface PlayerState {
   isVideoKeyingEnabled: boolean
   isWebGLSupported: boolean
   mediaType: string | null
+  mic: MicSettings
+  micDevices: MicDevice[]
+  micStatus: string
   mp4Alpha: number
   nextUserId: number | null
   pitch: number
@@ -167,6 +199,9 @@ const initialState: PlayerState = {
   isVideoKeyingEnabled: false,
   isWebGLSupported: getWebGLSupport(),
   mediaType: null,
+  mic: loadMic(),
+  micDevices: [],
+  micStatus: '',
   mp4Alpha: 0.5,
   nextUserId: null,
   pitch: 0,
@@ -193,6 +228,7 @@ const playerReducer = createReducer(initialState, (builder) => {
       cdgAlpha: typeof payload.cdgAlpha === 'number' ? payload.cdgAlpha : state.cdgAlpha,
       cdgSize: typeof payload.cdgSize === 'number' ? payload.cdgSize : state.cdgSize,
       mp4Alpha: typeof payload.mp4Alpha === 'number' ? payload.mp4Alpha : state.mp4Alpha,
+      mic: payload.mic && typeof payload.mic === 'object' ? sanitizeMic(payload.mic, state.mic) : state.mic,
       pitch: typeof payload.pitch === 'number' && Number.isFinite(payload.pitch)
         ? Math.max(PITCH_SEMITONES_MIN, Math.min(PITCH_SEMITONES_MAX, Math.round(payload.pitch)))
         : state.pitch,

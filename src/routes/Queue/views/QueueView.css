@@ -23,3 +23,6 @@
 .mobileHeader {
   padding: 12px 4px 4px;
 }
+
+.docked h1 { font-size: 24px; }
+.docked p { font-size: 14px; color: var(--color-gray-6); }

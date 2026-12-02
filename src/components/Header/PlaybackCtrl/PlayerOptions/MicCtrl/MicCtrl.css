@@ -1,0 +1,70 @@
+.legend label {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  cursor: pointer;
+}
+
+.help {
+  margin: 0 0 var(--space-m);
+  color: var(--color-gray-6);
+  font-size: var(--font-size-s);
+  line-height: 1.45;
+}
+
+.statusOn,
+.statusWarn {
+  margin: 0 0 var(--space-m);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: var(--font-size-s);
+}
+
+.statusOn {
+  color: #86efac;
+  background: rgb(34 197 94 / 12%);
+  border: 1px solid rgb(34 197 94 / 30%);
+}
+
+.statusWarn {
+  color: #fcd34d;
+  background: rgb(245 158 11 / 10%);
+  border: 1px solid rgb(245 158 11 / 30%);
+}
+
+.field {
+  margin-bottom: var(--space-m);
+
+  label {
+    color: var(--color-gray-7);
+  }
+
+  :global(label:has(input)) {
+    display: flex;
+    gap: var(--space-s);
+    align-items: center;
+    cursor: pointer;
+  }
+}
+
+.fieldHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.value {
+  color: var(--color-gray-6);
+  font-size: var(--font-size-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.slider {
+  margin: 0 1.25rem;
+}
+
+.select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}

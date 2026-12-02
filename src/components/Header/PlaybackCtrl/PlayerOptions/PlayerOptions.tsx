@@ -5,12 +5,14 @@ import Button from 'components/Button/Button'
 import Icon from 'components/Icon/Icon'
 import DisplayCtrl from './DisplayCtrl/DisplayCtrl'
 import AudioCtrl from './AudioCtrl/AudioCtrl'
+import MicCtrl from './MicCtrl/MicCtrl'
 import styles from './PlayerOptions.css'
-import { MediaType, PlaybackOptions } from 'shared/types'
+import { MediaType, MicDevice, MicSettings, PlaybackOptions } from 'shared/types'
 
 const TABS = [
   { id: 'display', label: 'Display', icon: 'TV' },
   { id: 'audio', label: 'Audio', icon: 'MUSIC_NOTE' },
+  { id: 'mic', label: 'Mic', icon: 'MIC' },
 ] as const
 
 type TabId = typeof TABS[number]['id']
@@ -26,6 +28,9 @@ interface PlayerOptionsProps {
   isVisualizerEnabled: boolean
   isWebGLSupported: boolean
   mediaType?: MediaType
+  mic: MicSettings
+  micDevices: MicDevice[]
+  micStatus: string
   mp4Alpha: number
   pitch: number
   sensitivity: number
@@ -47,6 +52,9 @@ const PlayerOptions = ({
   isVisualizerEnabled,
   isWebGLSupported,
   mediaType,
+  mic,
+  micDevices,
+  micStatus,
   mp4Alpha,
   pitch,
   sensitivity,
@@ -147,6 +155,20 @@ const PlayerOptions = ({
             onRequestOptions={onRequestOptions}
             onSetGlobalPitch={onSetGlobalPitch}
             onSetUserPitch={onSetUserPitch}
+          />
+        </div>
+
+        <div
+          className={clsx(styles.panel, activeTab !== 'mic' && styles.panelHidden)}
+          role='tabpanel'
+          id='tabpanel-mic'
+          aria-labelledby='tab-mic'
+        >
+          <MicCtrl
+            mic={mic}
+            micDevices={micDevices}
+            micStatus={micStatus}
+            onRequestOptions={onRequestOptions}
           />
         </div>
       </div>

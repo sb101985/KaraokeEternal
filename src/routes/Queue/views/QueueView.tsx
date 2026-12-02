@@ -59,13 +59,17 @@ const QueueView = ({ docked = false }: { docked?: boolean }) => {
       {!isLoading && queue.result.length === 0 && pending.length === 0 && (
         <TextOverlay>
           <h1>Queue Empty</h1>
-          <p>
-            Tap a song in the
-            {' '}
-            <Link to='/library'>library</Link>
-            {' '}
-            to queue it.
-          </p>
+          {docked
+            ? <p>Double-click a song (or press Enter) to add it.</p>
+            : (
+                <p>
+                  Tap a song in the
+                  {' '}
+                  <Link to='/library'>library</Link>
+                  {' '}
+                  to queue it.
+                </p>
+              )}
         </TextOverlay>
       )}
 
