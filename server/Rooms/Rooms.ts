@@ -234,6 +234,18 @@ class Rooms {
   }
 
   /**
+   * Baylor Lab: with more than one player open in a room, only one plays background music —
+   * the one that's been there longest (sockets iterate in connection order)
+   */
+  static ambientLeader (io: Server, roomId: number): string | null {
+    for (const sock of io.of('/').sockets.values()) {
+      const s = sock as typeof sock & { user?: { roomId: number }, _lastPlayerStatus?: unknown }
+      if (s.user && s.user.roomId === roomId && s._lastPlayerStatus) return s.id
+    }
+    return null
+  }
+
+  /**
    * Remember that a user has been in a room
    */
   static trackUser (roomId: number, userId: number) {

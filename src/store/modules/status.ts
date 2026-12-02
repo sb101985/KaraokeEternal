@@ -75,6 +75,7 @@ export interface StatusState {
   extras: PlayerExtras
   ambientNow: string
   ambientNext: string[]
+  ambientLeader?: string | null // Baylor Lab: socket id of the player that plays background music
   mp4Alpha: number
   nextUserId: number | null
   pitch: number

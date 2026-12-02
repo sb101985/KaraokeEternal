@@ -2,7 +2,8 @@
 // the music library, converted as it plays). Fades out when a song starts.
 import { useEffect, useRef } from 'react'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
-import { playerStatus, saveExtras } from '../../modules/player'
+import { playerStatus, playerUpdate, saveExtras } from '../../modules/player'
+import socket from 'lib/socket'
 
 interface Track { id: number, artist: string, title: string, year?: number }
 
@@ -12,6 +13,10 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
   const dispatch = useAppDispatch()
   const extras = useAppSelector(state => state.player.extras)
   const skip = useAppSelector(state => state.player._ambientSkip)
+  // with two players open (a TV and a laptop, say), only the one the server picks plays music,
+  // so they don't play different songs at once with the status showing only one of them
+  const leader = useAppSelector(state => state.status.ambientLeader)
+  const isLeader = !leader || leader === socket.id
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const listRef = useRef<Track[]>([])
   const idxRef = useRef(0)
@@ -119,7 +124,7 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
   useEffect(() => {
     const a = audioRef.current
     if (!a) return
-    const want = extras.ambientEnabled && isIdle
+    const want = extras.ambientEnabled && isIdle && isLeader
     if (want === wantRef.current) return
     wantRef.current = want
     if (want) {
@@ -131,11 +136,13 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
     } else {
       fadeTo(0, () => {
         a.pause()
-        setNow('')
+        // another player has taken over: forget ours quietly rather than blank its status
+        if (isLeader) setNow('')
+        else dispatch(playerUpdate({ ambientNow: '', ambientNext: [] }))
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [extras.ambientEnabled, isIdle])
+  }, [extras.ambientEnabled, isIdle, isLeader])
 
   // volume changes while playing
   useEffect(() => {

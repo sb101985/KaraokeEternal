@@ -69,7 +69,7 @@ const ACTION_HANDLERS = {
 
     sock.server.to(Rooms.prefix(sock.user.roomId)).emit('action', {
       type: PLAYER_STATUS,
-      payload,
+      payload: { ...payload, ambientLeader: Rooms.ambientLeader(sock.server, sock.user.roomId) },
     })
   },
   [PLAYER_EMIT_LEAVE]: (sock) => {

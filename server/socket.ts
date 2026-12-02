@@ -94,6 +94,16 @@ export default function (io, jwtKey, getClientIp) {
           type: PLAYER_LEAVE,
           payload: { socketId: sock.id },
         })
+      } else if (sock._lastPlayerStatus) {
+        // Baylor Lab: a player left but others remain; tell them who plays background music now
+        const leaderId = Rooms.ambientLeader(io, sock.user.roomId)
+        const leader = leaderId ? io.of('/').sockets.get(leaderId) as typeof sock | undefined : undefined
+        if (leader?._lastPlayerStatus) {
+          io.to(Rooms.prefix(sock.user.roomId)).emit('action', {
+            type: PLAYER_STATUS,
+            payload: { ...leader._lastPlayerStatus, ambientLeader: leaderId },
+          })
+        }
       }
     })
 
@@ -188,7 +198,7 @@ export default function (io, jwtKey, getClientIp) {
         if (s.user && s.user.roomId === sock.user.roomId && s._lastPlayerStatus) {
           io.to(sock.id).emit('action', {
             type: PLAYER_STATUS,
-            payload: s._lastPlayerStatus,
+            payload: { ...s._lastPlayerStatus, ambientLeader: s.id },
           })
 
           break
