@@ -14,6 +14,23 @@ const LibraryHeader = () => {
   const [value, setValue] = useState(filterStr)
   const scope = useSearchScope()
   const [focused, setFocused] = useState(false)
+  // phones move focus off the search box when a choice below it is tapped, so hide
+  // the choices a moment after the blur, giving the tap time to land
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const onFocus = () => {
+    clearTimeout(blurTimerRef.current)
+    setFocused(true)
+  }
+  const onBlur = () => {
+    clearTimeout(blurTimerRef.current)
+    blurTimerRef.current = setTimeout(() => setFocused(false), 400)
+  }
+  const chooseScope = (v: Parameters<typeof setSearchScope>[0]) => {
+    clearTimeout(blurTimerRef.current)
+    setSearchScope(v)
+    setFocused(true)
+    searchInputRef.current?.focus() // keep typing (and the keyboard up)
+  }
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(event.target.value)
@@ -47,8 +64,8 @@ const LibraryHeader = () => {
             value={value}
             onChange={handleChange}
             ref={searchInputRef}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+            onFocus={onFocus}
+            onBlur={onBlur}
           />
           {filterStr && (
             <Button
@@ -76,9 +93,8 @@ const LibraryHeader = () => {
               role='radio'
               aria-checked={scope === v}
               className={clsx(scope === v && styles.scopeOn)}
-              // keep the keyboard up if the search box has focus
-              onPointerDown={e => e.preventDefault()}
-              onClick={() => setSearchScope(v)}
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => chooseScope(v)}
             >
               {short}
             </button>
