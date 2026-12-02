@@ -5,6 +5,7 @@ import PlayerTextOverlay from '../PlayerTextOverlay/PlayerTextOverlay'
 import MicEffectsHost from '../MicEffects/MicEffectsHost'
 import AmbientHost from '../Ambient/AmbientHost'
 import IntroCard from '../IntroCard/IntroCard'
+import UpdateNotice from '../UpdateNotice/UpdateNotice'
 import PlayerQR from '../PlayerQR/PlayerQR'
 import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
 import { playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, playerUpdate, type PlayerState } from '../../modules/player'
@@ -229,6 +230,8 @@ const PlayerController = (props: PlayerControllerProps) => {
         height={props.height}
       />
       <MicEffectsHost />
+      {/* only offered between songs */}
+      <UpdateNotice canShow={!queueItem || player.isAtQueueEnd || !player.isPlaying} />
       <AmbientHost
         isIdle={!queueItem || player.isAtQueueEnd || player.isErrored || isIntro || player.queueId === -1}
       />
