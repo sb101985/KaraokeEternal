@@ -3,19 +3,70 @@ import type Koa from 'koa'
 import fs from 'fs'
 import path from 'path'
 
-const SW = `// Baylor Lab Karaoke: lets browsers install the site as an app. Everything still comes from the
-// network (the library and queue are live), with an offline notice if the server can't be reached.
+const SW = `// Baylor Lab Karaoke service worker: installable app, and quick to open on a weak connection.
+// The page and its build files are kept on the device; the library, queue and player stay live.
+const SHELL = 'blk-shell-v2'
+const STATIC = 'blk-static-v2'
+const scope = new URL(self.registration.scope).pathname
+const HASHED = /\\.[0-9a-f]{16,}\\.(js|css)$|\\/[0-9a-f]{16,}\\.(woff2?|png|svg)$/
+
 self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== SHELL && k !== STATIC) await caches.delete(k)
+  // old builds' files: keep the newest few dozen
+  const c = await caches.open(STATIC)
+  const keys = await c.keys()
+  for (const k of keys.slice(0, Math.max(0, keys.length - 80))) await c.delete(k)
+  await self.clients.claim()
+})()))
+
+const offline = () => new Response(
+  '<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Baylor Lab Karaoke</title>'
+  + '<body style="margin:0;display:grid;place-items:center;height:100vh;background:#0a0f1c;color:#c7d2e6;font:16px system-ui">'
+  + '<div style="text-align:center"><h2 style="color:#91affb">Can\\u2019t reach Baylor Lab Karaoke</h2>'
+  + '<p>Check your connection, then <a style="color:#7dd3fc" href="">try again</a>.</p></div>',
+  { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+)
+
+// pages: the network if it answers within a few seconds, otherwise the copy from last time
+async function page (req, event) {
+  const cache = await caches.open(SHELL)
+  const net = fetch(req).then((res) => {
+    if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) cache.put(scope, res.clone())
+    return res
+  })
+  event.waitUntil(net.catch(() => {}))
+  const saved = await cache.match(scope)
+  if (!saved) return net.catch(offline)
+  const slow = new Promise(resolve => setTimeout(() => resolve(saved), 3500))
+  return Promise.race([net.catch(() => saved), slow])
+}
+
+// build files never change once named, and the backdrop/icons rarely: keep them
+async function kept (req) {
+  const cache = await caches.open(STATIC)
+  const hit = await cache.match(req)
+  if (hit) return hit
+  const res = await fetch(req)
+  if (res.ok && res.status === 200) cache.put(req, res.clone())
+  return res
+}
+
 self.addEventListener('fetch', (e) => {
-  if (e.request.mode !== 'navigate') return
-  e.respondWith(fetch(e.request).catch(() => new Response(
-    '<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Baylor Lab Karaoke</title>'
-    + '<body style="margin:0;display:grid;place-items:center;height:100vh;background:#0a0f1c;color:#c7d2e6;font:16px system-ui">'
-    + '<div style="text-align:center"><h2 style="color:#91affb">Can\\u2019t reach Baylor Lab Karaoke</h2>'
-    + '<p>Check your connection, then <a style="color:#7dd3fc" href="">try again</a>.</p></div>',
-    { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-  )))
+  const req = e.request
+  if (req.method !== 'GET') return
+  const url = new URL(req.url)
+  if (url.origin !== location.origin || !url.pathname.startsWith(scope)) return
+  const p = url.pathname.slice(scope.length)
+  if (req.mode === 'navigate') {
+    if (/^(api|socket\\.io|singarr)\\//.test(p)) return
+    e.respondWith(page(req, e))
+    return
+  }
+  if (req.headers.has('range')) return
+  if (HASHED.test(url.pathname) || p.startsWith('assets/') || url.pathname.startsWith('/viper-glass/')) {
+    e.respondWith(kept(req))
+  }
 })
 `
 

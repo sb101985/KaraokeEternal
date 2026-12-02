@@ -1,7 +1,8 @@
 import Library from '../Library/Library.js'
 import Queue from '../Queue/Queue.js'
 import Rooms from '../Rooms/Rooms.js'
-import { LIBRARY_PUSH, QUEUE_PUSH } from '../../shared/actionTypes.js'
+import { QUEUE_PUSH } from '../../shared/actionTypes.js'
+import emitLibrary from './emitLibrary.js'
 
 function pushQueuesAndLibrary (io): void {
   // emit (potentially) updated queues to each room
@@ -17,10 +18,7 @@ function pushQueuesAndLibrary (io): void {
   // invalidate cache
   Library.cache.version = null
 
-  io.emit('action', {
-    type: LIBRARY_PUSH,
-    payload: Library.get(),
-  })
+  emitLibrary(io)
 }
 
 export default pushQueuesAndLibrary

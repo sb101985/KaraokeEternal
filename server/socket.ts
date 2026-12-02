@@ -2,6 +2,7 @@ import getLogger from './lib/Log.js'
 import jsonWebToken from 'jsonwebtoken'
 import parseCookie from './lib/parseCookie.js'
 import Library from './Library/Library.js'
+import { libraryPayloadFor } from './lib/emitLibrary.js'
 import LibrarySocket from './Library/socket.js'
 import MediaSocket from './Media/socket.js'
 import PlayerSocket from './Player/socket.js'
@@ -145,13 +146,13 @@ export default function (io, jwtKey, getClientIp) {
       }
 
       // push library (only if client's is outdated)
-      if (clientLibraryVersion !== Library.cache.version) {
+      if (clientLibraryVersion !== Library.get().version) {
         log.verbose('pushing library to %s (%s) (client=%s, server=%s)',
           sock.user.name, sock.id, clientLibraryVersion, Library.cache.version)
 
         io.to(sock.id).emit('action', {
           type: LIBRARY_PUSH,
-          payload: Library.get(),
+          payload: libraryPayloadFor(sock),
         })
       }
 

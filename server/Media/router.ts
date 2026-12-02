@@ -104,6 +104,9 @@ router.all('/:mediaId/prefer', (ctx) => {
     })
   }
 
+  // Baylor Lab: devices keep the library, so the next full copy needs a new version
+  Library.cache.version = null
+
   // emit (potentially) new duration
   ctx.io.emit('action', {
     type: LIBRARY_PUSH_SONG,

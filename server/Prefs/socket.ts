@@ -2,7 +2,8 @@ import getLogger from '../lib/Log.js'
 import Library from '../Library/Library.js'
 import Prefs from './Prefs.js'
 import pushPrefs from './pushPrefs.js'
-import { LIBRARY_PUSH, PREFS_PATH_SET_PRIORITY, PREFS_PROVIDER_SET_PRIORITY, PREFS_SET, _ERROR } from '../../shared/actionTypes.js'
+import emitLibrary from '../lib/emitLibrary.js'
+import { PREFS_PATH_SET_PRIORITY, PREFS_PROVIDER_SET_PRIORITY, PREFS_SET, _ERROR } from '../../shared/actionTypes.js'
 const log = getLogger(`server[${process.pid}]`)
 
 const ACTION_HANDLERS = {
@@ -35,10 +36,7 @@ const ACTION_HANDLERS = {
     // invalidate cache
     Library.cache.version = null
 
-    sock.server.emit('action', {
-      type: LIBRARY_PUSH,
-      payload: Library.get(),
-    })
+    emitLibrary(sock.server)
   },
   [PREFS_PROVIDER_SET_PRIORITY]: (sock, { payload }, acknowledge) => {
     if (!sock.user.isAdmin) {

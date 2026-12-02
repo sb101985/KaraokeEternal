@@ -6,8 +6,18 @@ import socket from 'lib/socket'
 import AppRouter from 'lib/AppRouter'
 import { connectSocket } from './store/modules/user'
 import Persistor from 'store/Persistor'
+import { loadLibrary } from 'lib/libraryCache'
+import { unpackLibrary } from 'shared/libraryWire'
+import { LIBRARY_PUSH } from 'shared/actionTypes'
 
-Persistor.init(store, () => {
+Persistor.init(store, async () => {
+  // Baylor Lab: show the library kept on this device right away; connecting afterwards
+  // tells the server which version we have, so it's only sent again if it changed
+  const lib = await loadLibrary()
+  if (lib && store.getState().library.version === 0) {
+    store.dispatch({ type: LIBRARY_PUSH, payload: unpackLibrary(lib) })
+  }
+
   // rehydration complete; open socket connection
   // if it looks like we have a valid session
   if (store.getState().user.userId !== null) {

@@ -21,6 +21,7 @@ import QueueView from 'routes/Queue/views/QueueView'
 import { RequestSongHost } from 'components/RequestSong/RequestSong'
 import QueueSingerHost from 'components/QueueSinger/QueueSingerHost'
 import AmbientMusicHost from 'components/AmbientMusic/AmbientMusicHost'
+import ConnectionNotice from 'components/ConnectionNotice/ConnectionNotice'
 import { clearErrorMessage, setFooterHeight, setHeaderHeight, getDockWidth, isDesktopWidth, windowResize } from 'store/modules/ui'
 import { applyScreenScale, viewportSize } from 'lib/screenScale'
 import styles from './CoreLayout.css'
@@ -98,6 +99,7 @@ const CoreLayout = () => {
       {hasTopBar && <NowPlayingBar ref={setNavEl} />}
       {hasTopBar && <ShortcutsHost />}
 
+      {isSignedIn && <ConnectionNotice />}
       <SongInfo />
       {isSignedIn && <RequestSongHost />}
       {isSignedIn && <QueueSingerHost />}

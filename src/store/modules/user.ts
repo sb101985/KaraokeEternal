@@ -147,6 +147,7 @@ export const connectSocket = createAsyncThunk<void, void, { state: RootState }>(
     const versions = {
       library: getState().library.version,
       stars: getState().starCounts.version,
+      wire: 2, // Baylor Lab: this app takes the compact library (shared/libraryWire)
     }
 
     dispatch(requestSocketConnect(versions))

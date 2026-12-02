@@ -3,6 +3,8 @@ import { db } from '../lib/Database.js'
 import getLogger from '../lib/Log.js'
 import { performance } from 'perf_hooks'
 import { Song, Artist } from '../../shared/types.js'
+import { createHash } from 'node:crypto'
+import { packLibrary, type PackedLibrary } from '../../shared/libraryWire.js'
 import Media from '../Media/Media.js'
 
 const log = getLogger('Library')
@@ -13,6 +15,9 @@ class Library {
     artists?: { result: number[], entities: Record<number, Artist> }
     songs?: { result: number[], entities: Record<number, Song> }
   } = { version: null }
+
+  // Baylor Lab: what clients are sent (and keep on the device); see shared/libraryWire
+  static packed: PackedLibrary | null = null
 
   static starCountsCache: {
     version: number | null
@@ -87,14 +92,27 @@ class Library {
 
     log.info('built library cache in %sms', (performance.now() - startTime).toFixed(3))
 
+    // Baylor Lab: the version comes from the content, so a restart or a rescan that changes
+    // nothing doesn't make every device download the whole library again
+    const rows = packLibrary({ artists, songs }, 0)
+    const hash = createHash('sha1').update(JSON.stringify([rows.s, rows.a])).digest('hex')
+    const version = parseInt(hash.slice(0, 12), 16) || 1
+
     // cache result
     this.cache = {
       artists,
       songs,
-      version: Date.now(),
+      version,
     }
+    this.packed = { ...rows, v: version }
 
     return this.cache
+  }
+
+  /** Baylor Lab: the library as sent to clients (rows; see shared/libraryWire) */
+  static getPacked (): PackedLibrary {
+    this.get()
+    return this.packed as PackedLibrary
   }
 
   /**
