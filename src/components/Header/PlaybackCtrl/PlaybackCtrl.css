@@ -128,3 +128,11 @@
 }
 
 .inBar :global(.volume-pct) { display: none; }
+
+/* Baylor Lab: a toggle that's switched on */
+.round.on {
+  border-color: transparent;
+  background: var(--accent-gradient, linear-gradient(135deg, #7dd3fc, #a78bfa));
+  color: #0a0f1c;
+  box-shadow: 0 0 14px rgb(125 211 252 / 35%);
+}
