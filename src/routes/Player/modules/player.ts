@@ -74,6 +74,8 @@ export const sanitizeExtras = (m: Partial<PlayerExtras> = {}, base: PlayerExtras
   introSeconds: Math.round(clamp(m.introSeconds, 3, 30, base.introSeconds)),
   ambientEnabled: typeof m.ambientEnabled === 'boolean' ? m.ambientEnabled : base.ambientEnabled,
   ambientVolume: clamp(m.ambientVolume, 0, 1, base.ambientVolume),
+  ambientSource: typeof m.ambientSource === 'string' && m.ambientSource.length < 80 ? m.ambientSource : base.ambientSource,
+  ambientClean: typeof m.ambientClean === 'boolean' ? m.ambientClean : base.ambientClean,
 })
 
 const loadExtras = (): PlayerExtras => {
@@ -199,6 +201,7 @@ export interface PlayerState {
   micStatus: string
   extras: PlayerExtras
   ambientNow: string
+  ambientNext: string[]
   mp4Alpha: number
   nextUserId: number | null
   pitch: number
@@ -233,6 +236,7 @@ const initialState: PlayerState = {
   micStatus: '',
   extras: loadExtras(),
   ambientNow: '',
+  ambientNext: [],
   mp4Alpha: 0.5,
   nextUserId: null,
   pitch: 0,

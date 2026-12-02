@@ -145,14 +145,27 @@ def holiday_season(now=None):
     return (t.tm_mon == 11 and t.tm_mday >= 20) or t.tm_mon == 12
 
 
-def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False):
+DECADES = [  # (id, label, from, to)
+    ('decade:1900', 'The 70s and earlier', 1900, 1979),
+    ('decade:1980', 'The 80s', 1980, 1989),
+    ('decade:1990', 'The 90s', 1990, 1999),
+    ('decade:2000', 'The 2000s', 2000, 2009),
+    ('decade:2010', 'The 2010s and today', 2010, 2100),
+]
+
+
+def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=None):
     """The best-known songs, at most `per_artist` each, shuffled so artists and decades mix."""
     _init(db)
+    where, args = '', [min_rank, MIN_FANS]
+    if years:
+        where = 'AND t.year BETWEEN ? AND ? '
+        args += list(years)
     with db() as c:
         rows = [dict(r) for r in c.execute(
             'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit FROM ambient_tracks t '
-            'JOIN ambient_artists a ON a.folder = t.folder WHERE t.rank >= ? AND a.fans >= ? '
-            + ('AND t.explicit = 0 ' if clean else '') + 'ORDER BY t.rank DESC', (min_rank, MIN_FANS))]
+            'JOIN ambient_artists a ON a.folder = t.folder WHERE t.rank >= ? AND a.fans >= ? ' + where
+            + ('AND t.explicit = 0 ' if clean else '') + 'ORDER BY t.rank DESC', args)]
     picked, per = [], {}
     season = holiday_season()
     for r in rows:

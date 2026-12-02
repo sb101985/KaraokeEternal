@@ -74,6 +74,7 @@ export interface StatusState {
   micStatus: string
   extras: PlayerExtras
   ambientNow: string
+  ambientNext: string[]
   mp4Alpha: number
   nextUserId: number | null
   pitch: number
@@ -101,6 +102,7 @@ const initialState: StatusState = {
   micStatus: '',
   extras: EXTRAS_DEFAULTS,
   ambientNow: '',
+  ambientNext: [],
   mp4Alpha: 1,
   nextUserId: null,
   pitch: 0,

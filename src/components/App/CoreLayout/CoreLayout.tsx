@@ -20,6 +20,7 @@ import Routes from '../Routes/Routes'
 import QueueView from 'routes/Queue/views/QueueView'
 import { RequestSongHost } from 'components/RequestSong/RequestSong'
 import QueueSingerHost from 'components/QueueSinger/QueueSingerHost'
+import AmbientMusicHost from 'components/AmbientMusic/AmbientMusicHost'
 import { clearErrorMessage, setFooterHeight, setHeaderHeight, getDockWidth, isDesktopWidth } from 'store/modules/ui'
 import styles from './CoreLayout.css'
 
@@ -30,6 +31,7 @@ const CoreLayout = () => {
   const isLibraryRoute = useMatch('/library')
   const dispatch = useAppDispatch()
   const isSignedIn = useAppSelector(state => state.user.userId !== null)
+  const isAdmin = useAppSelector(state => state.user.isAdmin)
   const [headerEl, setHeaderEl] = useState<HTMLDivElement | null>(null)
   const [navEl, setNavEl] = useState<HTMLDivElement | null>(null)
   const [rawHeaderHeight, setRawHeaderHeight] = useState(0)
@@ -92,6 +94,7 @@ const CoreLayout = () => {
       <SongInfo />
       {isSignedIn && <RequestSongHost />}
       {isSignedIn && <QueueSingerHost />}
+      {isAdmin && <AmbientMusicHost />}
 
       {ui.isErrored && (
         <Modal

@@ -20,6 +20,7 @@ import youtube as yt
 import artists as am
 import images as ai
 import ambient
+import plexlists
 import names
 from names import build_name, folder_name, song_key, clean_part
 
@@ -49,6 +50,8 @@ DEFAULTS = {
     'ambient_per_artist': 2,    # ...at most this many from one artist
     'ambient_min_rank': 550000, # ...Deezer popularity (0-1,000,000) a song needs
     'ambient_clean': False,     # ...leave out explicit songs
+    'plex_url': 'http://192.168.1.223:32400',  # Plex playlists as background music
+    'plex_token': '',
 }
 SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
 
@@ -458,9 +461,32 @@ def ambient_worker():
             time.sleep(10)
 
 
-def ambient_list():
+def ambient_list(source='popular', clean=None):
+    clean = setting('ambient_clean') if clean is None else clean
+    if source.startswith('plex:'):
+        try:
+            rows = plexlists.items(setting('plex_url'), setting('plex_token'), source[5:])
+        except Exception as e:
+            log('error', 'Plex playlist', None, str(e)[:200])
+            return []
+        return ambient.mix(rows)
+    years = next(((a, b) for i, _, a, b in ambient.DECADES if i == source), None)
+    if years:
+        return ambient.playlist(db, size=150, per_artist=3, min_rank=setting('ambient_min_rank') - 100000,
+                                clean=clean, years=years)
     return ambient.playlist(db, size=setting('ambient_size'), per_artist=setting('ambient_per_artist'),
-                            min_rank=setting('ambient_min_rank'), clean=setting('ambient_clean'))
+                            min_rank=setting('ambient_min_rank'), clean=clean)
+
+
+def ambient_sources():
+    out = [{'id': 'popular', 'label': 'Popular mix', 'group': 'mix', 'count': len(ambient_list('popular'))}]
+    out += [{'id': i, 'label': label, 'group': 'mix', 'count': len(ambient_list(i))} for i, label, _, _ in ambient.DECADES]
+    try:
+        out += [{'id': 'plex:' + p['key'], 'label': p['title'], 'group': 'plex', 'count': p['count']}
+                for p in plexlists.playlists(setting('plex_url'), setting('plex_token'))]
+    except Exception as e:
+        log('error', 'Plex playlists', None, str(e)[:200])
+    return out
 
 
 def artist_worker():
@@ -601,14 +627,23 @@ async def artist_image_forget(req: Request):
     return {'ok': True}
 
 
+@app.get('/public/ambient/sources')
+def ambient_sources_api():
+    return {'sources': ambient_sources(), 'plex': bool(setting('plex_token'))}
+
+
 @app.get('/public/ambient/playlist')
-def ambient_playlist():
-    return [{k: t[k] for k in ('id', 'artist', 'title', 'year')} for t in ambient_list()]
+def ambient_playlist(source: str = 'popular', clean: str = ''):
+    return [{k: t.get(k) for k in ('id', 'artist', 'title', 'year')}
+            for t in ambient_list(source, clean=True if clean == '1' else None)]
 
 
 @app.get('/public/ambient/{tid}.mp3')
-def ambient_track(tid: int):
-    p = ambient.track_path(db, tid)
+def ambient_track(tid: str):
+    if tid.startswith('p'):
+        p = plexlists.find_track(tid)
+    else:
+        p = ambient.track_path(db, int(tid)) if tid.isdigit() else None
     if not p:
         raise HTTPException(404)
     return StreamingResponse(ambient.stream(p), media_type='audio/mpeg', headers={'Cache-Control': 'no-store'})

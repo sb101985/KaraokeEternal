@@ -17,6 +17,8 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
   const idxRef = useRef(0)
   const fadeRef = useRef<number | null>(null)
   const wantRef = useRef(false)
+  const errorsRef = useRef(0)
+  const sourceRef = useRef({ source: extras.ambientSource, clean: extras.ambientClean })
   const volRef = useRef(extras.ambientVolume)
   useEffect(() => {
     volRef.current = extras.ambientVolume
@@ -24,29 +26,33 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
 
   useEffect(() => saveExtras(extras), [extras])
 
-  const setNow = (now: string) => dispatch(playerStatus({ ambientNow: now }, true))
+  const upNext = () => listRef.current.slice(idxRef.current, idxRef.current + 3).map(t => `${t.title} – ${t.artist}`)
+  const setNow = (now: string) => dispatch(playerStatus({ ambientNow: now, ambientNext: now ? upNext() : [] }, true))
 
+  // timer-based (not requestAnimationFrame): animation frames stop when the player window is
+  // covered or minimized, which would leave the music stuck at zero volume
   const fadeTo = (target: number, then?: () => void) => {
     const a = audioRef.current
     if (!a) return
-    if (fadeRef.current) cancelAnimationFrame(fadeRef.current)
+    if (fadeRef.current) clearInterval(fadeRef.current)
     const from = a.volume
-    const start = performance.now()
-    const step = (t: number) => {
-      const k = Math.min(1, (t - start) / FADE_MS)
+    const start = Date.now()
+    fadeRef.current = window.setInterval(() => {
+      const k = Math.min(1, (Date.now() - start) / FADE_MS)
       a.volume = Math.max(0, Math.min(1, from + (target - from) * k))
-      if (k < 1) fadeRef.current = requestAnimationFrame(step)
-      else {
+      if (k >= 1) {
+        if (fadeRef.current) clearInterval(fadeRef.current)
         fadeRef.current = null
         then?.()
       }
-    }
-    fadeRef.current = requestAnimationFrame(step)
+    }, 50)
   }
 
   const loadList = async () => {
     try {
-      const res = await fetch('singarr/public/ambient/playlist', { credentials: 'same-origin' })
+      const { source, clean } = sourceRef.current
+      const q = new URLSearchParams({ source, clean: clean ? '1' : '' })
+      const res = await fetch(`singarr/public/ambient/playlist?${q}`, { credentials: 'same-origin' })
       if (!res.ok) return false
       const list = await res.json() as Track[]
       listRef.current = list
@@ -69,11 +75,11 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
     a.volume = 0
     try {
       await a.play()
+      errorsRef.current = 0
       setNow(`${t.title} – ${t.artist}`)
       fadeTo(volRef.current)
-    } catch (err) {
-      // autoplay blocked until the window is clicked; the click handler retries
-      if ((err as { name?: string })?.name !== 'NotAllowedError') setTimeout(playNext, 2000)
+    } catch {
+      // autoplay blocked: the click handler retries; a bad file: the 'error' event moves on
     }
   }
 
@@ -83,7 +89,14 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
     a.preload = 'auto'
     audioRef.current = a
     const onEnded = () => playNext()
-    const onError = () => setTimeout(playNext, 1500)
+    const onError = () => {
+      // several failures in a row: the list is stale (e.g. Singarr restarted), so fetch it again
+      if (++errorsRef.current >= 3) {
+        errorsRef.current = 0
+        idxRef.current = listRef.current.length
+      }
+      setTimeout(playNext, 1500)
+    }
     a.addEventListener('ended', onEnded)
     a.addEventListener('error', onError)
     const onClick = () => {
@@ -127,6 +140,17 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
     const a = audioRef.current
     if (a && wantRef.current && !a.paused && !fadeRef.current) a.volume = extras.ambientVolume
   }, [extras.ambientVolume])
+
+  // a different playlist (or explicit songs on/off): switch right away
+  useEffect(() => {
+    const cur = sourceRef.current
+    if (cur.source === extras.ambientSource && cur.clean === extras.ambientClean) return
+    sourceRef.current = { source: extras.ambientSource, clean: extras.ambientClean }
+    listRef.current = []
+    idxRef.current = 0
+    if (wantRef.current) fadeTo(0, () => playNext())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extras.ambientSource, extras.ambientClean])
 
   // "skip this song" from a phone
   useEffect(() => {

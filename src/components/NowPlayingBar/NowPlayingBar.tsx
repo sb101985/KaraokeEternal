@@ -10,6 +10,7 @@ import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
 import UserImage from 'components/UserImage/UserImage'
 import NavIcon from 'components/NavIcon/NavIcon'
 import PlaybackCtrl from 'components/Header/PlaybackCtrl/PlaybackCtrl'
+import AmbientButton from 'components/AmbientMusic/AmbientButton'
 import { openRequestSong } from 'components/RequestSong/openRequestSong'
 import styles from './NowPlayingBar.css'
 
@@ -61,6 +62,12 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
   return (
     <div className={styles.bar} ref={ref}>
       <div className={styles.now}>
+        {isAdmin && (
+          <>
+            <AmbientButton />
+            <span className={styles.divider} aria-hidden='true' />
+          </>
+        )}
         {curItem && curSong
           ? (
               <>

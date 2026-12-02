@@ -194,6 +194,8 @@ html.embed, html.embed body { background:transparent !important; }
         <label>Organize every (minutes)</label><input type="number" id="n-organize_minutes" min="5">
         <label>Keep set-aside duplicates (days)</label><input type="number" id="n-holding_days" min="1">
         <label>Requests per guest per hour</label><input type="number" id="n-request_rate_per_hour" min="1">
+        <label>Plex server<br><span class="m">for Plex playlists as background music</span></label><input type="text" id="t-plex_url" placeholder="http://192.168.1.223:32400">
+        <label>Plex token<br><span class="m">in Plex: any song → ⋯ → Get Info → View XML; copy the X-Plex-Token value from the address bar</span></label><input type="password" id="t-plex_token" autocomplete="off" placeholder="not set">
         <label>Trusted channels<br><span class="m">channel name contains | brand in filename, best first</span></label><textarea id="trusted" rows="9"></textarea>
       </div>
       <div class="row" style="margin-top:12px"><button class="b primary" id="save">Save</button><span class="m" id="save-msg"></span></div>
@@ -306,10 +308,12 @@ function loadSettings() {
   for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) $('#c-'+k).checked = !!s[k];
   for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) $('#n-'+k).value = s[k];
   $('#trusted').value = (s.trusted||[]).map(t => t.join(' | ')).join('\n');
+  for (const k of ['plex_url','plex_token']) $('#t-'+k).value = s[k] || '';
 }
 $('#save').onclick = async () => {
   const b = {}; for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) b[k] = $('#c-'+k).checked;
   for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) b[k] = +$('#n-'+k).value;
+  for (const k of ['plex_url','plex_token']) b[k] = $('#t-'+k).value.trim();
   b.trusted = $('#trusted').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x[0]).map(x => [x[0], x[1]||x[0]]);
   await api('api/settings', {method:'PUT', body:JSON.stringify(b)}); $('#save-msg').textContent = 'Saved'; setTimeout(() => $('#save-msg').textContent='', 2000); overview();
 };

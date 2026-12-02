@@ -223,6 +223,8 @@ export interface PlayerExtras {
   introSeconds: number
   ambientEnabled: boolean
   ambientVolume: number
+  ambientSource: string // 'popular', 'decade:1980', 'plex:<key>'
+  ambientClean: boolean
 }
 
 export const EXTRAS_DEFAULTS: PlayerExtras = {
@@ -230,6 +232,8 @@ export const EXTRAS_DEFAULTS: PlayerExtras = {
   introSeconds: 10,
   ambientEnabled: false,
   ambientVolume: 0.35,
+  ambientSource: 'popular',
+  ambientClean: false,
 }
 
 export interface PlaybackOptions {

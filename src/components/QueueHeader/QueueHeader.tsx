@@ -9,7 +9,7 @@ import ContextMenu, { type MenuItem } from 'components/ContextMenu/ContextMenu'
 import Modal from 'components/Modal/Modal'
 import Button from 'components/Button/Button'
 import printQRSign from 'lib/printQRSign'
-import { requestOptions } from 'store/modules/status'
+import { openAmbientMusic } from 'components/AmbientMusic/openAmbientMusic'
 import roomJoinURL from 'lib/roomJoinURL'
 import styles from './QueueHeader.css'
 
@@ -68,11 +68,8 @@ const QueueHeader = ({ className }: { className?: string }) => {
         },
         { label: '', separator: true },
         {
-          label: !status.isPlayerPresent
-            ? '\u2003Background music (open the player first)'
-            : (music ? '✓ ' : '\u2003') + 'Background music between singers',
-          disabled: !status.isPlayerPresent,
-          onSelect: () => dispatch(requestOptions({ extras: { ambientEnabled: !music } })),
+          label: `Background music${status.isPlayerPresent ? (music ? ' (on)' : ' (off)') : ''}…`,
+          onSelect: openAmbientMusic,
         },
         {
           label: 'Print the QR code sign…',

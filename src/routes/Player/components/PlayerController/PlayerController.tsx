@@ -143,6 +143,7 @@ const PlayerController = (props: PlayerControllerProps) => {
     player.micStatus,
     player.extras,
     player.ambientNow,
+    player.ambientNext,
     player.mp4Alpha,
     player.pitch,
     player.volume,

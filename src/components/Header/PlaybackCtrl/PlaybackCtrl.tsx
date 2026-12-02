@@ -93,20 +93,6 @@ const PlaybackCtrl = ({ variant = 'header', part = 'all' }: { variant?: 'header'
           />
 
           <div className={styles.end}>
-            {isAdmin && (
-              <button
-                type='button'
-                className={clsx(styles.round, status.extras?.ambientEnabled && styles.on)}
-                onClick={() => handleOptions({ extras: { ambientEnabled: !status.extras?.ambientEnabled } })}
-                aria-pressed={!!status.extras?.ambientEnabled}
-                aria-label='Background music'
-                title={status.extras?.ambientEnabled
-                  ? `Background music is on${status.ambientNow ? ` — ${status.ambientNow}` : ' (plays when nobody’s singing)'}. Click to turn it off.`
-                  : 'Background music is off. Click to play popular songs when nobody’s singing.'}
-              >
-                <NavIcon name='library' size={17} />
-              </button>
-            )}
             <button
               type='button'
               className={styles.labeled}
