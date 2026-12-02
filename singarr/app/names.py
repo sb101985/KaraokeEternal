@@ -133,12 +133,24 @@ def _n(s):
     return re.sub(r'\s+', ' ', s).strip()
 
 
+# the separators between people in a credit: 'A & B', 'A and B', 'A x B', 'A, B', 'A feat. B'
+MEMBER_SEP = re.compile(r'(\s+(?:feat\.?|ft\.?|featuring|&|and|x|\+|with|vs\.?)\s+|\s*,\s*)', re.I)
+
+
+def member_key(name):
+    """loose() for one person/act in a credit; 'Ke$ha' and 'Kesha' compare equal."""
+    return loose(name.replace('$', 's'))
+
+
 def song_key(artist, title):
-    a = re.split(r'\s+(?:feat\.|ft\.|featuring)\s+', artist, maxsplit=1, flags=re.I)[0]
+    """Same song, however the credit is written: 'A & B', 'B and A' and 'a & b' all match.
+    Featured artists don't count ('A feat. B' is A's song)."""
+    a = re.split(r'\s+(?:feat\.?|ft\.?|featuring)\s+', artist, maxsplit=1, flags=re.I)[0]
+    members = sorted({member_key(m) for m in MEMBER_SEP.split(a)[::2] if member_key(m)})
     t = EDIT_TAGS.sub('', title)
     t = re.split(r'\s+(?:feat\.|ft\.|featuring)\s+', t, maxsplit=1, flags=re.I)[0]
     t = re.sub(r'\(\s*\)', '', t)
-    return loose(a) + '|' + loose(t)
+    return '+'.join(members) + '|' + loose(t)
 
 
 def loose(s):

@@ -1,8 +1,11 @@
 // Baylor Lab: list collaborations under each artist — "50 Cent & Eminem" shows under 50 Cent and Eminem.
-// An act with 3+ songs of its own keeps its own entry too.
+// A duo/group with 3+ songs of its own keeps its own entry too, unless every member has their own
+// entry already ("Sonny & Cher" stays; "Willie Nelson & Waylon Jennings" lists under each of them).
 // Featured artists (feat./ft./featuring) are always split out. "&", "and", "x", "+", "," and "with" split
-// only when at least one part is already an artist on its own, so bands like "Brooks & Dunn" or
-// "Earth, Wind & Fire" stay whole. Parts that aren't artists yet get an entry of their own.
+// only when at least one part is already an artist on its own (or is one through another
+// collaboration: "David Guetta & Afrojack" makes Afrojack an artist, so "Afrojack & Eva Simons"
+// splits too), so bands like "Brooks & Dunn" or "Earth, Wind & Fire" stay whole. Parts that
+// aren't artists yet get an entry of their own.
 import { createSelector } from '@reduxjs/toolkit'
 import { RootState } from 'store/store'
 import type { Artist } from 'shared/types'
@@ -17,7 +20,7 @@ export interface ArtistIndex {
 const FEAT = /\s+(?:feat\.?|ft\.?|featuring)\s+/i
 const JOIN = /\s*,\s*|\s+(?:&|and|x|\+|with|vs\.?)\s+/i
 
-const key = (s: string) => s.toLowerCase().replace(/^the\s+/, '').replace(/[^\p{L}\p{N}]+/gu, '')
+const key = (s: string) => s.toLowerCase().replace(/\$/g, 's').replace(/^the\s+/, '').replace(/[^\p{L}\p{N}]+/gu, '')
 
 // stable negative ids for artists that only appear in collaborations
 const virtualId = (k: string) => {
@@ -45,12 +48,22 @@ const getArtists = (state: RootState) => state.artists
 
 const getArtistIndex = createSelector([getArtists], (artists): ArtistIndex => {
   const known = new Set<string>()
+  const solo = new Set<string>() // artists in the library under their own name
   const byKey = new Map<string, number>()
   artists.result.forEach((id) => {
     const k = key(artists.entities[id].name)
     known.add(k)
+    solo.add(k)
     if (!byKey.has(k)) byKey.set(k, id)
   })
+  // people who only appear in collaborations count as known once a split reveals them
+  for (let pass = 0; pass < 4; pass++) {
+    const before = known.size
+    artists.result.forEach((id) => {
+      splitArtists(artists.entities[id].name, known).forEach(p => known.add(key(p)))
+    })
+    if (known.size === before) break
+  }
 
   const entities: Record<number, Artist> = {}
   const membersOf: Record<number, number[]> = {}
@@ -75,8 +88,9 @@ const getArtistIndex = createSelector([getArtists], (artists): ArtistIndex => {
     const a = artists.entities[id]
     const parts = splitArtists(a.name, known)
     // an act with several songs of its own (Sonny & Cher) keeps its entry as well
+    const keepWhole = a.songIds.length >= 3 && !parts.every(p => solo.has(key(p)))
     const targets = parts.length > 1
-      ? [...parts.map(ensure), ...(a.songIds.length >= 3 ? [ensure(a.name)] : [])]
+      ? [...parts.map(ensure), ...(keepWhole ? [ensure(a.name)] : [])]
       : [ensure(a.name)]
     membersOf[id] = targets
     targets.forEach((t) => {
