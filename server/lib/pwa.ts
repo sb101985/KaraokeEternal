@@ -29,14 +29,19 @@ const offline = () => new Response(
 )
 
 // pages: the network if it answers within a few seconds, otherwise the copy from last time
+// (also when the server or a proxy in front of it is down and answers with an error page)
 async function page (req, event) {
   const cache = await caches.open(SHELL)
+  const saved = await cache.match(scope)
   const net = fetch(req).then((res) => {
-    if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) cache.put(scope, res.clone())
+    if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) {
+      cache.put(scope, res.clone())
+      return res
+    }
+    if (res.status >= 500 && saved) return saved
     return res
   })
   event.waitUntil(net.catch(() => {}))
-  const saved = await cache.match(scope)
   if (!saved) return net.catch(offline)
   const slow = new Promise(resolve => setTimeout(() => resolve(saved), 3500))
   return Promise.race([net.catch(() => saved), slow])
