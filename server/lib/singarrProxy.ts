@@ -3,6 +3,7 @@
 import jsonWebToken from 'jsonwebtoken'
 import type Koa from 'koa'
 import parseCookie from './parseCookie.js'
+import { Readable } from 'node:stream'
 
 const { verify: jwtVerify } = jsonWebToken
 const TARGET = (process.env.KES_SINGARR_URL || 'http://127.0.0.1:8104').replace(/\/$/, '')
@@ -48,7 +49,7 @@ export default function singarrProxy (urlPath: string, jwtKey: string): Koa.Midd
         // @ts-expect-error: required by Node's fetch when streaming a request body
         duplex: hasBody ? 'half' : undefined,
         redirect: 'manual',
-        signal: AbortSignal.timeout(120_000),
+        signal: rest.startsWith('/public/ambient/') ? undefined : AbortSignal.timeout(120_000),
       })
     } catch {
       ctx.status = 502
@@ -60,6 +61,11 @@ export default function singarrProxy (urlPath: string, jwtKey: string): Koa.Midd
     res.headers.forEach((v, k) => {
       if (!HOP.has(k)) ctx.set(k, v)
     })
+    // background music streams as it's converted, so pass it along without waiting for the end
+    if (res.body && /^audio\//.test(res.headers.get('content-type') ?? '')) {
+      ctx.body = Readable.fromWeb(res.body as unknown as import('node:stream/web').ReadableStream)
+      return
+    }
     ctx.body = Buffer.from(await res.arrayBuffer())
   }
 }
