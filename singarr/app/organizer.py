@@ -4,8 +4,7 @@ import time
 import shutil
 import collections
 from names import (AUDIO, VIDEO, SIDECAR, JUNK_EXT, KEEP_NAMES, parse_stem, folder_name,
-                   build_name, song_key, brand_rank, loose, fs_safe,
-                   MEMBER_SEP, member_key)
+                   build_name, song_key, brand_rank, loose, fs_safe)
 
 LIB = os.environ.get('LIBRARY', '/library')
 HOLD = os.environ.get('HOLDING', '/holding')
@@ -173,17 +172,6 @@ def plan(units, junk, artist_fix=None):
             if fc and loose(a) == loose(fc):
                 a = fc
             u.parsed = (a,) + tuple(u.parsed[1:])
-    # people in collaborations take their own spelling: '3oh!3 & Neon Hitch' -> '3OH!3 & Neon Hitch'
-    solo = {}
-    for u in playable:
-        if u.parsed and len(MEMBER_SEP.split(u.parsed[0])) == 1:
-            solo.setdefault(member_key(u.parsed[0]), u.parsed[0])
-    for u in playable:
-        if u.parsed:
-            bits = MEMBER_SEP.split(u.parsed[0])
-            if len(bits) > 1:
-                bits[::2] = [solo.get(member_key(b), b) for b in bits[::2]]
-                u.parsed = (''.join(bits),) + tuple(u.parsed[1:])
     for u in playable:
         if u.parsed:
             u.key = song_key(u.parsed[0], u.parsed[1])
