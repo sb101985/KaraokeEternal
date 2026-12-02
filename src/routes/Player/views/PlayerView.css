@@ -4,3 +4,39 @@
   align-items: center;
   justify-content: center;
 }
+
+/* Baylor Lab: shown when another screen has taken over the player */
+.replaced {
+  max-width: 440px;
+  margin: 0 24px;
+  padding: 32px 36px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-border-strong);
+  background: rgba(10, 15, 28, .75);
+  backdrop-filter: blur(14px);
+  text-align: center;
+  color: var(--text-color);
+
+  h2 {
+    margin: 0 0 10px;
+    font-size: 22px;
+    color: #91affb;
+  }
+
+  p {
+    margin: 0 0 22px;
+    color: var(--color-gray-6);
+    line-height: 1.45;
+  }
+
+  button {
+    padding: 12px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #7dd3fc, #91affb 50%, #a78bfa);
+    color: #0a0f1c;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}

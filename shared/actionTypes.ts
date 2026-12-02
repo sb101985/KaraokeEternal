@@ -53,6 +53,7 @@ export const PLAYER_EMIT_LEAVE = 'server/PLAYER_EMIT_LEAVE'
 export const PLAYER_STATUS = 'status/PLAYER_STATUS'
 export const PLAYER_ERROR = 'status/PLAYER_ERROR'
 export const PLAYER_LEAVE = 'status/PLAYER_LEAVE'
+export const PLAYER_REPLACED = 'status/PLAYER_REPLACED' // Baylor Lab: another screen opened the player
 export const PLAYER_LOAD = 'status/PLAYER_LOAD'
 export const PLAYER_PLAY = 'status/PLAYER_PLAY'
 export const PLAYER_VISUALIZER_ERROR = 'status/PLAYER_VISUALIZER_ERROR'

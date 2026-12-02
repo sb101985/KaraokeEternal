@@ -17,6 +17,7 @@ import {
   PLAYER_EMIT_LEAVE,
   PLAYER_STATUS,
   PLAYER_LEAVE,
+  PLAYER_REPLACED,
 } from '../../shared/actionTypes.js'
 
 // ------------------------------------
@@ -63,6 +64,18 @@ const ACTION_HANDLERS = {
     })
   },
   [PLAYER_EMIT_STATUS]: (sock, { payload }) => {
+    // Baylor Lab: one player per room. A screen that opens the player takes over; any other
+    // player in the room stops and offers to take it back.
+    if (!sock._lastPlayerStatus) {
+      for (const other of sock.server.of('/').sockets.values()) {
+        const o = other as typeof sock
+        if (o.id !== sock.id && o.user?.roomId === sock.user.roomId && o._lastPlayerStatus) {
+          o._lastPlayerStatus = null
+          o.emit('action', { type: PLAYER_REPLACED })
+        }
+      }
+    }
+
     // so we can tell the room when players leave and
     // relay last known player status on client join
     sock._lastPlayerStatus = payload
