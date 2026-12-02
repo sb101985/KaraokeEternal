@@ -351,6 +351,7 @@ async function serverWorker ({ env, startPathScanner, startFileScanner, stopPath
     // validated
     ctx.io = io
     ctx.startScanner = startPathScanner
+    ctx.scanFile = startFileScanner // Baylor Lab: add one new file without a full scan
     ctx.stopScanner = stopPathScanner
 
     await next()

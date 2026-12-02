@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
@@ -161,6 +162,20 @@ def ke_scan():
         log('error', 'Karaoke Eternal scan', None, str(e))
 
 
+def ke_add_file(path):
+    """Have Karaoke Eternal add one new file right away (no full scan); False if that didn't work."""
+    try:
+        body = json.dumps({'relPath': os.path.relpath(path, org.LIB)}).encode()
+        req = urllib.request.Request(f'{KE_URL}/api/prefs/path/{KE_PATH_ID}/scan-file', method='POST', data=body,
+                                     headers={'Cookie': 'keToken=' + ke_token(), 'Content-Type': 'application/json'})
+        urllib.request.urlopen(req, timeout=120).read()
+        log('ke-scan', 'Karaoke Eternal', path, 'added to the library')
+        return True
+    except Exception as e:
+        log('error', 'Karaoke Eternal add', path, str(e))
+        return False
+
+
 def want_scan():
     STATE['scan_due'] = STATE['scan_due'] or time.time() + 45
 
@@ -288,6 +303,8 @@ def fetch(entry, artist, title, origin):
     STATE['index'][song_key(artist, title)] = f'{artist} - {title}'
     STATE['songs'] = len(STATE['index'])
     log('download', entry['id'], path, f'{origin}: {entry["channel"]} — {entry["title"]}')
+    # show it in the library now; the regular scan a little later tidies up anything else
+    ke_add_file(path)
     want_scan()
     STATE['busy'] = ''
     return path
@@ -316,8 +333,44 @@ def upd_req(rid, **kw):
         c.execute(f"UPDATE requests SET {','.join(k + '=?' for k in kw)} WHERE id=?", (*kw.values(), rid))
 
 
+def _deezer_hits(artist, title):
+    q = f'artist:"{artist}" track:"{title}"'
+    data = json.loads(ai._get('https://api.deezer.com/search?' + urllib.parse.urlencode({'q': q, 'limit': 3})))
+    return data.get('total') or len(data.get('data') or [])
+
+
+def _known_artist(name):
+    with db() as c:
+        r = c.execute('SELECT songs FROM artist_map WHERE key=?', (names.loose(name),)).fetchone()
+    return bool(r and r['songs'])
+
+
+def fix_order(artist, title):
+    """Requests often come in with the song and artist the wrong way round ('More Human Than Human' by
+    'White Zombie'). Swap them when only the swapped order is a real song (Deezer), or when only the
+    title is an artist we already have."""
+    if not artist or not title:
+        return artist, title
+    try:
+        if _deezer_hits(artist, title):
+            return artist, title
+        if _deezer_hits(title, artist):
+            return title, artist
+    except Exception:
+        pass
+    if _known_artist(title) and not _known_artist(artist):
+        return title, artist
+    return artist, title
+
+
 def process_request(r):
     rid, a, t = r['id'], r['artist'], r['title']
+    if not r['other']:
+        fa, ft = fix_order(a, t)
+        if (fa, ft) != (a, t):
+            log('request', f'{a} - {t}', None, f'artist and title swapped: {fa} - {ft}')
+            a, t = fa, ft
+            upd_req(rid, artist=a, title=t)
     if r['other']:  # a different version of a song we have: always offer the choice
         upd_req(rid, status='searching', detail='Searching YouTube for other versions')
         STATE['busy'] = f'Searching for {a} - {t}'

@@ -1,3 +1,4 @@
+import fs from 'fs'
 import path from 'path'
 import getLogger from '../lib/Log.js'
 import KoaRouter from '@koa/router'
@@ -142,6 +143,30 @@ router.post('/path/:pathId/scan', async (ctx) => {
 
   ctx.status = 200
   ctx.startScanner(pathId, ctx.query.full === 'true')
+})
+
+// Baylor Lab: add one file right away (Singarr calls this as soon as a requested song is downloaded)
+router.post('/path/:pathId/scan-file', async (ctx) => {
+  if (!ctx.user.isAdmin) {
+    ctx.throw(401)
+  }
+
+  const pathId = parseInt(ctx.params.pathId, 10)
+  const relPath = (ctx.request as unknown as RequestWithBody).body?.relPath
+  const dir = Prefs.get().paths.entities[pathId]?.path
+
+  if (isNaN(pathId) || !dir) ctx.throw(422, 'Invalid pathId')
+  if (typeof relPath !== 'string' || !relPath) ctx.throw(422, 'relPath required')
+
+  const root = path.resolve(dir)
+  const absPath = path.resolve(root, relPath as string)
+  if (!absPath.startsWith(root + path.sep)) ctx.throw(422, 'relPath must be inside the media folder')
+  if (!fs.existsSync(absPath)) ctx.throw(404, 'File not found')
+
+  const { songId } = await ctx.scanFile({ absPath, pathId })
+  log.info('%s added %s', ctx.user.name, relPath)
+  pushQueuesAndLibrary(ctx.io)
+  ctx.body = { songId }
 })
 
 // scan all media paths
