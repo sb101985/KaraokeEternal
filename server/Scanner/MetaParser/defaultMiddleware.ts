@@ -2,6 +2,9 @@ const m = new Map()
 
 export default m
 
+// Baylor Lab: bump when the parsing below changes, so the next scan re-reads every file
+export const PARSER_REV = 2
+
 // ----------------------
 // begin middleware stack
 // ----------------------
@@ -104,7 +107,8 @@ m.set('artist tweaks', (ctx, next) => {
   const articles = Array.isArray(ctx.cfg.articles) ? ctx.cfg.articles.join(' |') + ' ' : ''
   const articleLookahead = articles ? `(?!${articles})` : ''
   const pattern = new RegExp(`^([\\w ]+), ${articleLookahead}(\\w+ ?\\w+)$`, 'i')
-  ctx.artist = ctx.artist.replace(pattern, '$2 $1')
+  // Baylor Lab: but not name suffixes ("Hank Williams, Jr" isn't "Jr Hank Williams")
+  if (!/,\s*(?:jr|sr|ii|iii|iv)\.?$/i.test(ctx.artist)) ctx.artist = ctx.artist.replace(pattern, '$2 $1')
 
   // featuring/feat/ft -> ft.
   ctx.artist = ctx.artist.replace(/ featuring /i, ' ft. ')
@@ -112,12 +116,8 @@ m.set('artist tweaks', (ctx, next) => {
   next()
 })
 
-// move leading articles to end
-m.set('move leading articles', (ctx, next) => {
-  ctx.artist = moveArticles(ctx.artist, ctx.cfg.articles)
-  ctx.title = moveArticles(ctx.title, ctx.cfg.articles)
-  next()
-})
+// Baylor Lab: leading articles stay where they are ("The Chicks", "A Home" rather than "Chicks, The",
+// "Home, A"). Sorting already ignores them (see normalize below), and artist pictures need the real name.
 
 // ---------
 // normalize
@@ -164,32 +164,6 @@ export function normalizeStr (str, articles) {
     .replace(/[^\p{L}\p{N}\s\p{M}]/gu, '') // remove punctuation
 
   return str
-}
-
-// move leading articles to end (but before any parentheses)
-function moveArticles (str, articles) {
-  if (!Array.isArray(articles)) return str
-
-  for (const article of articles) {
-    const search = article + ' '
-
-    // leading article?
-    if (new RegExp(`^${search}`, 'i').test(str)) {
-      const parens = /[([{].*$/.exec(str)
-
-      if (parens) {
-        str = str.substring(search.length, parens.index)
-          .trim() + `, ${article} ${parens[0]}`
-      } else {
-        str = str.substring(search.length) + `, ${article}`
-      }
-
-      // only replace one article per string
-      continue
-    }
-  }
-
-  return str.trim()
 }
 
 function removeArticles (str, articles) {

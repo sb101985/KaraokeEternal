@@ -6,6 +6,7 @@ import getConfig from './getConfig.js'
 import getCdgName from '../../lib/getCdgName.js'
 import { CONFIG_FILENAME, fingerprintsEqual, getMtimeSec, getRelPath, isUnchanged } from '../scanUtils.js'
 import MetaParser from '../MetaParser/MetaParser.js'
+import { PARSER_REV } from '../MetaParser/defaultMiddleware.js'
 import Scanner from '../Scanner.js'
 import FileScanner, { readMeta } from '../FileScanner.js'
 import type { ScanStats } from '../Scanner.js'
@@ -70,6 +71,8 @@ class PathScanner extends Scanner {
       configs[getRelPath(dir, f.file)] = getMtimeSec(f.mtimeMs)
       return false
     })
+    // Baylor Lab: changes to the built-in parser count as a config change too (re-read every file once)
+    configs['(built-in parser)'] = PARSER_REV
 
     log.info('  => found %s files with valid extensions %s',
       files.length.toLocaleString(),
