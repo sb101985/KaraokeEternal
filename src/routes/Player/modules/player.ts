@@ -4,7 +4,7 @@ import { AppThunk } from 'store/store'
 import { CANCEL } from 'redux-throttle'
 import getWebGLSupport from 'lib/getWebGLSupport'
 import { pitchShifterEngine } from 'lib/pitchShifter'
-import { MIC_DEFAULTS, MicDevice, MicSettings, PITCH_SEMITONES_MAX, PITCH_SEMITONES_MIN } from 'shared/types'
+import { EXTRAS_DEFAULTS, MIC_DEFAULTS, MicDevice, MicSettings, PlayerExtras, PITCH_SEMITONES_MAX, PITCH_SEMITONES_MIN } from 'shared/types'
 import {
   PLAYER_CMD_NEXT,
   PLAYER_CMD_OPTIONS,
@@ -41,6 +41,8 @@ const playerCmdOptions = createAction<{
   mp4Alpha: number
   pitch: number
   mic: Partial<MicSettings>
+  extras: Partial<PlayerExtras>
+  ambientSkip: boolean
 }>(PLAYER_CMD_OPTIONS)
 
 // Baylor Lab: mic settings are kept on the player computer, since that's where the mic is
@@ -63,6 +65,29 @@ const loadMic = (): MicSettings => {
   } catch {
     return { ...MIC_DEFAULTS }
   }
+}
+
+const EXTRAS_KEY = 'bl-player-extras'
+
+export const sanitizeExtras = (m: Partial<PlayerExtras> = {}, base: PlayerExtras = EXTRAS_DEFAULTS): PlayerExtras => ({
+  introEnabled: typeof m.introEnabled === 'boolean' ? m.introEnabled : base.introEnabled,
+  introSeconds: Math.round(clamp(m.introSeconds, 3, 30, base.introSeconds)),
+  ambientEnabled: typeof m.ambientEnabled === 'boolean' ? m.ambientEnabled : base.ambientEnabled,
+  ambientVolume: clamp(m.ambientVolume, 0, 1, base.ambientVolume),
+})
+
+const loadExtras = (): PlayerExtras => {
+  try {
+    return sanitizeExtras(JSON.parse(localStorage.getItem(EXTRAS_KEY) || '{}'))
+  } catch {
+    return { ...EXTRAS_DEFAULTS }
+  }
+}
+
+export const saveExtras = (extras: PlayerExtras) => {
+  try {
+    localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras))
+  } catch { /* storage unavailable */ }
 }
 
 export const saveMic = (mic: MicSettings) => {
@@ -172,6 +197,8 @@ export interface PlayerState {
   mic: MicSettings
   micDevices: MicDevice[]
   micStatus: string
+  extras: PlayerExtras
+  ambientNow: string
   mp4Alpha: number
   nextUserId: number | null
   pitch: number
@@ -185,6 +212,8 @@ export interface PlayerState {
   _isReplayingQueueId: number | null
   _lastReplayTime: number
   _pitchLoadedForQueueId: number | null
+  _introQueueId: number | null
+  _ambientSkip: number
 }
 
 const initialState: PlayerState = {
@@ -202,6 +231,8 @@ const initialState: PlayerState = {
   mic: loadMic(),
   micDevices: [],
   micStatus: '',
+  extras: loadExtras(),
+  ambientNow: '',
   mp4Alpha: 0.5,
   nextUserId: null,
   pitch: 0,
@@ -216,6 +247,8 @@ const initialState: PlayerState = {
   _isReplayingQueueId: null,
   _lastReplayTime: 0,
   _pitchLoadedForQueueId: null,
+  _introQueueId: null,
+  _ambientSkip: 0,
 }
 
 const playerReducer = createReducer(initialState, (builder) => {
@@ -229,6 +262,8 @@ const playerReducer = createReducer(initialState, (builder) => {
       cdgSize: typeof payload.cdgSize === 'number' ? payload.cdgSize : state.cdgSize,
       mp4Alpha: typeof payload.mp4Alpha === 'number' ? payload.mp4Alpha : state.mp4Alpha,
       mic: payload.mic && typeof payload.mic === 'object' ? sanitizeMic(payload.mic, state.mic) : state.mic,
+      extras: payload.extras && typeof payload.extras === 'object' ? sanitizeExtras(payload.extras, state.extras) : state.extras,
+      _ambientSkip: payload.ambientSkip ? state._ambientSkip + 1 : state._ambientSkip,
       pitch: typeof payload.pitch === 'number' && Number.isFinite(payload.pitch)
         ? Math.max(PITCH_SEMITONES_MIN, Math.min(PITCH_SEMITONES_MAX, Math.round(payload.pitch)))
         : state.pitch,

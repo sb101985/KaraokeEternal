@@ -3,9 +3,11 @@ import { useAppDispatch, useAppSelector } from 'store/hooks'
 import Player from '../Player/Player'
 import PlayerTextOverlay from '../PlayerTextOverlay/PlayerTextOverlay'
 import MicEffectsHost from '../MicEffects/MicEffectsHost'
+import AmbientHost from '../Ambient/AmbientHost'
+import IntroCard from '../IntroCard/IntroCard'
 import PlayerQR from '../PlayerQR/PlayerQR'
 import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
-import { playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, type PlayerState } from '../../modules/player'
+import { playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, playerUpdate, type PlayerState } from '../../modules/player'
 import getRoomPrefs from '../../selectors/getRoomPrefs'
 import useMediaSource from './useMediaSource'
 import type { QueueItem } from 'shared/types'
@@ -23,6 +25,7 @@ const PlayerController = (props: PlayerControllerProps) => {
   const prefs = useAppSelector(state => state.prefs)
   const roomPrefs = useAppSelector(getRoomPrefs)
   const queueItem = queue.entities[player.queueId]
+  const isIntro = !!queueItem && player._introQueueId === queueItem.queueId && !player.isAtQueueEnd
   const nextQueueItem = queue.entities[queue.result[queue.result.indexOf(player.queueId) + 1]]
 
   const { mediaSrc, rgTrackGain, rgTrackPeak } = useMediaSource({
@@ -77,6 +80,7 @@ const PlayerController = (props: PlayerControllerProps) => {
       queueId: nextItem.queueId,
       nextUserId: null,
       _isReplayingQueueId: null,
+      _introQueueId: null,
     })
   }, [handleStatus, player.historyJSON, player.queueId, queue.entities])
 
@@ -111,8 +115,10 @@ const PlayerController = (props: PlayerControllerProps) => {
       queueId: nextQueueItem.queueId,
       nextUserId: null,
       _isPlayingNext: false,
+      // Baylor Lab: hold the song for the singer's intro card
+      _introQueueId: player.extras.introEnabled ? nextQueueItem.queueId : null,
     })
-  }, [handleStatus, nextQueueItem, player.historyJSON, queueItem])
+  }, [handleStatus, nextQueueItem, player.extras.introEnabled, player.historyJSON, queueItem])
 
   // "lock in" the next user that isn't the currently up user, if possible
   useEffect(() => {
@@ -135,6 +141,8 @@ const PlayerController = (props: PlayerControllerProps) => {
     player.mic,
     player.micDevices,
     player.micStatus,
+    player.extras,
+    player.ambientNow,
     player.mp4Alpha,
     player.pitch,
     player.volume,
@@ -185,7 +193,7 @@ const PlayerController = (props: PlayerControllerProps) => {
         cdgAlpha={player.cdgAlpha}
         cdgSize={player.cdgSize}
         isFetching={player._isFetching}
-        isPlaying={player.isPlaying}
+        isPlaying={player.isPlaying && !isIntro}
         isVisible={!!queueItem && !player.isErrored && !player.isAtQueueEnd}
         isReplayGainEnabled={prefs.isReplayGainEnabled}
         isVideoKeyingEnabled={!!queueItem?.isVideoKeyingEnabled}
@@ -215,10 +223,24 @@ const PlayerController = (props: PlayerControllerProps) => {
         isAtQueueEnd={player.isAtQueueEnd}
         isQueueEmpty={!queue.result.length}
         isErrored={player.isErrored}
+        isIntro={isIntro}
         width={props.width}
         height={props.height}
       />
       <MicEffectsHost />
+      <AmbientHost
+        isIdle={!queueItem || player.isAtQueueEnd || player.isErrored || isIntro || player.queueId === -1}
+      />
+      {isIntro && (
+        <IntroCard
+          key={queueItem?.queueId}
+          queueItem={queueItem as QueueItem}
+          nextQueueItem={nextQueueItem as QueueItem | undefined}
+          seconds={player.extras.introSeconds}
+          isPlaying={player.isPlaying}
+          onDone={() => dispatch(playerUpdate({ _introQueueId: null }))}
+        />
+      )}
       {needsClick && (
         <button type='button' className={styles.unblock} onClick={handleUnblock}>
           <span className={styles.unblockCard}>

@@ -10,7 +10,7 @@ import {
   PLAYER_STATUS,
   PLAYER_LEAVE,
 } from 'shared/actionTypes'
-import { MIC_DEFAULTS, MediaType, MicDevice, MicSettings, PlaybackOptions } from 'shared/types'
+import { EXTRAS_DEFAULTS, MIC_DEFAULTS, MediaType, MicDevice, MicSettings, PlaybackOptions, PlayerExtras } from 'shared/types'
 
 // ------------------------------------
 // Actions
@@ -72,6 +72,8 @@ export interface StatusState {
   mic: MicSettings
   micDevices: MicDevice[]
   micStatus: string
+  extras: PlayerExtras
+  ambientNow: string
   mp4Alpha: number
   nextUserId: number | null
   pitch: number
@@ -97,6 +99,8 @@ const initialState: StatusState = {
   mic: MIC_DEFAULTS,
   micDevices: [],
   micStatus: '',
+  extras: EXTRAS_DEFAULTS,
+  ambientNow: '',
   mp4Alpha: 1,
   nextUserId: null,
   pitch: 0,

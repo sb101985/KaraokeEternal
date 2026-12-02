@@ -82,7 +82,9 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
             )
           : (
               <div className={styles.text}>
-                <div className={styles.idle}>{status.isPlayerPresent ? 'Nothing playing' : 'The player isn’t open'}</div>
+                <div className={styles.idle}>
+                  {!status.isPlayerPresent ? 'The player isn’t open' : status.ambientNow ? `♪ ${status.ambientNow}` : 'Nothing playing'}
+                </div>
                 <div className={styles.sub}>
                   {nextSong && next && !next.isOptimistic
                     ? (

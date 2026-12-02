@@ -12,7 +12,7 @@ import NoPlayer from './NoPlayer/NoPlayer'
 import PlayerOptions from './PlayerOptions/PlayerOptions'
 import styles from './PlaybackCtrl.css'
 import { MEDIA_PITCH_SET, MEDIA_USER_PITCH_SET } from 'shared/actionTypes'
-import { MIC_DEFAULTS, PlaybackOptions } from 'shared/types'
+import { EXTRAS_DEFAULTS, MIC_DEFAULTS, PlaybackOptions } from 'shared/types'
 
 const setMediaPitch = createAction<{ mediaId: number, pitch: number }>(MEDIA_PITCH_SET)
 const setUserPitch = createAction<{ mediaId: number, pitch: number | null }>(MEDIA_USER_PITCH_SET)
@@ -98,7 +98,7 @@ const PlaybackCtrl = ({ variant = 'header', part = 'all' }: { variant?: 'header'
               className={styles.labeled}
               onClick={togglePlayerOptions}
               aria-expanded={playerOptionsVisible}
-              title='Player options: key, lyrics display, visualizer and mic effects'
+              title='Player options: intro cards, key, background music, lyrics display, visualizer and mic effects'
               aria-label='Player options'
             >
               <NavIcon name='sliders' size={18} />
@@ -124,6 +124,8 @@ const PlaybackCtrl = ({ variant = 'header', part = 'all' }: { variant?: 'header'
           isWebGLSupported={status.isWebGLSupported}
           mediaType={status.mediaType}
           mic={status.mic ?? MIC_DEFAULTS}
+          extras={status.extras ?? EXTRAS_DEFAULTS}
+          ambientNow={status.ambientNow ?? ''}
           micDevices={status.micDevices ?? []}
           micStatus={status.micStatus ?? ''}
           mp4Alpha={status.mp4Alpha}

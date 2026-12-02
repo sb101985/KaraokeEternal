@@ -6,8 +6,9 @@ import Icon from 'components/Icon/Icon'
 import DisplayCtrl from './DisplayCtrl/DisplayCtrl'
 import AudioCtrl from './AudioCtrl/AudioCtrl'
 import MicCtrl from './MicCtrl/MicCtrl'
+import ExtrasCtrl from './ExtrasCtrl/ExtrasCtrl'
 import styles from './PlayerOptions.css'
-import { MediaType, MicDevice, MicSettings, PlaybackOptions } from 'shared/types'
+import { MediaType, MicDevice, MicSettings, PlaybackOptions, PlayerExtras } from 'shared/types'
 
 const TABS = [
   { id: 'display', label: 'Display', icon: 'TV' },
@@ -29,6 +30,8 @@ interface PlayerOptionsProps {
   isWebGLSupported: boolean
   mediaType?: MediaType
   mic: MicSettings
+  extras: PlayerExtras
+  ambientNow: string
   micDevices: MicDevice[]
   micStatus: string
   mp4Alpha: number
@@ -53,6 +56,8 @@ const PlayerOptions = ({
   isWebGLSupported,
   mediaType,
   mic,
+  extras,
+  ambientNow,
   micDevices,
   micStatus,
   mp4Alpha,
@@ -126,6 +131,7 @@ const PlayerOptions = ({
           id='tabpanel-display'
           aria-labelledby='tab-display'
         >
+          <ExtrasCtrl part='intro' extras={extras} ambientNow={ambientNow} onRequestOptions={onRequestOptions} />
           <DisplayCtrl
             cdgAlpha={cdgAlpha}
             cdgSize={cdgSize}
@@ -156,6 +162,7 @@ const PlayerOptions = ({
             onSetGlobalPitch={onSetGlobalPitch}
             onSetUserPitch={onSetUserPitch}
           />
+          <ExtrasCtrl part='ambient' extras={extras} ambientNow={ambientNow} onRequestOptions={onRequestOptions} />
         </div>
 
         <div

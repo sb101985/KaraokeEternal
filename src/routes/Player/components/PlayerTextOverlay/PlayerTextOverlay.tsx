@@ -13,6 +13,7 @@ interface PlayerTextOverlayProps {
   isAtQueueEnd: boolean
   isQueueEmpty: boolean
   isErrored: boolean
+  isIntro?: boolean
   width: number
   height: number
 }
@@ -21,6 +22,7 @@ const PlayerTextOverlay = ({
   isQueueEmpty,
   isAtQueueEnd,
   isErrored,
+  isIntro = false,
   nextQueueItem,
   queueItem,
   width,
@@ -60,7 +62,7 @@ const PlayerTextOverlay = ({
         </div>
       </>
     )
-  } else {
+  } else if (!isIntro) {
     Component = <UpNow queueItem={queueItem} />
   }
 

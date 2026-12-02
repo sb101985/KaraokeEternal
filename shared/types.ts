@@ -217,8 +217,25 @@ export const MIC_DEFAULTS: MicSettings = {
   isNoiseReduced: true,
 }
 
+// Baylor Lab: intro cards between songs and background music when nobody's singing
+export interface PlayerExtras {
+  introEnabled: boolean
+  introSeconds: number
+  ambientEnabled: boolean
+  ambientVolume: number
+}
+
+export const EXTRAS_DEFAULTS: PlayerExtras = {
+  introEnabled: true,
+  introSeconds: 10,
+  ambientEnabled: false,
+  ambientVolume: 0.35,
+}
+
 export interface PlaybackOptions {
   mic?: Partial<MicSettings>
+  extras?: Partial<PlayerExtras>
+  ambientSkip?: boolean
   cdgAlpha?: number
   cdgSize?: number
   mp4Alpha?: number

@@ -2,6 +2,7 @@ import { singersLabel } from 'lib/singersLabel'
 import React, { useState, useEffect, useRef } from 'react'
 import { CSSTransition } from 'react-transition-group'
 import UserImage from 'components/UserImage/UserImage'
+import { useAppSelector } from 'store/hooks'
 import type { QueueItem } from 'shared/types'
 import styles from './UpNow.css'
 
@@ -10,6 +11,8 @@ interface UpNowProps {
 }
 
 const UpNow = ({ queueItem }: UpNowProps) => {
+  const song = useAppSelector(state => state.songs.entities[queueItem.songId])
+  const artist = useAppSelector(state => (song ? state.artists.entities[song.artistId]?.name : ''))
   const [show, setShow] = useState(false)
   const timeoutIdRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const nodeRef = useRef<HTMLDivElement | null>(null)
@@ -59,8 +62,8 @@ const UpNow = ({ queueItem }: UpNowProps) => {
             {singersLabel(queueItem)}
           </div>
           <div className={styles.song}>
-            {queueItem.title}
-            <span>{queueItem.artist}</span>
+            {song?.title}
+            <span>{artist}</span>
           </div>
         </div>
       </div>
