@@ -20,7 +20,7 @@ export interface ArtistIndex {
 const FEAT = /\s+(?:feat\.?|ft\.?|featuring)\s+/i
 const JOIN = /\s*,\s*|\s+(?:&|and|x|\+|with|vs\.?)\s+/i
 
-const key = (s: string) => s.toLowerCase().replace(/\$/g, 's').replace(/^the\s+/, '').replace(/[^\p{L}\p{N}]+/gu, '')
+const key = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\$/g, 's').replace(/^the\s+/, '').replace(/[^\p{L}\p{N}]+/gu, '')
 
 // stable negative ids for artists that only appear in collaborations
 const virtualId = (k: string) => {
