@@ -1027,7 +1027,7 @@ def lidarr_now():
 
 @app.get('/api/artists')
 def list_artists(status: str = 'review', q: str = '', limit: int = 200):
-    sql, a = 'SELECT * FROM artist_map WHERE 1', []
+    sql, a = 'SELECT * FROM artist_map WHERE songs > 0', []  # only artists in the library now
     if status == 'changed':
         sql += " AND status IN ('auto','manual') AND canonical IS NOT NULL AND canonical != raw"
     elif status:

@@ -146,6 +146,9 @@ class ArtistMapper:
                 if nm:
                     rows.append((loose(nm), nm, n if nm == raw else 0))
         with self.db() as c:
+            # counts describe the library as it is now: names that were renamed or removed drop to 0
+            # (their rows, and any manual fixes, are kept for future downloads under the old spelling)
+            c.execute('UPDATE artist_map SET songs=0')
             c.executemany("INSERT OR IGNORE INTO artist_map(key, raw, status, songs) VALUES(?,?,'pending',?)", rows)
             c.executemany("UPDATE artist_map SET songs=? WHERE key=? AND ?>0", [(n, k, n) for k, _, n in rows])
 
@@ -207,4 +210,5 @@ class ArtistMapper:
 
     def stats(self):
         with self.db() as c:
-            return {r['status']: r['n'] for r in c.execute('SELECT status, COUNT(*) n FROM artist_map GROUP BY status')}
+            return {r['status']: r['n'] for r in c.execute(
+                'SELECT status, COUNT(*) n FROM artist_map WHERE songs > 0 GROUP BY status')}
