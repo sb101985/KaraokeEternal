@@ -15,6 +15,10 @@ function ensureSingerTable () {
     "queueId" integer PRIMARY KEY NOT NULL,
     "name" text NOT NULL
   )`)
+  db.exec(`CREATE TABLE IF NOT EXISTS "queueDuets" (
+    "queueId" integer PRIMARY KEY NOT NULL,
+    "name" text NOT NULL
+  )`)
   singerTableReady = true
 }
 
@@ -156,7 +160,7 @@ class Queue {
       SELECT queueId, songId, queue.userId, prevQueueId,
         media.mediaId, media.relPath, media.pitch, userPitches.pitch AS userPitch,
         media.rgTrackGain, media.rgTrackPeak,
-        COALESCE(queueSingers.name, users.name) AS userDisplayName, queueSingers.name AS singerName,
+        COALESCE(queueSingers.name, users.name) AS userDisplayName, queueSingers.name AS singerName, queueDuets.name AS duetName,
         users.dateUpdated AS userDateUpdated,
         paths.pathId, paths.data AS pathData,
         -- the only aggregate here, so sqlite's bare column rule makes every
@@ -168,6 +172,7 @@ class Queue {
       FROM queue
         INNER JOIN users USING(userId)
         LEFT JOIN queueSingers USING(queueId)
+        LEFT JOIN queueDuets USING(queueId)
         LEFT JOIN media USING(songId)
         LEFT JOIN paths USING(pathId)
         LEFT JOIN userPitches ON userPitches.mediaId = media.mediaId AND userPitches.userId = queue.userId
@@ -188,6 +193,7 @@ class Queue {
       rgTrackPeak: number | null
       userDisplayName: string
       singerName: string | null
+      duetName: string | null
       userDateUpdated: number
       pathId: number | null
       pathData: string | null
@@ -340,6 +346,8 @@ class Queue {
       ensureSingerTable()
       const delSinger = sql`DELETE FROM queueSingers WHERE queueId = ${queueId}`
       db.run(String(delSinger), delSinger.parameters)
+      const delDuet = sql`DELETE FROM queueDuets WHERE queueId = ${queueId}`
+      db.run(String(delDuet), delDuet.parameters)
 
       // close the gap
       const updateQuery = sql`
@@ -408,6 +416,22 @@ class Queue {
       db.exec('ROLLBACK')
       throw err
     }
+  }
+
+  /**
+   * Baylor Lab: the second singer of a duet (a name as shown); null or empty clears it
+   */
+  static setDuet ({ queueId, roomId, name }: { queueId: number, roomId: number, name?: string | null }): void {
+    ensureSingerTable()
+    const trimmed = (name ?? '').trim().slice(0, 64)
+    const exists = sql`SELECT 1 AS ok FROM queue WHERE queueId = ${queueId} AND roomId = ${roomId}`
+    if (!db.get(String(exists), exists.parameters)) throw new Error('Queue item not found')
+
+    const q = trimmed
+      ? sql`INSERT INTO queueDuets (queueId, name) VALUES (${queueId}, ${trimmed})
+          ON CONFLICT(queueId) DO UPDATE SET name = excluded.name`
+      : sql`DELETE FROM queueDuets WHERE queueId = ${queueId}`
+    db.run(String(q), q.parameters)
   }
 
   /**

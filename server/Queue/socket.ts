@@ -1,6 +1,6 @@
 import Queue from './Queue.js'
 import Rooms from '../Rooms/Rooms.js'
-import { QUEUE_ADD, QUEUE_MOVE, QUEUE_REMOVE, QUEUE_PUSH, QUEUE_SET_SINGER, QUEUE_REORDER, QUEUE_SET_ORDER } from '../../shared/actionTypes.js'
+import { QUEUE_ADD, QUEUE_MOVE, QUEUE_REMOVE, QUEUE_PUSH, QUEUE_SET_SINGER, QUEUE_SET_DUET, QUEUE_REORDER, QUEUE_SET_ORDER } from '../../shared/actionTypes.js'
 
 // ------------------------------------
 // Action Handlers
@@ -30,6 +30,13 @@ const ACTION_HANDLERS = {
       try {
         Queue.setSinger({ queueId, roomId: sock.user.roomId, userId: singer.userId ?? null, name: singer.name ?? null })
       } catch { /* the song is still queued (as the admin) */ }
+    }
+
+    // Baylor Lab: anyone can queue a song as a duet
+    if (typeof payload.duet === 'string' && payload.duet.trim()) {
+      try {
+        Queue.setDuet({ queueId, roomId: sock.user.roomId, name: payload.duet })
+      } catch { /* queued without the partner */ }
     }
 
     // success
@@ -123,6 +130,20 @@ const ACTION_HANDLERS = {
     sock.server.to(Rooms.prefix(sock.user.roomId)).emit('action', { type: QUEUE_PUSH, payload: Queue.get(sock.user.roomId) })
   },
   // Baylor Lab: admins choose who sings a queued song (an account or a typed name)
+  [QUEUE_SET_DUET]: (sock, { payload }, acknowledge) => {
+    const queueId = parseInt(payload?.queueId, 10)
+    if (!Number.isInteger(queueId)) return acknowledge({ type: QUEUE_SET_DUET + '_ERROR', error: 'Invalid queueId' })
+    if (!sock.user.isAdmin && !Queue.isOwner(sock.user.userId, queueId)) {
+      return acknowledge({ type: QUEUE_SET_DUET + '_ERROR', error: 'Only the singer or an admin can change the duet' })
+    }
+    try {
+      Queue.setDuet({ queueId, roomId: sock.user.roomId, name: typeof payload.name === 'string' ? payload.name : null })
+    } catch (err) {
+      return acknowledge({ type: QUEUE_SET_DUET + '_ERROR', error: (err as Error).message })
+    }
+    acknowledge({ type: QUEUE_SET_DUET + '_SUCCESS' })
+    sock.server.to(Rooms.prefix(sock.user.roomId)).emit('action', { type: QUEUE_PUSH, payload: Queue.get(sock.user.roomId) })
+  },
   [QUEUE_SET_SINGER]: (sock, { payload }, acknowledge) => {
     if (!sock.user.isAdmin) {
       return acknowledge({ type: QUEUE_SET_SINGER + '_ERROR', error: 'Only admins can change the singer' })

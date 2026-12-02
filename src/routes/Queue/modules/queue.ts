@@ -7,6 +7,7 @@ import {
   QUEUE_PUSH,
   QUEUE_REMOVE,
   QUEUE_SET_SINGER,
+  QUEUE_SET_DUET,
   QUEUE_REORDER,
   QUEUE_SET_ORDER,
   LOGOUT,
@@ -25,8 +26,10 @@ export const reorderQueue = createAction<{ queueIds: number[] }>(QUEUE_REORDER)
 export const setQueueOrder = createAction<{ order: 'fair' | 'manual' }>(QUEUE_SET_ORDER)
 export const setSinger = createAction<{ queueId: number, userId?: number, name?: string }>(QUEUE_SET_SINGER)
 
-export const queueSong = createAction(QUEUE_ADD, (songId: number, singer?: { userId?: number, name?: string }) => ({
-  payload: singer ? { songId, singer } : { songId },
+export const setDuet = createAction<{ queueId: number, name: string | null }>(QUEUE_SET_DUET)
+
+export const queueSong = createAction(QUEUE_ADD, (songId: number, singer?: { userId?: number, name?: string } | null, duet?: string | null) => ({
+  payload: { songId, ...(singer ? { singer } : {}), ...(duet ? { duet } : {}) },
   meta: { isOptimistic: true },
 }))
 

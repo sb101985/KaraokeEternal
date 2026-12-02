@@ -70,3 +70,37 @@
   border-color: rgba(125, 211, 252, .55);
   background: linear-gradient(135deg, rgba(125, 211, 252, .18), rgba(167, 139, 250, .18));
 }
+
+.duetToggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 var(--space-m);
+  padding: 10px 12px;
+  border: 1px solid var(--glass-border, rgba(148, 163, 184, .25));
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--color-gray-9);
+
+  input { width: 18px; height: 18px; margin: 0; accent-color: #7dd3fc; }
+
+  span {
+    flex-basis: 100%;
+    padding-left: 28px;
+    color: var(--color-gray-6);
+    font-size: var(--font-size-s);
+  }
+}
+
+.back {
+  display: inline-block;
+  margin: 0 0 var(--space-m);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #7dd3fc;
+  font: inherit;
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}

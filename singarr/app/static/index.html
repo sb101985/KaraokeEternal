@@ -101,6 +101,7 @@ html.embed, html.embed body { background:transparent !important; }
     <button data-t="wanted">Wanted</button>
     <button data-t="library">Library</button>
     <button data-t="artists">Artists<span class="badge" id="b-artists" hidden></span></button>
+    <button data-t="music">Background music</button>
     <button data-t="activity">Activity</button>
     <button data-t="settings">Settings</button>
   </nav>
@@ -156,6 +157,22 @@ html.embed, html.embed body { background:transparent !important; }
       </div>
     </div>
     <div class="card" style="margin-top:12px"><table><thead><tr><th>In your library</th><th>Standard name</th><th></th></tr></thead><tbody id="arts"></tbody></table></div>
+  </section>
+
+  <section class="tab" id="t-music">
+    <div class="card">
+      <h3>Background music</h3>
+      <div class="m" id="mu-state"></div>
+      <div class="kv" style="margin-top:12px">
+        <label>Songs in the mix</label><input type="number" id="mu-size" min="20" max="1000">
+        <label>Most per artist</label><input type="number" id="mu-per" min="1" max="10">
+        <label>How well-known</label><div><select id="mu-rank" class="b"><option value="750000">Only the biggest hits</option><option value="650000">Big hits</option><option value="550000">Well-known songs</option><option value="450000">Wider mix</option></select></div>
+        <label>Explicit songs</label><div><input type="checkbox" id="mu-clean"> leave them out</div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="b primary" id="mu-save">Save &amp; reshuffle</button><button class="b" id="mu-rebuild">Look up popularity again</button><span class="m" id="mu-msg"></span></div>
+    </div>
+    <div class="card" style="margin-top:12px"><table><thead><tr><th>#</th><th>Song</th><th>Year</th><th>Popularity</th><th></th></tr></thead><tbody id="mu-list"></tbody></table></div>
+    <audio id="mu-audio" preload="none"></audio>
   </section>
 
   <section class="tab" id="t-activity">
@@ -300,7 +317,34 @@ $('#lid-sync').onclick = () => api('api/lidarr-sync', {method:'POST'});
 $('#org-preview').onclick = async () => { $('#org-preview').disabled = true; $('#org-preview').textContent = 'Scanning…'; try { renderPreview(await api('api/organize/preview', {method:'POST'})); } finally { $('#org-preview').disabled = false; $('#org-preview').textContent = 'Preview cleanup'; } };
 $('#org-run').onclick = async () => { await api('api/organize/run', {method:'POST'}); overview(); };
 $('#ke-scan').onclick = () => api('api/scan', {method:'POST'});
-async function load() { await overview(); if (tab==='requests') loadReqs(); if (tab==='wanted') loadWanted(); if (tab==='activity') loadEvents(); if (tab==='artists') loadArtists(); if (tab==='settings') loadSettings(); }
+async function loadMusic() {
+  const r = await api('api/ambient'), s = S.settings || {};
+  const decades = {}; r.playlist.forEach(t => { if (t.year) { const d = Math.floor(t.year / 10) * 10; decades[d] = (decades[d] || 0) + 1; } });
+  const dtxt = Object.keys(decades).sort().map(d => `${String(d).slice(2)}s ${decades[d]}`).join(' · ');
+  $('#mu-state').innerHTML = (r.building ? `Looking up how popular each artist’s songs are… <b>${fmt(r.done)}</b> of <b>${fmt(r.total)}</b> artists. ` : '') +
+    `Plays on the player when nobody is singing. Songs stream straight from the music library and are converted as they play — nothing is copied. ` +
+    `<b>${fmt(r.playlist.length)}</b> songs by <b>${fmt(new Set(r.playlist.map(t => t.artist)).size)}</b> artists, from <b>${fmt(r.matched)}</b> well-known songs found in <b>${fmt(r.artists_checked)}</b> artists.` + (dtxt ? `<div style="margin-top:6px">By decade: ${dtxt}</div>` : '');
+  if (document.activeElement?.closest?.('#t-music .kv') == null) {
+    $('#mu-size').value = s.ambient_size; $('#mu-per').value = s.ambient_per_artist; $('#mu-rank').value = String(s.ambient_min_rank); $('#mu-clean').checked = !!s.ambient_clean;
+  }
+  const sig = r.playlist.map(t => t.id).join(',') + '|' + r.building;
+  if (sig === window._muSig) return;
+  window._muSig = sig;
+  $('#mu-list').innerHTML = r.playlist.length ? r.playlist.map((t, i) => `<tr><td class="m">${i + 1}</td><td><b>${esc(t.title)}</b><div class="m">${esc(t.artist)}${t.album ? ' · ' + esc(t.album) : ''}${t.explicit ? ' · explicit' : ''}</div></td><td class="m">${t.year || ''}</td><td><div class="bar" style="width:90px;margin-top:0"><div style="width:${Math.round(t.rank / 10000)}%"></div></div></td><td><button class="b" onclick="muPlay(${t.id}, this)">▶</button></td></tr>`).join('')
+    : `<tr><td colspan="5" class="m">${r.building ? 'Building the list — songs appear here as artists are looked up.' : 'No songs yet.'}</td></tr>`;
+}
+window.muPlay = (id, btn) => {
+  const a = $('#mu-audio');
+  if (a.dataset.id === String(id) && !a.paused) { a.pause(); btn.textContent = '▶'; return; }
+  document.querySelectorAll('#mu-list button').forEach(b => b.textContent = '▶');
+  a.src = 'public/ambient/' + id + '.mp3'; a.dataset.id = id; a.play(); btn.textContent = '❚❚';
+};
+$('#mu-save').onclick = async () => {
+  await api('api/settings', {method:'PUT', body:JSON.stringify({ambient_size:+$('#mu-size').value, ambient_per_artist:+$('#mu-per').value, ambient_min_rank:+$('#mu-rank').value, ambient_clean:$('#mu-clean').checked})});
+  await overview(); loadMusic(); $('#mu-msg').textContent = 'Saved'; setTimeout(() => $('#mu-msg').textContent = '', 2000);
+};
+$('#mu-rebuild').onclick = async () => { await api('api/ambient/rebuild', {method:'POST'}); $('#mu-msg').textContent = 'Starting — this takes a few minutes'; setTimeout(loadMusic, 3000); };
+async function load() { await overview(); if (tab==='requests') loadReqs(); if (tab==='wanted') loadWanted(); if (tab==='activity') loadEvents(); if (tab==='artists') loadArtists(); if (tab==='settings') loadSettings(); if (tab==='music') loadMusic(); }
 show();
 </script>
 <script>

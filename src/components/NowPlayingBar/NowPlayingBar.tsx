@@ -1,3 +1,4 @@
+import { singersLabel } from 'lib/singersLabel'
 // Baylor Lab: desktop now-playing bar (singer, song, progress, controls)
 import React, { useEffect } from 'react'
 import openPlayerWindow from 'lib/openPlayerWindow'
@@ -74,7 +75,7 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
                   <div className={styles.sub}>
                     {curArtist}
                     <span className={styles.dot}>·</span>
-                    <span className={styles.singer}>{curItem.userDisplayName}</span>
+                    <span className={styles.singer}>{singersLabel(curItem)}</span>
                   </div>
                 </div>
               </>
@@ -89,7 +90,7 @@ const NowPlayingBar = ({ ref }: { ref?: React.Ref<HTMLDivElement> }) => {
                           {'Up next: '}
                           {nextSong.title}
                           <span className={styles.dot}>·</span>
-                          <span className={styles.singer}>{next.userDisplayName}</span>
+                          <span className={styles.singer}>{singersLabel(next)}</span>
                         </>
                       )
                     : 'The queue is empty'}

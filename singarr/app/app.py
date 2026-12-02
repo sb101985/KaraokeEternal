@@ -12,13 +12,14 @@ import xml.etree.ElementTree as ET
 from contextlib import contextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 import organizer as org
 import youtube as yt
 import artists as am
 import images as ai
+import ambient
 import names
 from names import build_name, folder_name, song_key, clean_part
 
@@ -44,6 +45,10 @@ DEFAULTS = {
     'request_rate_per_hour': 12,
     'artist_fix': True,         # standardize artist names (Lidarr, then MusicBrainz)
     'other_channels': True,     # use clear karaoke matches from channels outside the trusted list
+    'ambient_size': 300,        # background music: songs in the mix
+    'ambient_per_artist': 2,    # ...at most this many from one artist
+    'ambient_min_rank': 550000, # ...Deezer popularity (0-1,000,000) a song needs
+    'ambient_clean': False,     # ...leave out explicit songs
 }
 SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
 
@@ -434,6 +439,30 @@ def picture_worker():
         time.sleep(4 * 3600)
 
 
+AMBIENT = {'building': False, 'done': 0, 'total': 0, 'built': None}
+
+
+def ambient_worker():
+    """Background-music lookups: everything once, then new or stale artists daily."""
+    time.sleep(60)
+    while True:
+        try:
+            ambient.build(db, log, AMBIENT)
+        except Exception as e:
+            AMBIENT['building'] = False
+            log('error', 'background music', None, str(e)[:300])
+        STATE['ambient_rebuild'] = False
+        for _ in range(24 * 360):
+            if STATE.get('ambient_rebuild'):
+                break
+            time.sleep(10)
+
+
+def ambient_list():
+    return ambient.playlist(db, size=setting('ambient_size'), per_artist=setting('ambient_per_artist'),
+                            min_rank=setting('ambient_min_rank'), clean=setting('ambient_clean'))
+
+
 def artist_worker():
     """MusicBrainz lookups, one per second at most, in the background."""
     try:
@@ -569,6 +598,35 @@ def artist_image(name: str, size: str = ''):
 @app.post('/api/artist-image/forget')
 async def artist_image_forget(req: Request):
     IMAGES.forget(str((await req.json()).get('name', '')))
+    return {'ok': True}
+
+
+@app.get('/public/ambient/playlist')
+def ambient_playlist():
+    return [{k: t[k] for k in ('id', 'artist', 'title', 'year')} for t in ambient_list()]
+
+
+@app.get('/public/ambient/{tid}.mp3')
+def ambient_track(tid: int):
+    p = ambient.track_path(db, tid)
+    if not p:
+        raise HTTPException(404)
+    return StreamingResponse(ambient.stream(p), media_type='audio/mpeg', headers={'Cache-Control': 'no-store'})
+
+
+@app.get('/api/ambient')
+def ambient_info():
+    with db() as c:
+        matched = c.execute('SELECT COUNT(*) FROM ambient_tracks').fetchone()[0]
+        artists = c.execute('SELECT COUNT(*) FROM ambient_artists').fetchone()[0]
+    return {**AMBIENT, 'matched': matched, 'artists_checked': artists, 'playlist': ambient_list()}
+
+
+@app.post('/api/ambient/rebuild')
+def ambient_rebuild():
+    with db() as c:
+        c.execute('UPDATE ambient_artists SET checked=0')
+    STATE['ambient_rebuild'] = True
     return {'ok': True}
 
 
@@ -857,3 +915,4 @@ IMAGES = ai.ArtistImages(db, DATA, MAPPER.canonical)
 threading.Thread(target=worker, daemon=True).start()
 threading.Thread(target=artist_worker, daemon=True).start()
 threading.Thread(target=picture_worker, daemon=True).start()
+threading.Thread(target=ambient_worker, daemon=True).start()

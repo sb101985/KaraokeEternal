@@ -1,3 +1,4 @@
+import { singersLabel } from 'lib/singersLabel'
 import React, { useState, useEffect, useRef } from 'react'
 import { CSSTransition } from 'react-transition-group'
 import UserImage from 'components/UserImage/UserImage'
@@ -55,7 +56,7 @@ const UpNow = ({ queueItem }: UpNowProps) => {
           />
           <div className={styles.label}>Now singing</div>
           <div className={styles.user}>
-            {queueItem.userDisplayName}
+            {singersLabel(queueItem)}
           </div>
           <div className={styles.song}>
             {queueItem.title}

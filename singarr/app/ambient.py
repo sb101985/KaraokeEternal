@@ -1,0 +1,185 @@
+"""Background music for the player: the best-known songs in the music library, well mixed.
+
+Popularity comes from Deezer (each artist's top tracks, ranked by plays). Nothing is copied:
+songs are converted for the browser while they play.
+"""
+import json
+import os
+import random
+import re
+import subprocess
+import time
+import urllib.parse
+
+from images import _get
+from names import loose
+
+MUSIC = os.environ.get('MUSIC', '/media/Music')
+AUDIO = ('.m4a', '.flac', '.mp3', '.ogg', '.opus', '.aac', '.wav')
+REFRESH_DAYS = 14
+
+_TRACK = re.compile(r' - (?:\d{1,2}-)?\d{1,3} - (.+)$')
+_YEAR = re.compile(r'\((\d{4})\)\s*$')
+_EXTRA = re.compile(r'\s*[\(\[][^)\]]*(remaster|version|edit|mix|mono|stereo|live|single|deluxe|bonus|feat|explicit|clean|radio)[^)\]]*[\)\]]', re.I)
+
+
+def title_key(t):
+    t = _EXTRA.sub('', t)
+    t = re.sub(r'\s+-\s+(\d{4} )?remaster.*$', '', t, flags=re.I)
+    return loose(t)
+
+
+def _init(db):
+    with db() as c:
+        c.execute('CREATE TABLE IF NOT EXISTS ambient_artists(folder TEXT PRIMARY KEY, deezer_id INTEGER, '
+                  'fans INTEGER, checked REAL)')
+        c.execute('CREATE TABLE IF NOT EXISTS ambient_tracks(id INTEGER PRIMARY KEY, folder TEXT, artist TEXT, '
+                  'title TEXT, album TEXT, year INTEGER, rank INTEGER, explicit INTEGER, path TEXT UNIQUE)')
+
+
+def _local_tracks(folder):
+    """{title_key: (path, title, album, year)} for one artist folder; the earliest album wins."""
+    out = {}
+    base = os.path.join(MUSIC, folder)
+    try:
+        albums = sorted(os.listdir(base))
+    except OSError:
+        return out
+    for album in albums:
+        apath = os.path.join(base, album)
+        if not os.path.isdir(apath):
+            continue
+        m = _YEAR.search(album)
+        year = int(m.group(1)) if m else None
+        album_name = _YEAR.sub('', album).strip()
+        for root, _, files in os.walk(apath):
+            for f in files:
+                stem, ext = os.path.splitext(f)
+                if ext.lower() not in AUDIO:
+                    continue
+                m = _TRACK.search(stem)
+                title = m.group(1) if m else stem
+                k = title_key(title)
+                if k and (k not in out or (year and out[k][3] and year < out[k][3])):
+                    out[k] = (os.path.join(root, f), title, album_name, year)
+    return out
+
+
+def _deezer_artist(name):
+    data = json.loads(_get('https://api.deezer.com/search/artist?' + urllib.parse.urlencode({'q': name, 'limit': 8})))
+    k = loose(name)
+    hits = [a for a in data.get('data', []) if loose(a.get('name', '')) == k]
+    if not hits:
+        return None, 0
+    best = max(hits, key=lambda a: a.get('nb_fan') or 0)
+    return best['id'], best.get('nb_fan') or 0
+
+
+def _deezer_top(aid, limit=15):
+    data = json.loads(_get(f'https://api.deezer.com/artist/{aid}/top?limit={limit}'))
+    return data.get('data', [])
+
+
+def build(db, log, state):
+    """Look up every artist (re-checking after REFRESH_DAYS) and rebuild the track list."""
+    _init(db)
+    try:
+        folders = sorted(f for f in os.listdir(MUSIC) if os.path.isdir(os.path.join(MUSIC, f)))
+    except OSError as e:
+        log('error', 'background music', None, f'music library not found: {e}')
+        return
+    state.update(building=True, done=0, total=len(folders))
+    stale = time.time() - REFRESH_DAYS * 86400
+    with db() as c:
+        checked = {r['folder']: r['checked'] for r in c.execute('SELECT folder, checked FROM ambient_artists')}
+    added = 0
+    for i, folder in enumerate(folders):
+        state['done'] = i
+        if checked.get(folder, 0) > stale:
+            continue
+        try:
+            aid, fans = _deezer_artist(folder)
+            rows = []
+            if aid:
+                local = _local_tracks(folder)
+                seen = set()
+                for t in _deezer_top(aid):
+                    k = title_key(t.get('title_short') or t.get('title') or '')
+                    if k in local and k not in seen:
+                        seen.add(k)
+                        p, title, album, year = local[k]
+                        rows.append((folder, folder, title, album, year, int(t.get('rank') or 0),
+                                     int(bool(t.get('explicit_lyrics'))), p))
+            with db() as c:
+                c.execute('DELETE FROM ambient_tracks WHERE folder=?', (folder,))
+                c.executemany('INSERT OR REPLACE INTO ambient_tracks(folder, artist, title, album, year, rank, explicit, path) '
+                              'VALUES (?,?,?,?,?,?,?,?)', rows)
+                c.execute('INSERT OR REPLACE INTO ambient_artists VALUES (?,?,?,?)', (folder, aid, fans, time.time()))
+            added += len(rows)
+        except Exception as e:  # one bad artist shouldn't stop the rest
+            log('error', f'background music: {folder}', None, str(e)[:200])
+            time.sleep(2)
+    state.update(building=False, done=len(folders), built=time.time())
+    log('ambient', 'background music', None, f'checked {len(folders)} artists, {added} songs matched')
+
+
+def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False):
+    """The best-known songs, at most `per_artist` each, shuffled so artists and decades mix."""
+    _init(db)
+    with db() as c:
+        rows = [dict(r) for r in c.execute(
+            'SELECT id, artist, title, album, year, rank, explicit FROM ambient_tracks WHERE rank >= ? '
+            + ('AND explicit = 0 ' if clean else '') + 'ORDER BY rank DESC', (min_rank,))]
+    picked, per = [], {}
+    for r in rows:
+        if per.get(r['artist'], 0) >= per_artist:
+            continue
+        per[r['artist']] = per.get(r['artist'], 0) + 1
+        picked.append(r)
+        if len(picked) >= size:
+            break
+    return mix(picked)
+
+
+def mix(tracks, gap=12, seed=None):
+    """Shuffle, keeping the same artist at least `gap` songs apart and avoiding runs of one decade."""
+    rnd = random.Random(seed)
+    pool = tracks[:]
+    rnd.shuffle(pool)
+    out = []
+    while pool:
+        recent = {t['artist'] for t in out[-gap:]}
+        last_dec = [(t['year'] or 0) // 10 for t in out[-2:]]
+        pick = None
+        for j, t in enumerate(pool):
+            if t['artist'] in recent:
+                continue
+            if len(last_dec) == 2 and last_dec[0] == last_dec[1] == (t['year'] or 0) // 10 and t['year']:
+                continue
+            pick = j
+            break
+        if pick is None:
+            pick = next((j for j, t in enumerate(pool) if t['artist'] not in recent), 0)
+        out.append(pool.pop(pick))
+    return out
+
+
+def track_path(db, tid):
+    with db() as c:
+        r = c.execute('SELECT path FROM ambient_tracks WHERE id=?', (tid,)).fetchone()
+    return r['path'] if r and os.path.isfile(r['path']) else None
+
+
+def stream(path):
+    """Convert to MP3 on the fly (no copy is kept)."""
+    proc = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', path, '-vn', '-map', '0:a:0', '-c:a', 'libmp3lame',
+                             '-b:a', '192k', '-f', 'mp3', 'pipe:1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        while True:
+            chunk = proc.stdout.read(64 * 1024)
+            if not chunk:
+                break
+            yield chunk
+    finally:
+        proc.kill()
+        proc.wait()

@@ -355,6 +355,7 @@ const DesktopLibrary = () => {
     return [
       { label: isAdmin ? 'Add to queue…' : 'Add to queue', hint: 'Enter', disabled: busy, onSelect: () => queue(songId) },
       ...(isAdmin ? [{ label: 'Add to queue for me', disabled: busy, onSelect: () => dispatch(queueSong(songId)) }] : []),
+      { label: isAdmin ? 'Add as a duet…' : 'Sing it as a duet…', disabled: busy, onSelect: () => openQueueSinger({ songId, duet: true }) },
       { label: starredSet.has(songId) ? 'Unstar' : 'Star', hint: 'S', onSelect: () => star(songId) },
       { label: '', separator: true },
       ...(index.membersOf[song.artistId] ?? [song.artistId]).map(aid => ({

@@ -32,6 +32,7 @@ export interface QueueItem {
   userDateUpdated: number
   userDisplayName: string
   singerName?: string | null // Baylor Lab: typed singer name that overrides the user's name
+  duetName?: string | null // Baylor Lab: second singer of a duet
   mediaType: 'cdg' | 'mp4'
   isOptimistic?: false
   isVideoKeyingEnabled: boolean

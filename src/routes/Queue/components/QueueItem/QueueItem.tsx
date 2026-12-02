@@ -11,7 +11,7 @@ import { requestPlayNext, requestReplay } from 'store/modules/status'
 import { showSongInfo } from 'store/modules/songInfo'
 import { toggleSongStarred } from 'store/modules/userStars'
 import { showErrorMessage } from 'store/modules/ui'
-import { queueSong, removeItem, setSinger } from '../../modules/queue'
+import { queueSong, removeItem, setDuet, setSinger } from '../../modules/queue'
 import SingerModal from '../SingerModal/SingerModal'
 import styles from './QueueItem.css'
 
@@ -41,6 +41,7 @@ interface QueueItemProps {
   title: string
   userDateUpdated: number
   userDisplayName: string
+  duetName?: string | null
   userId: number
   wait?: string
   // actions
@@ -79,6 +80,7 @@ const QueueItem = ({
 }: QueueItemProps) => {
   const [expanded, setExpanded] = useState(false)
   const [isSingerOpen, setIsSingerOpen] = useState(false)
+  const singers = duetName ? `${userDisplayName} & ${duetName}` : userDisplayName
   const isAdmin = useAppSelector(state => state.user.isAdmin)
   const longPressActiveRef = useRef(false)
   const dispatch = useAppDispatch()
@@ -174,21 +176,21 @@ const QueueItem = ({
             <div className={styles.title}>{title}</div>
             <div className={styles.artist}>{artist}</div>
           </div>
-          {isAdmin && !isPlayed
+          {(isAdmin || isOwner) && !isPlayed
             ? (
                 <button
                   type='button'
                   className={clsx(styles.user, styles.userBtn, isOwner && styles.isOwner)}
                   onClick={() => setIsSingerOpen(true)}
-                  title='Change who’s singing'
+                  title={isAdmin ? 'Change who’s singing' : 'Make it a duet'}
                 >
-                  {userDisplayName}
-                  <span className={styles.userEdit} aria-hidden>✎</span>
+                  {singers}
+                  <span className={styles.userEdit} aria-hidden>{isAdmin ? '✎' : '+'}</span>
                 </button>
               )
             : (
                 <div className={clsx(styles.user, isOwner && styles.isOwner)}>
-                  {userDisplayName}
+                  {singers}
                 </div>
               )}
         </div>
@@ -297,11 +299,16 @@ const QueueItem = ({
 
       {isSingerOpen && (
         <SingerModal
-          onPick={choice => dispatch(setSinger({ queueId, ...choice }))}
+          onPick={(choice, duet) => {
+            if (choice) dispatch(setSinger({ queueId, ...choice }))
+            if (duet !== undefined && (duet ?? null) !== duetName) dispatch(setDuet({ queueId, name: duet ?? null }))
+          }}
           title={title}
           artist={artist}
+          mode={isAdmin ? 'singer' : 'partner'}
           currentName={userDisplayName}
           currentUserId={userId}
+          currentDuet={duetName}
           onClose={() => setIsSingerOpen(false)}
         />
       )}
