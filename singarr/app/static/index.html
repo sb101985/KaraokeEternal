@@ -243,7 +243,7 @@ function renderActivity(o) {
   } else {
     const s = o.settings, capped = o.downloads_today >= s.daily_cap;
     const wait = o.next_fill ? o.next_fill - o.now : null;
-    const line = !s.fill_enabled ? 'Gradual fill is off (Settings)' : capped ? `Daily cap of ${s.daily_cap} reached — resumes tomorrow` :
+    const line = !s.fill_enabled ? 'Gradual fill is off (Settings)' : capped ? `Daily cap of ${s.daily_cap} reached — resumes tomorrow` : o.downloads_today >= (o.fill_allowance ?? Infinity) ? `Pacing ${s.daily_cap} a day evenly — ${o.downloads_today} so far, more shortly` :
       (wait != null && wait > 0 ? `Next search in ${mmss(wait)}` : 'Next search any moment');
     el.innerHTML = `<div class="a-main"><div class="a-label">Waiting</div><div class="a-title">${line}</div>
       <div class="a-sub">${o.up_next ? 'Up next: ' + esc(o.up_next) : 'The wanted list is empty'}</div></div>

@@ -39,7 +39,7 @@ DEFAULTS = {
     'fill_enabled': True,
     'lidarr_enabled': True,
     'fill_minutes': 4,          # one wanted search every N minutes
-    'daily_cap': 120,           # fill downloads per day (guest requests don't count)
+    'daily_cap': 500,           # fill downloads per day, spread evenly (guest requests don't count)
     'per_artist': 3,            # songs per Lidarr artist per rotation
     'auto_organize': False,     # turned on after the first full cleanup
     'organize_minutes': 30,
@@ -260,6 +260,16 @@ def downloads_today():
     start = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0, 0, 0, -1))
     with db() as c:
         return c.execute("SELECT COUNT(*) FROM downloads WHERE ts>=? AND origin!='request'", (start,)).fetchone()[0]
+
+
+def fill_allowance():
+    """How many fill downloads may have happened by now today: the daily cap spread evenly over the
+    day (plus a little headroom), so it doesn't use the whole day's allowance overnight and then sit
+    idle — and goes easier on YouTube."""
+    t = time.localtime()
+    elapsed = t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec
+    cap = setting('daily_cap')
+    return min(cap, int(cap * elapsed / 86400) + 15)
 
 
 def lib_dest(artist, title, brand):
@@ -484,7 +494,7 @@ def _fill(w, trusted):
         got = 0
         found = yt.find_artist_songs(w['artist'], trusted, allow_other=setting('other_channels'))
         for a, t, e in found:
-            if got >= setting('per_artist') or downloads_today() >= setting('daily_cap'):
+            if got >= setting('per_artist') or downloads_today() >= fill_allowance():
                 break
             if have(a, t):
                 continue
@@ -737,7 +747,7 @@ def worker():
                 continue
             STATE['next_fill'] = last_fill + setting('fill_minutes') * 60 if setting('fill_enabled') else None
             if setting('fill_enabled') and now - last_fill > setting('fill_minutes') * 60 \
-                    and downloads_today() < setting('daily_cap') and not STATE['organizing']:
+                    and downloads_today() < fill_allowance() and not STATE['organizing']:
                 last_fill = now
                 if not fill_tick():
                     last_fill = 0  # nothing went to YouTube (already in the library): straight on to the next one
@@ -922,7 +932,7 @@ def overview():
               c.execute('SELECT source, status, COUNT(*) n FROM wanted GROUP BY source, status')}
         dl = c.execute('SELECT COUNT(*) FROM downloads').fetchone()[0]
     return {'songs': STATE['songs'], 'artists': STATE['artists'], 'unparsed': STATE['unparsed'],
-            'requests': rc, 'wanted': wc, 'downloads_total': dl, 'downloads_today': downloads_today(),
+            'requests': rc, 'wanted': wc, 'downloads_total': dl, 'downloads_today': downloads_today(), 'fill_allowance': fill_allowance(),
             'busy': STATE['busy'], 'last_organize': STATE['last_organize'],
             'last_organize_result': STATE['last_organize_result'], 'preview': STATE['preview'],
             'last_error': STATE['last_error'], 'settings': {k: setting(k) for k in DEFAULTS},
