@@ -268,10 +268,12 @@ const SearchResults = ({ ui }: SearchResultsProps) => {
   // Baylor Lab: song titles / artists / both, as chosen under the search box
   const scope = useSearchScope()
   const scopedIds = useScopedSongs(scope, filterStr, bothResult)
+  // (with the star filter on, only starred songs; otherwise your starred songs first)
   const songsResult = useMemo(() => {
-    if (scopedIds === bothResult || !filterStarred) return scopedIds
     const starred = new Set(starredSongs)
-    return scopedIds.filter(id => starred.has(id))
+    if (filterStarred) return scopedIds === bothResult ? scopedIds : scopedIds.filter(id => starred.has(id))
+    if (!starred.size) return scopedIds
+    return [...scopedIds.filter(id => starred.has(id)), ...scopedIds.filter(id => !starred.has(id))]
   }, [scopedIds, bothResult, filterStarred, starredSongs])
   const starredSongCounts = useAppSelector(state => state.starCounts.songs)
   const isAdmin = useAppSelector(state => state.user.isAdmin)

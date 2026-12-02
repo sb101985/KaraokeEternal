@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import clsx from 'clsx'
 import SongList from '../SongList/SongList'
 import Icon from 'components/Icon/Icon'
@@ -34,6 +34,12 @@ const ArtistItem = ({
     upcomingSongs.has(songId) || currentSongId === songId,
   )
   const isChildStarred = artistSongIds.some(songId => starredSongs.includes(songId))
+  // Baylor Lab: your starred songs first
+  const songIds = useMemo(() => {
+    if (!isChildStarred) return artistSongIds
+    const starred = new Set(starredSongs)
+    return [...artistSongIds.filter(id => starred.has(id)), ...artistSongIds.filter(id => !starred.has(id))]
+  }, [artistSongIds, starredSongs, isChildStarred])
   const glow = useToggleAnimation(isChildUpcoming, styles.animateGlow)
 
   return (
@@ -55,7 +61,7 @@ const ArtistItem = ({
 
       {isExpanded && (
         <SongList
-          songIds={artistSongIds}
+          songIds={songIds}
           showArtist={false}
           groupArtistId={artistId}
         />
