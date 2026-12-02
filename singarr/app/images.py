@@ -1,4 +1,5 @@
-"""Artist pictures for the library list (Deezer's public API: no key, generous limits). Cached on disk."""
+"""Artist pictures for the library list (Deezer's public API: no key, generous limits; TheAudioDB for the
+artists Deezer doesn't carry, e.g. Charlie Rich or Bobby Vee). Cached on disk."""
 import json
 import os
 import re
@@ -16,6 +17,9 @@ RETRY_DAYS = 30       # look again for artists that had no picture
 _lock = threading.Lock()
 _key_locks = {}
 _last = [0.0]
+_adb_lock = threading.Lock()
+_adb_last = [0.0]
+ADB = 'https://www.theaudiodb.com/api/v1/json/123/search.php?'   # free public key: ~30 look-ups a minute
 
 
 def _get(url, timeout=10):
@@ -28,7 +32,25 @@ def _get(url, timeout=10):
     return urllib.request.urlopen(req, timeout=timeout).read()
 
 
+def _search_adb(name):
+    with _adb_lock:
+        wait = 2.1 - (time.time() - _adb_last[0])
+        if wait > 0:
+            time.sleep(wait)
+        _adb_last[0] = time.time()
+    data = json.loads(_get(ADB + urllib.parse.urlencode({'s': name})) or b'{}')
+    k = loose(name)
+    for a in data.get('artists') or []:
+        if loose(a.get('strArtist') or '') == k and a.get('strArtistThumb'):
+            return a['strArtistThumb'].replace('http://', 'https://') + '/small'
+    return None
+
+
 def _search(name):
+    return _search_deezer(name) or _search_adb(name)
+
+
+def _search_deezer(name):
     data = json.loads(_get('https://api.deezer.com/search/artist?' + urllib.parse.urlencode({'q': name, 'limit': 8})))
     k = loose(name)
     hits = [a for a in data.get('data', []) if loose(a.get('name', '')) == k
@@ -66,7 +88,7 @@ class ArtistImages:
                 with self.db() as c:
                     r = c.execute('SELECT url FROM artist_images WHERE key=?', (key,)).fetchone()
                 try:
-                    img = _get(r['url'].replace(f'{SIZE}x{SIZE}', '500x500'))
+                    img = _get(r['url'].replace(f'{SIZE}x{SIZE}', '500x500').replace('/small', '/medium'))
                     with open(pb + '.tmp', 'wb') as f:
                         f.write(img)
                     os.replace(pb + '.tmp', pb)
