@@ -1,10 +1,16 @@
 // Baylor Lab: a printable sign with the room's QR code, so it doesn't have to stay on the TV
-import qrcode from 'qrcode-generator'
 import { MARK } from 'components/Logo/mark'
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
 
-export default function printQRSign ({ url, roomName }: { url: string, roomName?: string }) {
+export default async function printQRSign ({ url, roomName }: { url: string, roomName?: string }) {
+  // open the window first (pop-up blockers allow it only straight from the click), fill it once the QR library loads
+  const win = window.open('', 'bl-qr-sign', 'popup=yes,width=900,height=1000')
+  if (!win) {
+    alert('Allow pop-ups for this site to print the sign.')
+    return
+  }
+  const { default: qrcode } = await import('qrcode-generator')
   const qr = qrcode(0, 'M')
   qr.addData(url)
   qr.make()
@@ -44,11 +50,6 @@ h1 { margin: 0; font-size: 44pt; font-weight: 800; letter-spacing: -0.01em;
 <script>window.onload = () => setTimeout(() => window.print(), 300)</script>
 </body></html>`
 
-  const win = window.open('', 'bl-qr-sign', 'popup=yes,width=900,height=1000')
-  if (!win) {
-    alert('Allow pop-ups for this site to print the sign.')
-    return
-  }
   win.document.open()
   win.document.write(html)
   win.document.close()

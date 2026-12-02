@@ -25,6 +25,7 @@ import roomsRouter from './Rooms/router.js'
 import userRouter from './User/router.js'
 import singarrProxy from './lib/singarrProxy.js'
 import pwa from './lib/pwa.js'
+import compressAndCache from './lib/compressAndCache.js'
 import pushQueuesAndLibrary from './lib/pushQueuesAndLibrary.js'
 import { Server as SocketIO } from 'socket.io'
 import socketActions from './socket.js'
@@ -113,6 +114,8 @@ async function serverWorker ({ env, startPathScanner, startFileScanner, stopPath
     io = new SocketIO(server, {
       path: urlPath + 'socket.io',
       serveClient: false,
+      // Baylor Lab: the library (18k songs) goes out as one big message; compress it
+      perMessageDeflate: { threshold: 4096 },
     })
 
     // socket.io attaches its own request/upgrade listeners to the http server,
@@ -277,6 +280,7 @@ async function serverWorker ({ env, startPathScanner, startFileScanner, stopPath
 
   app.use(koaFavicon(path.join(env.KES_PATH_ASSETS, 'favicon.ico')))
   app.use(koaRange)
+  app.use(compressAndCache(urlPath)) // Baylor Lab: smaller downloads, cached build files
   app.use(pwa(urlPath)) // Baylor Lab: installable app
   app.use(singarrProxy(urlPath, jwtKey)) // Baylor Lab: before the body parser so bodies stream through
   // Only /api routes ever read a body, so scope the parser there.

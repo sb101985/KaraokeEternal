@@ -3,11 +3,12 @@ import { Routes, Route, Navigate, useLocation } from 'react-router'
 import { useAppSelector } from 'store/hooks'
 import { isDesktopWidth } from 'store/modules/ui'
 
-import AccountView from 'routes/Account/views/AccountView'
 import LibraryView from 'routes/Library/views/LibraryView'
 import QueueView from 'routes/Queue/views/QueueView'
 
 const PlayerView = React.lazy(() => import('routes/Player/views/PlayerView'))
+// Baylor Lab: settings (and their drag-and-drop, image and QR libraries) load only when opened
+const AccountView = React.lazy(() => import('routes/Account/views/AccountView'))
 
 const AppRoutes = () => (
   <Routes>

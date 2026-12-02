@@ -44,7 +44,8 @@ let config = {
     },
   },
   output: {
-    filename: __DEV__ ? '[name].js' : '[name].[fullhash].js',
+    filename: __DEV__ ? '[name].js' : '[name].[contenthash].js',
+    chunkFilename: __DEV__ ? '[id].js' : '[id].[contenthash].js',
     path: path.join(baseDir, 'build', 'client'),
     clean: true,
   },
@@ -77,8 +78,8 @@ let config = {
     })),
     new CaseSensitivePathsPlugin(),
     new MiniCssExtractPlugin({
-      filename: __DEV__ ? '[name].css' : '[name].[fullhash].css',
-      chunkFilename: __DEV__ ? '[id].css' : '[id].[fullhash].css',
+      filename: __DEV__ ? '[name].css' : '[name].[contenthash].css',
+      chunkFilename: __DEV__ ? '[id].css' : '[id].[contenthash].css',
     }),
     __DEV__ && new webpack.HotModuleReplacementPlugin(),
     __DEV__ && new ReactRefreshWebpackPlugin({ overlay: { sockIntegration: 'whm' } }),

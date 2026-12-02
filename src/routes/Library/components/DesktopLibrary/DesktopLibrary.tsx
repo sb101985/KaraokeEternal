@@ -253,6 +253,13 @@ const DesktopLibrary = () => {
     return f ? index.result.filter(id => index.entities[id]?.name.toLowerCase().includes(f)) : index.result
   }, [index, artistFilter])
 
+  // folded once per library load, not on every keystroke (18k songs)
+  const foldedTitles = useMemo(() => new Map(songs.result.map(id => [id, fold(songs.entities[id]?.title ?? '')])), [songs])
+  const foldedArtists = useMemo(() => {
+    const byArtist = new Map(artists.result.map(id => [id, fold(artists.entities[id].name)]))
+    return new Map(songs.result.map(id => [id, byArtist.get(songs.entities[id]?.artistId) ?? '']))
+  }, [songs, artists])
+
   // songs for the middle pane
   const baseIds = useMemo(() => {
     if (isSearching && scope === 'both') return songsResult
@@ -260,9 +267,9 @@ const DesktopLibrary = () => {
       // Songs only / Artists only: every word must appear; matches at the start first
       const words = fold(query).split(' ').filter(Boolean)
       const hits: { id: number, rank: number }[] = []
+      const folded = scope === 'title' ? foldedTitles : foldedArtists
       songs.result.forEach((id) => {
-        const s = songs.entities[id]
-        const text = fold(scope === 'title' ? s.title : artists.entities[s.artistId]?.name ?? '')
+        const text = folded.get(id) ?? ''
         if (!words.every(w => text.includes(w))) return
         const q = words.join(' ')
         hits.push({ id, rank: text === q ? 0 : text.startsWith(q) ? 1 : text.includes(' ' + words[0]) ? 2 : 3 })
@@ -275,7 +282,7 @@ const DesktopLibrary = () => {
     const out: number[] = []
     artists.result.forEach(aid => artists.entities[aid].songIds.forEach(id => out.push(id)))
     return out
-  }, [isSearching, scope, query, songsResult, view, starredSongs, songs, artists, index])
+  }, [isSearching, scope, query, songsResult, view, starredSongs, songs, artists, index, foldedTitles, foldedArtists])
 
   const ids = useMemo(() => {
     if (!sort.key) return baseIds
@@ -339,8 +346,8 @@ const DesktopLibrary = () => {
     openMenuFor(e.clientX, e.clientY, index)
   }, [openMenuFor])
 
-  const menuItems = (index: number): MenuItem[] => {
-    const songId = ids[index]
+  const menuItems = (row: number): MenuItem[] => {
+    const songId = ids[row]
     const song = songs.entities[songId]
     if (!song) return []
     const busy = upcoming.has(songId) || current === songId
