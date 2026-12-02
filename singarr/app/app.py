@@ -53,7 +53,7 @@ DEFAULTS = {
     'ambient_min_bpm': 100,     # ...upbeat only: songs at least this fast (0 = any tempo)
     'plex_url': 'http://192.168.1.223:32400',  # Plex playlists as background music
     'plex_token': '',
-    'jobrunner_url': 'http://100.78.70.72:8899',  # Music Analysis (tempo/energy/mood) on the AI VM
+    'jobrunner_url': 'http://192.168.1.29:8899',  # Music Analysis (tempo/energy/mood) on the AI VM
 }
 SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
 
