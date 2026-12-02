@@ -38,8 +38,10 @@ def _search_adb(name):
         if wait > 0:
             time.sleep(wait)
         _adb_last[0] = time.time()
-    data = json.loads(_get(ADB + urllib.parse.urlencode({'s': name})) or b'{}')
     k = loose(name)
+    if k in ('variousartists', 'various', 'soundtrack', 'cast'):   # a stock placeholder, not a picture of anyone
+        return None
+    data = json.loads(_get(ADB + urllib.parse.urlencode({'s': name})) or b'{}')
     for a in data.get('artists') or []:
         if loose(a.get('strArtist') or '') == k and a.get('strArtistThumb'):
             return a['strArtistThumb'].replace('http://', 'https://') + '/small'
