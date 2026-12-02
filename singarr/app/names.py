@@ -150,6 +150,7 @@ def song_key(artist, title):
     t = EDIT_TAGS.sub('', title)
     t = re.split(r'\s+(?:feat\.|ft\.|featuring)\s+', t, maxsplit=1, flags=re.I)[0]
     t = re.sub(r'\(\s*\)', '', t)
+    t = re.sub(r'^(.+?),\s+(?:a|an|the)$', r'\1', t.strip(), flags=re.I)  # 'Letter, The' = 'The Letter'
     return '+'.join(members) + '|' + loose(t)
 
 
