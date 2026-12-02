@@ -1,67 +1,3 @@
-/* ---- bottom-bar button ---- */
-.pill {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 46px;
-  padding: 0 16px 0 6px;
-  border: 1px solid var(--glass-border-strong);
-  border-radius: 999px;
-  background: rgba(148, 163, 184, .06);
-  color: var(--color-gray-9);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color .15s, background .15s;
-
-  &:hover { border-color: rgba(125, 211, 252, .6); }
-}
-
-.pillOn {
-  border-color: rgba(125, 211, 252, .55);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .14), rgba(167, 139, 250, .14));
-}
-
-.pillIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(148, 163, 184, .14);
-
-  .pillOn & {
-    background: var(--accent-gradient, linear-gradient(135deg, #7dd3fc, #a78bfa));
-    color: #0a0f1c;
-  }
-}
-
-.pillText {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-
-  strong { font-size: 13px; font-weight: 700; }
-
-  span {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--color-gray-6);
-    font-size: 12px;
-  }
-}
-
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #3ecf8e;
-  box-shadow: 0 0 6px #3ecf8e;
-}
-
 /* ---- panel ---- */
 .modal {
   width: min(480px, 94vw);
@@ -247,4 +183,41 @@
   cursor: pointer;
 
   input { width: 18px; height: 18px; margin: 0; accent-color: #7dd3fc; }
+}
+
+/* ---- bottom-bar icon ---- */
+.iconBtn {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 50%;
+  background: rgba(148, 163, 184, .06);
+  color: var(--color-gray-9);
+  cursor: pointer;
+
+  &:hover { border-color: rgba(125, 211, 252, .6); }
+}
+
+.iconOn {
+  border-color: transparent;
+  background: var(--accent-gradient, linear-gradient(135deg, #7dd3fc, #a78bfa));
+  color: #0a0f1c;
+  box-shadow: 0 0 14px rgb(125 211 252 / 35%);
+}
+
+.iconDot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #0a0f1c;
+  border-radius: 50%;
+  background: #3ecf8e;
 }

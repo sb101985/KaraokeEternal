@@ -539,15 +539,25 @@ def ambient_list(source='popular', clean=None):
 
 
 def ambient_sources():
-    out = [{'id': 'popular', 'label': 'Popular mix', 'group': 'mix', 'count': len(ambient_list('popular'))}]
-    out += [{'id': i, 'label': label, 'group': 'mix', 'count': len(ambient_list(i))} for i, label, _, _ in ambient.DECADES]
+    """Plex playlists (the party mixes first) once Plex is set up; the built-in mixes until then."""
+    mixes = plex_mixes() if setting('plex_token') else {}
+    if not mixes:
+        out = [{'id': 'popular', 'label': 'Popular mix', 'group': 'mix', 'count': len(ambient_list('popular'))}]
+        out += [{'id': i, 'label': label, 'group': 'mix', 'count': len(ambient_list(i))} for i, label, _, _ in ambient.DECADES]
+        return out
     try:
-        ours = {m['plex_key'] for m in plex_mixes().values()}
-        out += [{'id': 'plex:' + p['key'], 'label': p['title'], 'group': 'plex', 'count': p['count']}
-                for p in plexlists.playlists(setting('plex_url'), setting('plex_token'))
-                if p['key'] not in ours and p['count']]
+        lists = plexlists.playlists(setting('plex_url'), setting('plex_token'))
     except Exception as e:
         log('error', 'Plex playlists', None, str(e)[:200])
+        return []
+    counts = {p['key']: p['count'] for p in lists}
+    order = list(MIX_TITLES)
+    out = [{'id': src, 'label': m['title'], 'group': 'party', 'count': counts.get(m['plex_key'], 0)}
+           for src, m in sorted(mixes.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 99)
+           if m['plex_key'] in counts]
+    ours = {m['plex_key'] for m in mixes.values()}
+    out += [{'id': 'plex:' + p['key'], 'label': p['title'], 'group': 'plex', 'count': p['count']}
+            for p in lists if p['key'] not in ours and p['count'] and p['title'] != 'Recently Played']
     return out
 
 

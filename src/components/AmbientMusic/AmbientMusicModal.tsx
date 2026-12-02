@@ -10,7 +10,7 @@ import { requestOptions } from 'store/modules/status'
 import { EXTRAS_DEFAULTS, type PlayerExtras } from 'shared/types'
 import styles from './AmbientMusic.css'
 
-interface Source { id: string, label: string, group: 'mix' | 'plex', count: number }
+interface Source { id: string, label: string, group: 'mix' | 'party' | 'plex', count: number }
 
 const AmbientMusicModal = ({ onClose }: { onClose: () => void }) => {
   const dispatch = useAppDispatch()
@@ -103,18 +103,27 @@ const AmbientMusicModal = ({ onClose }: { onClose: () => void }) => {
       <div className={styles.section}>Playlist</div>
       {sources === null && <p className={styles.next}>Loading playlists…</p>}
       {sources?.length === 0 && <p className={styles.next}>Singarr isn’t responding, so the playlists can’t be shown right now.</p>}
-      <div className={styles.sources}>{group('mix').map(renderSource)}</div>
+      {group('mix').length > 0 && <div className={styles.sources}>{group('mix').map(renderSource)}</div>}
+      {group('party').length > 0 && (
+        <>
+          <div className={styles.subsection}>Party mixes</div>
+          <div className={styles.sources}>{group('party').map(renderSource)}</div>
+        </>
+      )}
       {group('plex').length > 0 && (
         <>
-          <div className={styles.subsection}>From Plex</div>
+          <div className={styles.subsection}>Your Plex playlists</div>
           <div className={styles.sources}>{group('plex').map(renderSource)}</div>
         </>
       )}
       {sources !== null && sources.length > 0 && !hasPlex && (
         <p className={styles.hint}>To use your Plex playlists here, add a Plex token in Settings → Singarr → Settings.</p>
       )}
-      {current && current.group === 'mix' && (
-        <p className={styles.hint}>The best-known songs in your music library, by popularity, shuffled so artists and decades mix.</p>
+      {current && current.group !== 'plex' && (
+        <p className={styles.hint}>
+          Party mixes are the best-known songs in your music library, by popularity, mixed so artists and decades alternate.
+          {current.group === 'party' && ' They’re playlists in Plex too, so you can edit them there or play them in Plexamp.'}
+        </p>
       )}
 
       <div className={styles.section}>Options</div>

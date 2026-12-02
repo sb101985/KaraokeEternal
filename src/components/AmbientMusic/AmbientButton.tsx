@@ -16,18 +16,13 @@ const AmbientButton = () => {
   return (
     <button
       type='button'
-      className={clsx(styles.pill, on && styles.pillOn)}
+      className={clsx(styles.iconBtn, on && styles.iconOn)}
       onClick={openAmbientMusic}
-      title={on && status.ambientNow ? `Background music: ${status.ambientNow}` : 'Background music between singers'}
+      aria-label={`Background music: ${state}`}
+      title={on && status.ambientNow ? `Background music: ${status.ambientNow}` : `Background music (${state.toLowerCase()})`}
     >
-      <span className={styles.pillIcon}><NavIcon name='library' size={16} /></span>
-      <span className={styles.pillText}>
-        <strong>Background music</strong>
-        <span>
-          {on && <i className={styles.dot} />}
-          {state}
-        </span>
-      </span>
+      <NavIcon name='library' size={18} />
+      {on && <i className={styles.iconDot} />}
     </button>
   )
 }
