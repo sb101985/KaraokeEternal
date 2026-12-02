@@ -1,6 +1,4 @@
 // Baylor Lab: list collaborations under each artist — "50 Cent & Eminem" shows under 50 Cent and Eminem.
-// A duo/group with 3+ songs of its own keeps its own entry too ("Sonny & Cher"), unless every member
-// already has an entry or is clearly a person ("Willie Nelson & Waylon Jennings" lists under each).
 // Featured artists (feat./ft./featuring) are always split out. "&", "and", "x", "+", "," and "with" split
 // only when at least one part is already an artist on its own (or is one through another
 // collaboration: "David Guetta & Afrojack" makes Afrojack an artist, so "Afrojack & Eva Simons"
@@ -55,12 +53,10 @@ const getArtists = (state: RootState) => state.artists
 
 const getArtistIndex = createSelector([getArtists], (artists): ArtistIndex => {
   const known = new Set<string>()
-  const solo = new Set<string>() // artists in the library under their own name
   const byKey = new Map<string, number>()
   artists.result.forEach((id) => {
     const k = key(artists.entities[id].name)
     known.add(k)
-    solo.add(k)
     if (!byKey.has(k)) byKey.set(k, id)
   })
   // people who only appear in collaborations count as known once a split reveals them
@@ -94,12 +90,7 @@ const getArtistIndex = createSelector([getArtists], (artists): ArtistIndex => {
   artists.result.forEach((id) => {
     const a = artists.entities[id]
     const parts = splitArtists(a.name, known)
-    // an act with several songs of its own (Sonny & Cher) keeps its entry as well
-    const keepWhole = a.songIds.length >= 3 && !FEAT.test(a.name)
-      && !parts.every(p => solo.has(key(p))) && !parts.every(looksLikePerson)
-    const targets = parts.length > 1
-      ? [...parts.map(ensure), ...(keepWhole ? [ensure(a.name)] : [])]
-      : [ensure(a.name)]
+    const targets = parts.length > 1 ? parts.map(ensure) : [ensure(a.name)]
     membersOf[id] = targets
     targets.forEach((t) => {
       a.songIds.forEach((s) => {
