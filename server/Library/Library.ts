@@ -165,6 +165,13 @@ class Library {
 
       if (row) {
         log.debug('matched artist: %s', row.name)
+        // Baylor Lab: a renamed file ('Weeknd, The' -> 'The Weeknd') matches the old entry by its
+        // normalized name; show the spelling the files use now
+        if (parsed.artist && row.name !== parsed.artist) {
+          const upd = sql`UPDATE artists SET name = ${parsed.artist} WHERE artistId = ${row.artistId}`
+          db.run(String(upd), upd.parameters)
+          row.name = parsed.artist
+        }
         match.artistId = row.artistId
         match.artist = row.name
         match.artistNorm = row.nameNorm
@@ -202,6 +209,11 @@ class Library {
 
       if (row) {
         log.debug('matched song: %s', row.title)
+        if (parsed.title && row.title !== parsed.title) { // Baylor Lab: same for corrected titles
+          const upd = sql`UPDATE songs SET title = ${parsed.title} WHERE songId = ${row.songId}`
+          db.run(String(upd), upd.parameters)
+          row.title = parsed.title
+        }
         match.songId = row.songId
         match.title = row.title
         match.titleNorm = row.titleNorm

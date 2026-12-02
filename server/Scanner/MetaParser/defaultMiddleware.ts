@@ -3,7 +3,7 @@ const m = new Map()
 export default m
 
 // Baylor Lab: bump when the parsing below changes, so the next scan re-reads every file
-export const PARSER_REV = 2
+export const PARSER_REV = 3
 
 // ----------------------
 // begin middleware stack
