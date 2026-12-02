@@ -53,6 +53,7 @@ DEFAULTS = {
     'ambient_min_bpm': 100,     # ...upbeat only: songs at least this fast (0 = any tempo)
     'plex_url': 'http://192.168.1.223:32400',  # Plex playlists as background music
     'plex_token': '',
+    'jobrunner_url': 'http://100.78.70.72:8899',  # Music Analysis (tempo/energy/mood) on the AI VM
 }
 SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
 
@@ -453,6 +454,8 @@ def ambient_worker():
         try:
             if ambient.build(db, log, AMBIENT):  # new songs or tempos: rewrite the Plex mixes
                 STATE['plex_sync'] = True
+            if ambient.sync_features(db, setting('jobrunner_url'), log):  # newly analysed songs
+                STATE['plex_sync'] = True
         except Exception as e:
             AMBIENT['building'] = False
             log('error', 'background music', None, str(e)[:300])
@@ -515,6 +518,16 @@ def ambient_local(source='popular', clean=False):
                                 clean=clean, years=years, min_bpm=setting('ambient_min_bpm'))
     return ambient.playlist(db, size=setting('ambient_size'), per_artist=setting('ambient_per_artist'),
                             min_rank=setting('ambient_min_rank'), clean=clean, min_bpm=setting('ambient_min_bpm'))
+
+
+def _daily_features():
+    while True:
+        time.sleep(6 * 3600)
+        try:
+            if ambient.sync_features(db, setting('jobrunner_url'), log) > 50:
+                STATE['plex_sync'] = True
+        except Exception as e:
+            log('error', 'music analysis', None, str(e)[:200])
 
 
 def _explicit_paths():
@@ -731,6 +744,13 @@ def ambient_info():
     pl = [{k: v for k, v in t.items() if k != 'path'} for t in ambient_local('popular', setting('ambient_clean'))]
     return {**AMBIENT, 'matched': matched, 'artists_checked': artists, 'playlist': pl,
             'plex': bool(setting('plex_token')), 'plex_mixes': [{'title': m['title'], 'synced': m['synced']} for m in plex_mixes().values()]}
+
+
+@app.get('/api/ambient/ranks')
+def ambient_ranks():
+    """How well-known each matched song is (for the Job Runner's Music Analysis and Playlist Builder)."""
+    with db() as c:
+        return [dict(r) for r in c.execute('SELECT path, rank, explicit, bpm FROM ambient_tracks')]
 
 
 @app.post('/api/ambient/plex-sync')
@@ -1033,3 +1053,4 @@ threading.Thread(target=worker, daemon=True).start()
 threading.Thread(target=artist_worker, daemon=True).start()
 threading.Thread(target=picture_worker, daemon=True).start()
 threading.Thread(target=ambient_worker, daemon=True).start()
+threading.Thread(target=_daily_features, daemon=True).start()

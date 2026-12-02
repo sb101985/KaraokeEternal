@@ -10,6 +10,7 @@ import re
 import subprocess
 import time
 import urllib.parse
+import urllib.request
 
 from images import _get
 from names import loose
@@ -34,6 +35,8 @@ def _init(db):
     with db() as c:
         c.execute('CREATE TABLE IF NOT EXISTS ambient_artists(folder TEXT PRIMARY KEY, deezer_id INTEGER, '
                   'fans INTEGER, checked REAL)')
+        c.execute('CREATE TABLE IF NOT EXISTS track_features(path TEXT PRIMARY KEY, bpm REAL, energy REAL, upbeat REAL, '
+                  'dance REAL, party REAL, happy REAL, sad REAL, relaxed REAL)')
         c.execute('CREATE TABLE IF NOT EXISTS ambient_meta(k TEXT PRIMARY KEY, v INTEGER)')
         v = c.execute("SELECT v FROM ambient_meta WHERE k='version'").fetchone()
         if (v[0] if v else 0) < VERSION:  # matching rules changed: look everyone up again
@@ -203,6 +206,33 @@ DECADES = [  # (id, label, from, to)
 ]
 
 
+UPBEAT_FOR_BPM = {100: 0.45, 115: 0.6}   # the Tempo setting, as an upbeat score from Music Analysis
+
+
+def sync_features(db, url, log):
+    """Tempo/energy/mood for every song, from the Job Runner's Music Analysis (AI VM). Returns rows changed."""
+    if not url:
+        return 0
+    try:
+        req = urllib.request.Request(url.rstrip('/') + '/api/music/tracks')
+        with urllib.request.urlopen(req, timeout=120) as f:
+            rows = json.load(f).get('tracks', [])
+    except Exception as e:
+        log('error', 'music analysis', None, f'Job Runner not reachable: {str(e)[:150]}')
+        return 0
+    with db() as c:
+        c.execute('CREATE TABLE IF NOT EXISTS track_features(path TEXT PRIMARY KEY, bpm REAL, energy REAL, upbeat REAL, '
+                  'dance REAL, party REAL, happy REAL, sad REAL, relaxed REAL)')
+        before = c.execute('SELECT COUNT(*) FROM track_features').fetchone()[0]
+        c.executemany('INSERT OR REPLACE INTO track_features VALUES (?,?,?,?,?,?,?,?,?)',
+                      [(MUSIC.rstrip('/') + '/' + r['rel'], r.get('bpm'), r.get('energy'), r.get('upbeat'), r.get('dance'),
+                        r.get('party'), r.get('happy'), r.get('sad'), r.get('relaxed')) for r in rows])
+        after = c.execute('SELECT COUNT(*) FROM track_features').fetchone()[0]
+    if after != before:
+        log('ambient', 'music analysis', None, f'{after:,} songs analysed (+{after - before:,})')
+    return after - before
+
+
 def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=None, min_bpm=0):
     """The best-known songs, at most `per_artist` each, shuffled so artists and decades mix."""
     _init(db)
@@ -210,13 +240,15 @@ def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=Non
     if years:
         where = 'AND t.year BETWEEN ? AND ? '
         args += list(years)
-    if min_bpm:  # upbeat only: a known tempo at or above min_bpm (not yet looked up counts for now)
-        where += 'AND (t.bpm IS NULL OR t.bpm >= ?) '
-        args.append(min_bpm)
+    if min_bpm:  # upbeat only: Music Analysis's verdict where there is one, else Deezer's tempo
+        where += ('AND ((f.upbeat IS NOT NULL AND f.upbeat >= ?) OR '
+                  '(f.upbeat IS NULL AND (t.bpm IS NULL OR t.bpm >= ?))) ')
+        args += [UPBEAT_FOR_BPM.get(int(min_bpm), 0.45), min_bpm]
     with db() as c:
         rows = [dict(r) for r in c.execute(
             'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit, t.path, t.bpm FROM ambient_tracks t '
-            'JOIN ambient_artists a ON a.folder = t.folder WHERE t.rank >= ? AND a.fans >= ? ' + where
+            'JOIN ambient_artists a ON a.folder = t.folder LEFT JOIN track_features f ON f.path = t.path '
+            'WHERE t.rank >= ? AND a.fans >= ? ' + where
             + ('AND t.explicit = 0 ' if clean else '') + 'ORDER BY t.rank DESC', args)]
     picked, per = [], {}
     season = holiday_season()
