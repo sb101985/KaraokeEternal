@@ -50,7 +50,7 @@ DEFAULTS = {
     'ambient_per_artist': 2,    # ...at most this many from one artist
     'ambient_min_rank': 550000, # ...Deezer popularity (0-1,000,000) a song needs
     'ambient_clean': False,     # ...leave out explicit songs
-    'ambient_min_bpm': 100,     # ...upbeat only: songs at least this fast (0 = any tempo)
+    'ambient_min_upbeat': 50,   # ...Music Analysis upbeat score (0-100) a song needs (0 = any song)
     'plex_url': 'http://192.168.1.223:32400',  # Plex playlists as background music
     'plex_token': '',
     'jobrunner_url': 'http://192.168.1.29:8899',  # Music Analysis (tempo/energy/mood) on the AI VM
@@ -113,6 +113,15 @@ def setting(k):
 def set_setting(k, v):
     with db() as c:
         c.execute('INSERT OR REPLACE INTO settings VALUES(?,?)', (k, json.dumps(v)))
+
+
+# the old Tempo setting (BPM) became an upbeat score from Music Analysis; "any tempo" stays "any song"
+with db() as c:
+    _old = c.execute("SELECT v FROM settings WHERE k='ambient_min_bpm'").fetchone()
+    if _old is not None:
+        if json.loads(_old['v']) == 0 and not c.execute("SELECT 1 FROM settings WHERE k='ambient_min_upbeat'").fetchone():
+            c.execute("INSERT INTO settings VALUES('ambient_min_upbeat', '0')")
+        c.execute("DELETE FROM settings WHERE k='ambient_min_bpm'")
 
 
 def log(op, src, dst=None, info=''):
@@ -552,9 +561,9 @@ def ambient_local(source='popular', clean=False):
     years = next(((a, b) for i, _, a, b in ambient.DECADES if i == source), None)
     if years:
         return ambient.playlist(db, size=150, per_artist=3, min_rank=setting('ambient_min_rank') - 100000,
-                                clean=clean, years=years, min_bpm=setting('ambient_min_bpm'))
+                                clean=clean, years=years, min_upbeat=setting('ambient_min_upbeat'))
     return ambient.playlist(db, size=setting('ambient_size'), per_artist=setting('ambient_per_artist'),
-                            min_rank=setting('ambient_min_rank'), clean=clean, min_bpm=setting('ambient_min_bpm'))
+                            min_rank=setting('ambient_min_rank'), clean=clean, min_upbeat=setting('ambient_min_upbeat'))
 
 
 def _daily_features():
@@ -782,8 +791,12 @@ def ambient_info():
     with db() as c:
         matched = c.execute('SELECT COUNT(*) FROM ambient_tracks').fetchone()[0]
         artists = c.execute('SELECT COUNT(*) FROM ambient_artists').fetchone()[0]
+        try:
+            analysed = c.execute('SELECT COUNT(*) FROM ambient_tracks t JOIN track_features f ON f.path = t.path').fetchone()[0]
+        except sqlite3.OperationalError:
+            analysed = 0
     pl = [{k: v for k, v in t.items() if k != 'path'} for t in ambient_local('popular', setting('ambient_clean'))]
-    return {**AMBIENT, 'matched': matched, 'artists_checked': artists, 'playlist': pl,
+    return {**AMBIENT, 'matched': matched, 'artists_checked': artists, 'analysed': analysed, 'playlist': pl,
             'plex': bool(setting('plex_token')), 'plex_mixes': [{'title': m['title'], 'synced': m['synced']} for m in plex_mixes().values()]}
 
 

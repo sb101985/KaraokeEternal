@@ -206,7 +206,6 @@ DECADES = [  # (id, label, from, to)
 ]
 
 
-UPBEAT_FOR_BPM = {100: 0.45, 115: 0.6}   # the Tempo setting, as an upbeat score from Music Analysis
 
 
 def sync_features(db, url, log):
@@ -233,21 +232,24 @@ def sync_features(db, url, log):
     return after - before
 
 
-def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=None, min_bpm=0):
-    """The best-known songs, at most `per_artist` each, shuffled so artists and decades mix."""
+def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=None, min_upbeat=0):
+    """The best-known songs, at most `per_artist` each, shuffled so artists and decades mix.
+    min_upbeat (0-100): Music Analysis's upbeat score a song needs (tempo, danceability and mood together).
+    Songs it hasn't reached yet fall back to Deezer's tempo (100+ BPM) until they're analysed."""
     _init(db)
     where, args = '', [min_rank, MIN_FANS]
     if years:
         where = 'AND t.year BETWEEN ? AND ? '
         args += list(years)
-    if min_bpm:  # upbeat only: Music Analysis's verdict where there is one, else Deezer's tempo
+    if min_upbeat:
         where += ('AND ((f.upbeat IS NOT NULL AND f.upbeat >= ?) OR '
-                  '(f.upbeat IS NULL AND (t.bpm IS NULL OR t.bpm >= ?))) ')
-        args += [UPBEAT_FOR_BPM.get(int(min_bpm), 0.45), min_bpm]
+                  '(f.upbeat IS NULL AND (t.bpm IS NULL OR t.bpm >= 100))) ')
+        args += [min_upbeat / 100]
     with db() as c:
         rows = [dict(r) for r in c.execute(
-            'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit, t.path, t.bpm FROM ambient_tracks t '
-            'JOIN ambient_artists a ON a.folder = t.folder LEFT JOIN track_features f ON f.path = t.path '
+            'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit, t.path, '
+            'COALESCE(f.bpm, NULLIF(t.bpm, 0)) AS bpm, f.upbeat, f.energy, (f.upbeat IS NOT NULL) AS analysed '
+            'FROM ambient_tracks t JOIN ambient_artists a ON a.folder = t.folder LEFT JOIN track_features f ON f.path = t.path '
             'WHERE t.rank >= ? AND a.fans >= ? ' + where
             + ('AND t.explicit = 0 ' if clean else '') + 'ORDER BY t.rank DESC', args)]
     picked, per = [], {}
