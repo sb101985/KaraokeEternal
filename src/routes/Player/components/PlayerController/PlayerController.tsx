@@ -13,6 +13,7 @@ import getRoomPrefs from '../../selectors/getRoomPrefs'
 import useMediaSource from './useMediaSource'
 import type { QueueItem } from 'shared/types'
 import styles from './PlayerController.css'
+import socket from 'lib/socket'
 
 interface PlayerControllerProps {
   width: number
@@ -160,6 +161,21 @@ const PlayerController = (props: PlayerControllerProps) => {
 
   // on unmount
   useEffect(() => () => dispatch(playerLeave()), [dispatch])
+
+  // Baylor Lab: after the server restarts (an update), say we're here again on the new connection;
+  // otherwise everyone sees "The player isn't open" until something changes on the player
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined
+    const onConnect = () => {
+      clearTimeout(t)
+      t = setTimeout(() => dispatch(playerStatus({}, true)), 500)
+    }
+    socket.on('connect', onConnect)
+    return () => {
+      clearTimeout(t)
+      socket.off('connect', onConnect)
+    }
+  }, [dispatch])
 
   // playing for first time or playing next?
   useEffect(() => {
