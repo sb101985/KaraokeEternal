@@ -13,6 +13,7 @@ import {
   PLAYER_CMD_REPLAY,
   PLAYER_CMD_VOLUME,
   PLAYER_EMIT_LEAVE,
+  PLAYER_EMIT_CLAIM,
   PLAYER_EMIT_STATUS,
   PLAYER_ERROR,
   PLAYER_LOAD,
@@ -171,6 +172,11 @@ export function playerStatusCancel () {
       type: PLAYER_EMIT_STATUS,
     },
   }
+}
+
+// Baylor Lab: this screen is the player now (any other screen playing in the room stops)
+export function playerClaim () {
+  return { type: PLAYER_EMIT_CLAIM }
 }
 
 export function playerLeave (): AppThunk {

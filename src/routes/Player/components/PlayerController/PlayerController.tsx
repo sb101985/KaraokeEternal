@@ -8,7 +8,7 @@ import IntroCard from '../IntroCard/IntroCard'
 import UpdateNotice from '../UpdateNotice/UpdateNotice'
 import PlayerQR from '../PlayerQR/PlayerQR'
 import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
-import { playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, playerUpdate, type PlayerState } from '../../modules/player'
+import { playerClaim, playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, playerUpdate, type PlayerState } from '../../modules/player'
 import getRoomPrefs from '../../selectors/getRoomPrefs'
 import useMediaSource from './useMediaSource'
 import type { QueueItem } from 'shared/types'
@@ -159,8 +159,14 @@ const PlayerController = (props: PlayerControllerProps) => {
     dispatch(playerStatus({}, true))
   }, [dispatch, playerVisualizer.presetKey, playerVisualizer.isEnabled])
 
-  // on unmount
-  useEffect(() => () => dispatch(playerLeave()), [dispatch])
+  // on mount: this screen is the player (Baylor Lab); on unmount: it isn't any more
+  useEffect(() => {
+    dispatch(playerClaim())
+    dispatch(playerStatus({}, true))
+    return () => {
+      dispatch(playerLeave())
+    }
+  }, [dispatch])
 
   // Baylor Lab: after the server restarts (an update), say we're here again on the new connection;
   // otherwise everyone sees "The player isn't open" until something changes on the player

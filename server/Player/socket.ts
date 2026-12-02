@@ -18,6 +18,7 @@ import {
   PLAYER_STATUS,
   PLAYER_LEAVE,
   PLAYER_REPLACED,
+  PLAYER_EMIT_CLAIM,
 } from '../../shared/actionTypes.js'
 
 // ------------------------------------
@@ -63,18 +64,23 @@ const ACTION_HANDLERS = {
       payload,
     })
   },
-  [PLAYER_EMIT_STATUS]: (sock, { payload }) => {
-    // Baylor Lab: one player per room. A screen that opens the player takes over; any other
-    // player in the room stops and offers to take it back.
-    if (!sock._lastPlayerStatus) {
-      for (const other of sock.server.of('/').sockets.values()) {
-        const o = other as typeof sock
-        if (o.id !== sock.id && o.user?.roomId === sock.user.roomId && o._lastPlayerStatus) {
-          o._lastPlayerStatus = null
-          o.emit('action', { type: PLAYER_REPLACED })
-        }
+  // Baylor Lab: one player per room. The screen that opens the player claims it; any other
+  // player in the room stops and offers to take it back.
+  [PLAYER_EMIT_CLAIM]: (sock) => {
+    sock._replaced = false
+    for (const other of sock.server.of('/').sockets.values()) {
+      const o = other as typeof sock
+      if (o.id !== sock.id && o.user?.roomId === sock.user.roomId && o._lastPlayerStatus) {
+        o._lastPlayerStatus = null
+        o._replaced = true
+        o.emit('action', { type: PLAYER_REPLACED })
       }
     }
+  },
+  [PLAYER_EMIT_STATUS]: (sock, { payload }) => {
+    // a screen that was taken over (or an older copy of the app that doesn't know it was)
+    // doesn't get to report status again until it claims the player back
+    if (sock._replaced) return
 
     // so we can tell the room when players leave and
     // relay last known player status on client join
