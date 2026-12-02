@@ -65,6 +65,20 @@ def judge(name, cands):
     return 'nomatch', cands[0]
 
 
+def _no_repeats(name):
+    """'Alison Krauss & Union Station & Union Station' -> 'Alison Krauss & Union Station'. A member whose own
+    name already covers the next one (Alison Krauss -> Alison Krauss & Union Station) used to add it again
+    on every pass, growing the name until it was too long to save."""
+    parts = re.split(r'(\s+&\s+)', name)
+    seen, keep = set(), []
+    for p in parts[::2]:
+        k = loose(p)
+        if k and k not in seen:
+            seen.add(k)
+            keep.append(p.strip())
+    return ' & '.join(keep) if keep else name
+
+
 class ArtistMapper:
     """Holds the raw→canonical map and works through unchecked names in the background."""
 
@@ -89,6 +103,15 @@ class ArtistMapper:
     # ---------------------------------------------------------------- lookups used by the organizer
     def canonical(self, artist):
         """Best known spelling of a (possibly collaborative) artist string, or None if unknown."""
+        out = self._canonical(artist)
+        if out is None:
+            # a name that only needs its repeats taken out ("A & B & B", left by an older bug)
+            out = _no_repeats(artist)
+            return out if out != artist else None
+        out = _no_repeats(out)
+        return out if out != artist else None
+
+    def _canonical(self, artist):
         k = loose(artist)
         if k in self.cache:
             return self.cache[k]
