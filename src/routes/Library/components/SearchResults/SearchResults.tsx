@@ -18,6 +18,7 @@ import {
   type ProviderFetchView,
 } from '../../modules/library'
 import getSearchResults from '../../selectors/getSearchResults'
+import { useScopedSongs, useSearchScope } from '../../searchScope'
 import getSongsStatus from '../../selectors/getSongsStatus'
 import buildHighlightPattern from '../Highlight/buildHighlightPattern'
 import Button from 'components/Button/Button'
@@ -260,10 +261,18 @@ const SearchResults = ({ ui }: SearchResultsProps) => {
     providerErrors,
     providerFetches,
   } = useAppSelector(state => state.library)
-  const { songsResult } = useAppSelector(getSearchResults)
+  const { songsResult: bothResult } = useAppSelector(getSearchResults)
   const artists = useAppSelector(state => state.artists.entities)
   const songs = useAppSelector(state => state.songs.entities)
   const starredSongs = useAppSelector(state => ensureState(state.userStars).starredSongs)
+  // Baylor Lab: song titles / artists / both, as chosen under the search box
+  const scope = useSearchScope()
+  const scopedIds = useScopedSongs(scope, filterStr, bothResult)
+  const songsResult = useMemo(() => {
+    if (scopedIds === bothResult || !filterStarred) return scopedIds
+    const starred = new Set(starredSongs)
+    return scopedIds.filter(id => starred.has(id))
+  }, [scopedIds, bothResult, filterStarred, starredSongs])
   const starredSongCounts = useAppSelector(state => state.starCounts.songs)
   const isAdmin = useAppSelector(state => state.user.isAdmin)
   const { played, upcoming, current } = useAppSelector(getSongsStatus)

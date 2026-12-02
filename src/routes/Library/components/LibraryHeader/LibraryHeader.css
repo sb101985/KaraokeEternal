@@ -60,3 +60,40 @@
     height: 1.35rem;
   }
 }
+/* Baylor Lab: search in song titles / artists / both (shown while searching) */
+.wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.scope {
+  display: flex;
+  gap: 2px;
+  margin: 0 var(--space-s) 8px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border-strong);
+  background: rgba(10, 15, 28, .5);
+
+  button {
+    flex: 1;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--color-gray-6);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.scopeOn {
+  background: linear-gradient(135deg, rgba(125, 211, 252, .2), rgba(167, 139, 250, .22)) !important;
+  color: var(--color-gray-9) !important;
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, .4);
+}

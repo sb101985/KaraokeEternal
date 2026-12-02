@@ -17,6 +17,7 @@ import NavIcon from 'components/NavIcon/NavIcon'
 import { openQueueSinger } from 'components/QueueSinger/openQueueSinger'
 import { openRequestSong } from 'components/RequestSong/openRequestSong'
 import { openShortcuts } from './openShortcuts'
+import { SCOPES, scopePlaceholder, setSearchScope, useScopedSongs, useSearchScope } from '../../searchScope'
 import styles from './DesktopLibrary.css'
 
 const ARTIST_ROW = 44
@@ -25,12 +26,6 @@ const VIEW_KEY = 'bl-library-view'
 
 type View = { kind: 'all' } | { kind: 'starred' } | { kind: 'artist', artistId: number }
 type SortKey = 'title' | 'artist' | 'duration' | 'stars' | null
-type Scope = 'both' | 'title' | 'artist'
-const SCOPE_KEY = 'bl-search-scope'
-
-// accent/punctuation-insensitive text for the Songs-only / Artists-only searches
-const fold = (str: string) => str.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  .replace(/\s+&\s+/g, ' and ').replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
 
 const fmtTime = (sec: number) => {
   if (!sec || !isFinite(sec)) return ''
@@ -201,20 +196,8 @@ const DesktopLibrary = () => {
   const [cursor, setCursor] = useState(-1)
   const [menu, setMenu] = useState<{ x: number, y: number, index: number } | null>(null)
   const [search, setSearch] = useState(filterStr)
-  const [scope, setScope] = useState<Scope>(() => {
-    try {
-      const v = localStorage.getItem(SCOPE_KEY)
-      return v === 'title' || v === 'artist' ? v : 'both'
-    } catch {
-      return 'both'
-    }
-  })
-  const chooseScope = (v: Scope) => {
-    setScope(v)
-    try {
-      localStorage.setItem(SCOPE_KEY, v)
-    } catch { /* ignore */ }
-  }
+  const scope = useSearchScope()
+  const chooseScope = setSearchScope
   const searchRef = useRef<HTMLInputElement>(null)
   const tableRef = useRef<ListImperativeAPI | null>(null)
   const artistListRef = useRef<ListImperativeAPI | null>(null)
@@ -253,36 +236,18 @@ const DesktopLibrary = () => {
     return f ? index.result.filter(id => index.entities[id]?.name.toLowerCase().includes(f)) : index.result
   }, [index, artistFilter])
 
-  // folded once per library load, not on every keystroke (18k songs)
-  const foldedTitles = useMemo(() => new Map(songs.result.map(id => [id, fold(songs.entities[id]?.title ?? '')])), [songs])
-  const foldedArtists = useMemo(() => {
-    const byArtist = new Map(artists.result.map(id => [id, fold(artists.entities[id].name)]))
-    return new Map(songs.result.map(id => [id, byArtist.get(songs.entities[id]?.artistId) ?? '']))
-  }, [songs, artists])
+  const scopedIds = useScopedSongs(scope, query, songsResult)
 
   // songs for the middle pane
   const baseIds = useMemo(() => {
-    if (isSearching && scope === 'both') return songsResult
-    if (isSearching) {
-      // Songs only / Artists only: every word must appear; matches at the start first
-      const words = fold(query).split(' ').filter(Boolean)
-      const hits: { id: number, rank: number }[] = []
-      const folded = scope === 'title' ? foldedTitles : foldedArtists
-      songs.result.forEach((id) => {
-        const text = folded.get(id) ?? ''
-        if (!words.every(w => text.includes(w))) return
-        const q = words.join(' ')
-        hits.push({ id, rank: text === q ? 0 : text.startsWith(q) ? 1 : text.includes(' ' + words[0]) ? 2 : 3 })
-      })
-      return hits.sort((a, b) => a.rank - b.rank).map(h => h.id)
-    }
+    if (isSearching) return scopedIds
     if (view.kind === 'starred') return starredSongs.filter(id => songs.entities[id])
     if (view.kind === 'artist') return index.entities[view.artistId]?.songIds ?? []
     // all songs: artist order, then title
     const out: number[] = []
     artists.result.forEach(aid => artists.entities[aid].songIds.forEach(id => out.push(id)))
     return out
-  }, [isSearching, scope, query, songsResult, view, starredSongs, songs, artists, index, foldedTitles, foldedArtists])
+  }, [isSearching, scopedIds, view, starredSongs, songs, artists, index])
 
   const ids = useMemo(() => {
     if (!sort.key) return baseIds
@@ -504,7 +469,7 @@ const DesktopLibrary = () => {
             <input
               ref={searchRef}
               type='search'
-              placeholder={scope === 'title' ? 'Search song titles' : scope === 'artist' ? 'Search artists' : 'Search songs and artists'}
+              placeholder={scopePlaceholder(scope)}
               value={search}
               onChange={onSearchChange}
               aria-label='Search songs and artists'
@@ -526,7 +491,7 @@ const DesktopLibrary = () => {
               : <kbd className={styles.kbd}>/</kbd>}
           </div>
           <div className={styles.scope} role='radiogroup' aria-label='Search in'>
-            {([['both', 'Songs & artists'], ['title', 'Song titles'], ['artist', 'Artists']] as [Scope, string][]).map(([v, label]) => (
+            {SCOPES.map(([v, label]) => (
               <button
                 key={v}
                 type='button'
