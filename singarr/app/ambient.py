@@ -17,6 +17,7 @@ from names import loose
 MUSIC = os.environ.get('MUSIC', '/media/Music')
 AUDIO = ('.m4a', '.flac', '.mp3', '.ogg', '.opus', '.aac', '.wav')
 REFRESH_DAYS = 14
+VERSION = 2  # bump when matching changes
 
 _TRACK = re.compile(r' - (?:\d{1,2}-)?\d{1,3} - (.+)$')
 _YEAR = re.compile(r'\((\d{4})\)\s*$')
@@ -33,6 +34,13 @@ def _init(db):
     with db() as c:
         c.execute('CREATE TABLE IF NOT EXISTS ambient_artists(folder TEXT PRIMARY KEY, deezer_id INTEGER, '
                   'fans INTEGER, checked REAL)')
+        c.execute('CREATE TABLE IF NOT EXISTS ambient_meta(k TEXT PRIMARY KEY, v INTEGER)')
+        v = c.execute("SELECT v FROM ambient_meta WHERE k='version'").fetchone()
+        if (v[0] if v else 0) < VERSION:  # matching rules changed: look everyone up again
+            c.execute('DROP TABLE IF EXISTS ambient_artists')
+            c.execute('DROP TABLE IF EXISTS ambient_tracks')
+            c.execute('CREATE TABLE ambient_artists(folder TEXT PRIMARY KEY, deezer_id INTEGER, fans INTEGER, checked REAL)')
+            c.execute("INSERT OR REPLACE INTO ambient_meta VALUES ('version', ?)", (VERSION,))
         c.execute('CREATE TABLE IF NOT EXISTS ambient_tracks(id INTEGER PRIMARY KEY, folder TEXT, artist TEXT, '
                   'title TEXT, album TEXT, year INTEGER, rank INTEGER, explicit INTEGER, path TEXT UNIQUE)')
 
@@ -60,9 +68,13 @@ def _local_tracks(folder):
                 m = _TRACK.search(stem)
                 title = m.group(1) if m else stem
                 k = title_key(title)
-                if k and (k not in out or (year and out[k][3] and year < out[k][3])):
-                    out[k] = (os.path.join(root, f), title, album_name, year)
-    return out
+                if not k:
+                    continue
+                # the plain album version beats remixes/live/edits; then the earliest album
+                rank = (1 if _EXTRA.search(title) or re.search(r'live|remix|demo|acoustic', album_name, re.I) else 0, year or 9999)
+                if k not in out or rank < out[k][4]:
+                    out[k] = (os.path.join(root, f), title, album_name, year, rank)
+    return {k: v[:4] for k, v in out.items()}
 
 
 def _deezer_artist(name):
@@ -123,13 +135,17 @@ def build(db, log, state):
     log('ambient', 'background music', None, f'checked {len(folders)} artists, {added} songs matched')
 
 
+MIN_FANS = 150000  # artists most people would know
+
+
 def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False):
     """The best-known songs, at most `per_artist` each, shuffled so artists and decades mix."""
     _init(db)
     with db() as c:
         rows = [dict(r) for r in c.execute(
-            'SELECT id, artist, title, album, year, rank, explicit FROM ambient_tracks WHERE rank >= ? '
-            + ('AND explicit = 0 ' if clean else '') + 'ORDER BY rank DESC', (min_rank,))]
+            'SELECT t.id, t.artist, t.title, t.album, t.year, t.rank, t.explicit FROM ambient_tracks t '
+            'JOIN ambient_artists a ON a.folder = t.folder WHERE t.rank >= ? AND a.fans >= ? '
+            + ('AND t.explicit = 0 ' if clean else '') + 'ORDER BY t.rank DESC', (min_rank, MIN_FANS))]
     picked, per = [], {}
     for r in rows:
         if per.get(r['artist'], 0) >= per_artist:
