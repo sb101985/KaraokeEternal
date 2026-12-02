@@ -136,6 +136,13 @@ def build(db, log, state):
 
 
 MIN_FANS = 150000  # artists most people would know
+_NOT_ORIGINAL = re.compile(r'\b(live|remix|demo|acoustic|instrumental|karaoke|commentary|interview|rehearsal)\b', re.I)
+_HOLIDAY = re.compile(r'christmas|xmas|santa|jingle|sleigh|mistletoe|rudolph|reindeer|noel|silent night|holly|snowman|let it snow|feliz navidad|winter wonderland|happy holiday|new year', re.I)
+
+
+def holiday_season(now=None):
+    t = time.localtime(now)
+    return (t.tm_mon == 11 and t.tm_mday >= 20) or t.tm_mon == 12
 
 
 def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False):
@@ -147,7 +154,12 @@ def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False):
             'JOIN ambient_artists a ON a.folder = t.folder WHERE t.rank >= ? AND a.fans >= ? '
             + ('AND t.explicit = 0 ' if clean else '') + 'ORDER BY t.rank DESC', (min_rank, MIN_FANS))]
     picked, per = [], {}
+    season = holiday_season()
     for r in rows:
+        if _NOT_ORIGINAL.search(r['title']) or re.search(r'\b(live|unplugged)\b', r['album'] or '', re.I):
+            continue  # live cuts and remixes sound out of place
+        if not season and _HOLIDAY.search(r['title']):
+            continue  # holiday songs only from late November through December
         if per.get(r['artist'], 0) >= per_artist:
             continue
         per[r['artist']] = per.get(r['artist'], 0) + 1
