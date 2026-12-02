@@ -333,10 +333,17 @@ def upd_req(rid, **kw):
         c.execute(f"UPDATE requests SET {','.join(k + '=?' for k in kw)} WHERE id=?", (*kw.values(), rid))
 
 
-def _deezer_hits(artist, title):
-    q = f'artist:"{artist}" track:"{title}"'
-    data = json.loads(ai._get('https://api.deezer.com/search?' + urllib.parse.urlencode({'q': q, 'limit': 3})))
-    return data.get('total') or len(data.get('data') or [])
+def _deezer_order(artist, title):
+    """'as given', 'swapped' or None, from Deezer's top results for the two together."""
+    data = json.loads(ai._get('https://api.deezer.com/search?' + urllib.parse.urlencode({'q': f'{artist} {title}', 'limit': 5})))
+    la, lt = names.loose(artist), names.loose(title)
+    for x in (data.get('data') or [])[:5]:
+        xa, xt = names.loose((x.get('artist') or {}).get('name') or ''), names.loose(x.get('title') or '')
+        if xa == la and xt.startswith(lt):
+            return 'as given'
+        if xa == lt and xt.startswith(la):
+            return 'swapped'
+    return None
 
 
 def _known_artist(name):
@@ -352,9 +359,10 @@ def fix_order(artist, title):
     if not artist or not title:
         return artist, title
     try:
-        if _deezer_hits(artist, title):
+        order = _deezer_order(artist, title)
+        if order == 'as given':
             return artist, title
-        if _deezer_hits(title, artist):
+        if order == 'swapped':
             return title, artist
     except Exception:
         pass
