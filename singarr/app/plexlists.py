@@ -65,13 +65,23 @@ def items(base, token, key, mapping=None):
     return rows
 
 
-def find_track(tid):
-    """The file for a Plex track id handed out in a playlist (only those can be played)."""
+def find_track(tid, base=None, token=None, mapping=None):
+    """The file for a Plex track id (from a playlist we handed out, or looked up in Plex after a
+    restart). Only files inside the mapped music folders can be played."""
     for _, rows in _cache['items'].values():
         for r in rows or []:
             if r['id'] == tid:
                 return r['path']
-    return None
+    if not (base and token and tid[1:].isdigit()):
+        return None
+    try:
+        m = _get(base, token, f'/library/metadata/{tid[1:]}').get('MediaContainer', {}).get('Metadata', [{}])[0]
+        if m.get('type') != 'track':
+            return None
+        path = map_path(m['Media'][0]['Part'][0]['file'], mapping)
+    except Exception:
+        return None
+    return path if path and os.path.isfile(path) else None
 
 
 # ---------------------------------------------------------------- writing playlists to Plex

@@ -67,7 +67,9 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
     const a = audioRef.current
     if (!a || !wantRef.current) return
     if (idxRef.current >= listRef.current.length && !(await loadList())) {
+      // Singarr unreachable (e.g. restarting after an update): keep trying while music is wanted
       setNow('')
+      window.setTimeout(playNext, 15000)
       return
     }
     const t = listRef.current[idxRef.current++]

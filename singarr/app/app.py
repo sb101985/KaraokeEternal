@@ -713,7 +713,7 @@ def ambient_playlist(source: str = 'popular', clean: str = ''):
 @app.get('/public/ambient/{tid}.mp3')
 def ambient_track(tid: str):
     if tid.startswith('p'):
-        p = plexlists.find_track(tid)
+        p = plexlists.find_track(tid, setting('plex_url'), setting('plex_token'))
     else:
         p = ambient.track_path(db, int(tid)) if tid.isdigit() else None
     if not p:
