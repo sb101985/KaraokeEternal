@@ -1,4 +1,5 @@
 """Singarr — requests, gradual fill and library upkeep for Karaoke Eternal."""
+import datetime
 import json
 import os
 import re
@@ -52,6 +53,7 @@ DEFAULTS = {
     'ambient_min_rank': 550000, # ...Deezer popularity (0-1,000,000) a song needs
     'ambient_clean': False,     # ...leave out explicit songs
     'ambient_min_upbeat': 50,   # ...Music Analysis upbeat score (0-100) a song needs (0 = any song)
+    'ambient_refresh_day': 0,   # ...full refresh of every artist weekly on this day (0 = Monday … 6 = Sunday, -1 = off)
     'plex_url': 'http://192.168.1.223:32400',  # Plex playlists as background music
     'plex_token': '',
     'jobrunner_url': 'http://192.168.1.29:8899',  # Music Analysis (tempo/energy/mood) on the AI VM
@@ -578,12 +580,38 @@ def picture_worker():
 
 
 AMBIENT = {'building': False, 'done': 0, 'total': 0, 'built': None}
+QUIET_HOUR = 5  # the daily look-ups and the weekly refresh run at 5 AM, well clear of karaoke nights
+
+
+def next_quiet_time():
+    now = datetime.datetime.now()
+    nxt = now.replace(hour=QUIET_HOUR, minute=0, second=0, microsecond=0)
+    if nxt <= now:
+        nxt += datetime.timedelta(days=1)
+    return nxt.timestamp()
+
+
+def next_full_refresh():
+    """When the weekly refresh runs next (None when it's off)."""
+    day = setting('ambient_refresh_day')
+    if day is None or not 0 <= int(day) <= 6:
+        return None
+    t = next_quiet_time()
+    while datetime.datetime.fromtimestamp(t).weekday() != int(day):
+        t = (datetime.datetime.fromtimestamp(t) + datetime.timedelta(days=1)).timestamp()
+    return t
 
 
 def ambient_worker():
-    """Background-music lookups: everything once, then new or stale artists daily."""
+    """Background-music lookups: new artists and new albums every morning, every artist again weekly
+    (or when asked from the Background music page), then the Plex party mixes are rewritten if anything changed."""
     time.sleep(60)
     while True:
+        if STATE.pop('ambient_full', False):  # look every artist up again, not just new or changed ones
+            with db() as c:
+                c.execute('UPDATE ambient_artists SET checked=0')
+            set_setting('ambient_last_full', time.time())
+            log('ambient', 'background music', None, 'full refresh: looking up every artist again')
         try:
             if ambient.build(db, log, AMBIENT):  # new songs or tempos: rewrite the Plex mixes
                 STATE['plex_sync'] = True
@@ -600,10 +628,14 @@ def ambient_worker():
                 plex_sync()
         except Exception as e:
             log('error', 'Plex playlists', None, str(e)[:300])
-        for _ in range(24 * 360):
-            if STATE.get('ambient_rebuild') or STATE.get('plex_sync'):
+        wake, full = next_quiet_time(), next_full_refresh()
+        while time.time() < wake:
+            if STATE.get('ambient_rebuild') or STATE.get('plex_sync') or STATE.get('ambient_full'):
                 break
             time.sleep(10)
+        else:
+            if full and full <= wake:  # this morning is the weekly refresh
+                STATE['ambient_full'] = True
 
 
 MIX_TITLES = {'popular': 'Party Mix: Popular', **{i: f'Party Mix: {label}' for i, label, _, _ in ambient.DECADES}}
@@ -884,6 +916,8 @@ def ambient_info():
             analysed = 0
     pl = [{k: v for k, v in t.items() if k != 'path'} for t in ambient_local('popular', setting('ambient_clean'))]
     return {**AMBIENT, 'matched': matched, 'artists_checked': artists, 'analysed': analysed, 'playlist': pl,
+            'last_full': setting('ambient_last_full'), 'next_full': next_full_refresh(), 'next_check': next_quiet_time(),
+            'refresh_day': setting('ambient_refresh_day'), 'full_pending': bool(STATE.get('ambient_full')),
             'plex': bool(setting('plex_token')), 'plex_mixes': [{'title': m['title'], 'synced': m['synced']} for m in plex_mixes().values()]}
 
 
@@ -902,9 +936,10 @@ def ambient_plex_sync():
 
 @app.post('/api/ambient/rebuild')
 def ambient_rebuild():
-    with db() as c:
-        c.execute('UPDATE ambient_artists SET checked=0')
-    STATE['ambient_rebuild'] = True
+    """Refresh now: every artist looked up again (new artists, albums, popularity, tempo), then the Plex mixes."""
+    if AMBIENT.get('building'):
+        raise HTTPException(409, 'A refresh is already running')
+    STATE['ambient_full'] = True
     return {'ok': True}
 
 

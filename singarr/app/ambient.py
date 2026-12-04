@@ -224,7 +224,10 @@ DECADES = [  # (id, label, from, to)
 
 
 def sync_features(db, url, log):
-    """Tempo/energy/mood for every song, from the Job Runner's Music Analysis (AI VM). Returns rows changed."""
+    """Tempo/energy/mood for every song, from the Job Runner's Music Analysis (AI VM). Returns rows changed.
+    Only songs whose scores changed are written, a batch at a time: the database is shared with the
+    player's background music and guest requests, and rewriting all ~150,000 rows in one go (one commit
+    per row) used to lock them out for minutes."""
     if not url:
         return 0
     try:
@@ -234,17 +237,27 @@ def sync_features(db, url, log):
     except Exception as e:
         log('error', 'music analysis', None, f'Job Runner not reachable: {str(e)[:150]}')
         return 0
+    cols = ('bpm', 'energy', 'upbeat', 'dance', 'party', 'happy', 'sad', 'relaxed')
+    new = {MUSIC.rstrip('/') + '/' + r['rel']: tuple(r.get(k) for k in cols) for r in rows if r.get('rel')}
     with db() as c:
         c.execute('CREATE TABLE IF NOT EXISTS track_features(path TEXT PRIMARY KEY, bpm REAL, energy REAL, upbeat REAL, '
                   'dance REAL, party REAL, happy REAL, sad REAL, relaxed REAL)')
-        before = c.execute('SELECT COUNT(*) FROM track_features').fetchone()[0]
-        c.executemany('INSERT OR REPLACE INTO track_features VALUES (?,?,?,?,?,?,?,?,?)',
-                      [(MUSIC.rstrip('/') + '/' + r['rel'], r.get('bpm'), r.get('energy'), r.get('upbeat'), r.get('dance'),
-                        r.get('party'), r.get('happy'), r.get('sad'), r.get('relaxed')) for r in rows])
-        after = c.execute('SELECT COUNT(*) FROM track_features').fetchone()[0]
-    if after != before:
-        log('ambient', 'music analysis', None, f'{after:,} songs analysed (+{after - before:,})')
-    return after - before
+        old = {r[0]: tuple(r[1:]) for r in c.execute('SELECT path, ' + ', '.join(cols) + ' FROM track_features')}
+    changed = [(p, *v) for p, v in new.items() if old.get(p) != v]
+    added = sum(1 for p in new if p not in old)
+    for i in range(0, len(changed), 1000):
+        with db() as c:
+            c.execute('BEGIN')
+            try:
+                c.executemany('INSERT OR REPLACE INTO track_features VALUES (?,?,?,?,?,?,?,?,?)', changed[i:i + 1000])
+                c.execute('COMMIT')
+            except Exception:
+                c.execute('ROLLBACK')
+                raise
+        time.sleep(0.05)  # let waiting requests in between batches
+    if changed:
+        log('ambient', 'music analysis', None, f'{len(new):,} songs analysed (+{added:,} new, {len(changed) - added:,} rescored)')
+    return len(changed)
 
 
 def playlist(db, size=300, per_artist=2, min_rank=550000, clean=False, years=None, min_upbeat=0):
