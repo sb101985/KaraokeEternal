@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useAppDispatch, useAppSelector } from 'store/hooks'
 import { fetchCurrentRoom } from 'store/modules/rooms'
-import EditRoom from 'routes/Account/components/Rooms/EditRoom/EditRoom'
+import RoomCtrl from './RoomCtrl/RoomCtrl'
 import clsx from 'clsx'
 import Modal, { ModalProps } from 'components/Modal/Modal'
 import Button from 'components/Button/Button'
@@ -203,7 +203,7 @@ const PlayerOptions = ({
             id='tabpanel-room'
             aria-labelledby='tab-room'
           >
-            <EditRoom key={room.roomId} embedded room={room} onClose={() => {}} />
+            <RoomCtrl key={room.roomId} room={room} />
           </div>
         )}
       </div>
