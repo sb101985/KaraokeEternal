@@ -198,7 +198,7 @@ const PlayerOptions = ({
 
         {isAdmin && room && (
           <div
-            className={clsx(styles.panel, activeTab !== 'room' && styles.panelHidden)}
+            className={clsx(styles.panel, activeTab !== 'room' && styles.panelGone)}
             role='tabpanel'
             id='tabpanel-room'
             aria-labelledby='tab-room'

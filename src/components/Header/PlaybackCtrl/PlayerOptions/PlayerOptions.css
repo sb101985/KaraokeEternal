@@ -1,6 +1,9 @@
 .modal {
   width: 90vw;
   max-width: 480px;
+  /* Baylor Lab: the Room tab can be taller than the window; a slim scrollbar in the theme's blue */
+  scrollbar-width: thin;
+  scrollbar-color: rgb(125 211 252 / 35%) transparent;
 }
 
 .modal .tabRow {
@@ -117,4 +120,10 @@
 
 .panelHidden {
   visibility: hidden;
+}
+
+/* Baylor Lab: the Room tab is left out of the layout when it isn't showing, so its length
+   doesn't make every other tab as tall */
+.panelGone {
+  display: none;
 }
