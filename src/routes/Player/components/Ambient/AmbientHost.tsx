@@ -8,6 +8,10 @@ import socket from 'lib/socket'
 interface Track { id: number, artist: string, title: string, year?: number }
 
 const FADE_MS = 1800
+// songs start this quiet and fade up. Not 0: Firefox lets silent media start without a click, then
+// pauses it the moment the volume goes up, so music looked like it was playing when it wasn't.
+// Starting audibly makes the browser refuse up front, and the player can ask for a click instead.
+const START_VOLUME = 0.01
 
 const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
   const dispatch = useAppDispatch()
@@ -23,6 +27,9 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
   const fadeRef = useRef<number | null>(null)
   const wantRef = useRef(false)
   const errorsRef = useRef(0)
+  const blockedRef = useRef(false)
+  const nowRef = useRef('')
+  const expectPauseUntilRef = useRef(0) // our own pauses and song changes aren't the browser blocking us
   const sourceRef = useRef({ source: extras.ambientSource, clean: extras.ambientClean, shuffle: extras.ambientShuffle })
   const volRef = useRef(extras.ambientVolume)
   useEffect(() => {
@@ -32,7 +39,23 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
   useEffect(() => saveExtras(extras), [extras])
 
   const upNext = () => listRef.current.slice(idxRef.current, idxRef.current + 3).map(t => `${t.title} – ${t.artist}`)
-  const setNow = (now: string) => dispatch(playerStatus({ ambientNow: now, ambientNext: now ? upNext() : [] }, true))
+  const setNow = (now: string) => {
+    nowRef.current = now
+    blockedRef.current = false
+    dispatch(playerStatus({ ambientNow: now, ambientNext: now ? upNext() : [], ambientBlocked: false }, true))
+  }
+  // the browser won't play sound until someone clicks the player: say so everywhere instead of
+  // showing a song that isn't really playing (the player shows a "click to start" card)
+  const setBlocked = (blocked: boolean) => {
+    if (blocked === blockedRef.current) return
+    blockedRef.current = blocked
+    dispatch(playerStatus(blocked
+      ? { ambientBlocked: true, ambientNow: '', ambientNext: [] }
+      : { ambientBlocked: false }, true))
+  }
+  const ourPause = () => {
+    expectPauseUntilRef.current = Date.now() + 1500
+  }
 
   // timer-based (not requestAnimationFrame): animation frames stop when the player window is
   // covered or minimized, which would leave the music stuck at zero volume
@@ -78,15 +101,35 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
       return
     }
     const t = listRef.current[idxRef.current++]
+    ourPause()
     a.src = `singarr/public/ambient/${t.id}.mp3`
-    a.volume = 0
+    a.volume = Math.min(START_VOLUME, volRef.current)
     try {
       await a.play()
       errorsRef.current = 0
       setNow(`${t.title} – ${t.artist}`)
       fadeTo(volRef.current)
-    } catch {
-      // autoplay blocked: the click handler retries; a bad file: the 'error' event moves on
+    } catch (err) {
+      // autoplay blocked: keep this song for the click that unblocks it; a bad file: the 'error' event moves on
+      if ((err as Error)?.name === 'NotAllowedError') {
+        nowRef.current = `${t.title} – ${t.artist}`
+        setBlocked(true)
+      }
+    }
+  }
+
+  // a click or key press on the player after the browser blocked us: carry on with the same song
+  const resume = () => {
+    const a = audioRef.current
+    if (!a || !wantRef.current || !a.paused || !blockedRef.current) return
+    if (a.src && !a.ended && !a.error) {
+      a.volume = Math.min(START_VOLUME, volRef.current)
+      a.play().then(() => {
+        setNow(nowRef.current)
+        return fadeTo(volRef.current)
+      }).catch(() => playNext())
+    } else {
+      playNext()
     }
   }
 
@@ -104,17 +147,28 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
       }
       setTimeout(playNext, 1500)
     }
+    // the browser pausing music we didn't pause (Firefox does this when silent playback gets louder
+    // before anyone has clicked the page)
+    const onPause = () => {
+      if (!wantRef.current || a.ended || Date.now() < expectPauseUntilRef.current) return
+      if (navigator.userActivation && navigator.userActivation.hasBeenActive) return
+      if (fadeRef.current) clearInterval(fadeRef.current)
+      fadeRef.current = null
+      setBlocked(true)
+    }
     a.addEventListener('ended', onEnded)
     a.addEventListener('error', onError)
-    const onClick = () => {
-      if (wantRef.current && a.paused) playNext()
-    }
-    window.addEventListener('pointerdown', onClick)
+    a.addEventListener('pause', onPause)
+    window.addEventListener('pointerdown', resume)
+    window.addEventListener('keydown', resume)
     return () => {
+      ourPause()
       a.pause()
       a.removeEventListener('ended', onEnded)
       a.removeEventListener('error', onError)
-      window.removeEventListener('pointerdown', onClick)
+      a.removeEventListener('pause', onPause)
+      window.removeEventListener('pointerdown', resume)
+      window.removeEventListener('keydown', resume)
       audioRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -134,7 +188,9 @@ const AmbientHost = ({ isIdle }: { isIdle: boolean }) => {
         playNext()
       }
     } else {
+      setBlocked(false) // nothing to play, so nothing to click for
       fadeTo(0, () => {
+        ourPause()
         a.pause()
         // another player has taken over: forget ours quietly rather than blank its status
         if (isLeader) setNow('')

@@ -11,7 +11,7 @@ const AmbientButton = () => {
   const on = status.isPlayerPresent && !!status.extras?.ambientEnabled
   const state = !status.isPlayerPresent
     ? 'Player closed'
-    : on ? (status.ambientNow ? 'Playing' : 'On · waiting') : 'Off'
+    : on ? (status.ambientBlocked ? 'Needs a click on the player screen' : status.ambientNow ? 'Playing' : 'On · waiting') : 'Off'
 
   return (
     <button

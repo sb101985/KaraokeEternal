@@ -96,7 +96,9 @@ const AmbientMusicModal = ({ onClose }: { onClose: () => void }) => {
                   <Button variant='default' className={styles.skip} onClick={() => dispatch(requestOptions({ ambientSkip: true }))}>Skip song</Button>
                 </>
               )
-            : <div className={styles.next}>Waiting — music starts when the queue is empty or between singers.</div>}
+            : status.ambientBlocked
+              ? <div className={styles.next}>The player’s browser is blocking sound until someone clicks the player screen once. To stop this happening, allow autoplay (audio and video) for this site in that browser’s site settings.</div>
+              : <div className={styles.next}>Waiting — music starts when the queue is empty or between singers.</div>}
         </div>
       )}
 

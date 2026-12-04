@@ -75,6 +75,7 @@ export interface StatusState {
   extras: PlayerExtras
   ambientNow: string
   ambientNext: string[]
+  ambientBlocked?: boolean // Baylor Lab: the player needs a click before it can play background music
   ambientLeader?: string | null // Baylor Lab: socket id of the player that plays background music
   mp4Alpha: number
   nextUserId: number | null
@@ -104,6 +105,7 @@ const initialState: StatusState = {
   extras: EXTRAS_DEFAULTS,
   ambientNow: '',
   ambientNext: [],
+  ambientBlocked: false,
   mp4Alpha: 1,
   nextUserId: null,
   pitch: 0,

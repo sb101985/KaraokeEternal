@@ -362,6 +362,19 @@ def _known_artist(name):
     return bool(r and r['songs'])
 
 
+def _rotation_order_ok(artist, title, entry):
+    """Searching '<artist> karaoke' also finds songs *named* like the artist ('Haim - The Wire' for the band
+    Wire, 'Bon Jovi - Wanted Dead or Alive' for Dead or Alive), which then got saved with artist and title
+    swapped. Keep a find only when the video's own order agrees, or Deezer confirms it's this artist's song."""
+    p = yt.parse_video_title(entry['title'], entry.get('channel') or '')
+    if p and names.loose(p[0]) == names.loose(artist) and names.loose(p[1]) == names.loose(title):
+        return True
+    try:
+        return _deezer_order(artist, title) == 'as given'
+    except Exception:
+        return False  # can't tell: skip it, the rotation comes back to this artist later
+
+
 def fix_order(artist, title):
     """Requests often come in with the song and artist the wrong way round ('More Human Than Human' by
     'White Zombie'). Swap them when only the swapped order is a real song (Deezer), or when only the
@@ -497,6 +510,9 @@ def _fill(w, trusted):
             if got >= setting('per_artist') or downloads_today() >= fill_allowance():
                 break
             if have(a, t):
+                continue
+            if not _rotation_order_ok(a, t, e):
+                log('skip', f'{a} - {t}', None, f'“{e["title"]}” is a different artist’s song with “{w["artist"]}” in its title')
                 continue
             fetch(e, a, t, 'lidarr')
             got += 1

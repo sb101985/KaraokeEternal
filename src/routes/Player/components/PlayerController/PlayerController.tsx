@@ -45,6 +45,7 @@ const PlayerController = (props: PlayerControllerProps) => {
   // Baylor Lab: browsers block sound until the window has been clicked once; ask for the click
   // instead of failing the song
   const [needsClick, setNeedsClick] = useState(false)
+  const ambientBlocked = player.ambientBlocked
   const handleError = (msg: string) => {
     if (/not allowed by the user agent|NotAllowedError|didn.t interact|user gesture|autoplay/i.test(msg)) {
       dispatch(playerCmdPause())
@@ -56,6 +57,8 @@ const PlayerController = (props: PlayerControllerProps) => {
     handleStatus()
   }
   const handleUnblock = () => {
+    // background music resumes on its own from this click (AmbientHost listens for it)
+    if (!needsClick) return
     setNeedsClick(false)
     dispatch(playerCmdPlay())
   }
@@ -267,13 +270,15 @@ const PlayerController = (props: PlayerControllerProps) => {
           onDone={() => dispatch(playerUpdate({ _introQueueId: null }))}
         />
       )}
-      {needsClick && (
+      {(needsClick || ambientBlocked) && (
         <button type='button' className={styles.unblock} onClick={handleUnblock}>
           <span className={styles.unblockCard}>
             <strong>Click to start the sound</strong>
             <span>
-              Your browser needs one click in this window before it will play songs.
-              To skip this next time, allow autoplay (sound) for this site in the browser’s site settings.
+              Your browser needs one click in this window before it will play
+              {' '}
+              {needsClick ? 'songs' : 'the background music'}
+              . To skip this next time, allow autoplay (sound) for this site in the browser’s site settings.
             </span>
           </span>
         </button>

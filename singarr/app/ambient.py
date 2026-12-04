@@ -139,6 +139,19 @@ def _deezer_top(aid, limit=15):
     return data.get('data', [])
 
 
+def _newest(folder):
+    """Latest change to an artist folder or any album folder directly inside it."""
+    p = os.path.join(MUSIC, folder)
+    try:
+        t = os.stat(p).st_mtime
+        for d in os.scandir(p):
+            if d.is_dir():
+                t = max(t, d.stat().st_mtime)
+        return t
+    except OSError:
+        return 0
+
+
 def build(db, log, state):
     """Look up every artist (re-checking after REFRESH_DAYS) and rebuild the track list."""
     _init(db)
@@ -154,7 +167,9 @@ def build(db, log, state):
     added = 0
     for i, folder in enumerate(folders):
         state['done'] = i
-        if checked.get(folder, 0) > stale:
+        # an artist checked recently is skipped unless music was added since (a new album folder,
+        # or new files in one), so new songs by known artists are considered the next day, not in 2 weeks
+        if checked.get(folder, 0) > stale and _newest(folder) <= checked[folder]:
             continue
         try:
             aid, fans = _deezer_artist(folder)

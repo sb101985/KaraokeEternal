@@ -209,6 +209,7 @@ export interface PlayerState {
   extras: PlayerExtras
   ambientNow: string
   ambientNext: string[]
+  ambientBlocked: boolean // Baylor Lab: the browser won't play background music until the player gets a click
   mp4Alpha: number
   nextUserId: number | null
   pitch: number
@@ -244,6 +245,7 @@ const initialState: PlayerState = {
   extras: loadExtras(),
   ambientNow: '',
   ambientNext: [],
+  ambientBlocked: false,
   mp4Alpha: 0.5,
   nextUserId: null,
   pitch: 0,
