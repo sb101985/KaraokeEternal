@@ -85,7 +85,7 @@ const RoomCtrl = ({ room }: { room: Room }) => {
   }
 
   return (
-    <>
+    <div className={roomStyles.layout}>
       <div>
         <fieldset>
           <legend className={styles.legend}>
@@ -182,7 +182,7 @@ const RoomCtrl = ({ room }: { room: Room }) => {
         </fieldset>
       </div>
 
-      <div>
+      <div className={roomStyles.column}>
         <fieldset>
           <legend className={styles.legend}>Sign-ups</legend>
           <p className={styles.help}>
@@ -201,9 +201,7 @@ const RoomCtrl = ({ room }: { room: Room }) => {
             />
           </div>
         </fieldset>
-      </div>
 
-      <div>
         <form onSubmit={handleSaveRoom}>
           <fieldset>
             <legend className={styles.legend}>Room</legend>
@@ -249,7 +247,7 @@ const RoomCtrl = ({ room }: { room: Room }) => {
           </fieldset>
         </form>
       </div>
-    </>
+    </div>
   )
 }
 

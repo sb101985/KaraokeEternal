@@ -1,6 +1,7 @@
 .modal {
   width: 90vw;
-  max-width: 480px;
+  /* Baylor Lab: wider (was 480px) so the Room tab fits in two columns without scrolling */
+  max-width: 760px;
   /* Baylor Lab: the Room tab can be taller than the window; a slim scrollbar in the theme's blue */
   scrollbar-width: thin;
   scrollbar-color: rgb(125 211 252 / 35%) transparent;

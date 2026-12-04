@@ -1,4 +1,22 @@
 /* Baylor Lab: the Room tab's pieces, on top of the menu's shared card styles (MicCtrl.css) */
+
+/* two columns when the menu is wide (QR code | Sign-ups + Room), so it fits without scrolling */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-m);
+  align-items: start;
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
 .input {
   display: block;
   width: 100%;
