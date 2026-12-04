@@ -1,4 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useAppDispatch, useAppSelector } from 'store/hooks'
+import { fetchCurrentRoom } from 'store/modules/rooms'
+import EditRoom from 'routes/Account/components/Rooms/EditRoom/EditRoom'
 import clsx from 'clsx'
 import Modal, { ModalProps } from 'components/Modal/Modal'
 import Button from 'components/Button/Button'
@@ -14,6 +17,8 @@ const TABS = [
   { id: 'display', label: 'Display', icon: 'TV' },
   { id: 'audio', label: 'Audio', icon: 'MUSIC_NOTE' },
   { id: 'mic', label: 'Mic', icon: 'MIC' },
+  // Baylor Lab: the room's settings (QR code, guests, name, password), for admins
+  { id: 'room', label: 'Room', icon: 'QR_CODE' },
 ] as const
 
 type TabId = typeof TABS[number]['id']
@@ -70,7 +75,19 @@ const PlayerOptions = ({
   onSetUserPitch,
   onClose,
 }: PlayerOptionsProps) => {
-  const [activeTab, setActiveTab] = useState<TabId>(lastActiveTab)
+  const dispatch = useAppDispatch()
+  const isAdmin = useAppSelector(state => state.user.isAdmin)
+  const roomId = useAppSelector(state => state.user.roomId)
+  const room = useAppSelector(state => (typeof roomId === 'number' ? state.rooms.entities[roomId] : undefined))
+  const tabs = TABS.filter(t => t.id !== 'room' || (isAdmin && room))
+
+  // the room list is only loaded on the player and Account pages
+  useEffect(() => {
+    if (isAdmin && typeof roomId === 'number' && !room) dispatch(fetchCurrentRoom())
+  }, [dispatch, isAdmin, roomId, room])
+
+  const [chosenTab, setChosenTab] = useState<TabId>(lastActiveTab)
+  const activeTab: TabId = tabs.some(t => t.id === chosenTab) ? chosenTab : 'display'
   const [animatingTab, setAnimatingTab] = useState<TabId | null>(null)
   const tabsRef = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
 
@@ -80,15 +97,15 @@ const PlayerOptions = ({
 
   const selectTab = (id: TabId) => {
     if (id !== activeTab) setAnimatingTab(id)
-    setActiveTab(id)
+    setChosenTab(id)
   }
 
   const handleTabKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
 
-    const curIdx = TABS.findIndex(tab => tab.id === activeTab)
+    const curIdx = tabs.findIndex(tab => tab.id === activeTab)
     const delta = e.key === 'ArrowRight' ? 1 : -1
-    const nextTab = TABS[(curIdx + delta + TABS.length) % TABS.length].id
+    const nextTab = tabs[(curIdx + delta + tabs.length) % tabs.length].id
 
     selectTab(nextTab)
     tabsRef.current[nextTab]?.focus()
@@ -102,7 +119,7 @@ const PlayerOptions = ({
       onClose={onClose}
       headingComponent={(
         <div className={styles.tabs} role='tablist' aria-label='Options'>
-          {TABS.map(({ id, label, icon }) => (
+          {tabs.map(({ id, label, icon }) => (
             <button
               key={id}
               ref={(el) => { tabsRef.current[id] = el }}
@@ -178,6 +195,17 @@ const PlayerOptions = ({
             onRequestOptions={onRequestOptions}
           />
         </div>
+
+        {isAdmin && room && (
+          <div
+            className={clsx(styles.panel, activeTab !== 'room' && styles.panelHidden)}
+            role='tabpanel'
+            id='tabpanel-room'
+            aria-labelledby='tab-room'
+          >
+            <EditRoom key={room.roomId} embedded room={room} onClose={() => {}} />
+          </div>
+        )}
       </div>
     </Modal>
   )

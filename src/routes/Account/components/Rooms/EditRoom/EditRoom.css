@@ -41,3 +41,32 @@
     .fieldContainer { grid-template-columns: 1fr; }
   }
 }
+
+/* Baylor Lab: Room tab of the player menu */
+.embedded {
+  .fieldContainer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+
+    select { grid-column: 1 / -1; }
+  }
+
+  .btnContainer {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+
+    button { width: auto; }
+  }
+
+  @media (max-width: 600px) {
+    .fieldContainer { grid-template-columns: 1fr; }
+  }
+}
+
+.savedMsg {
+  color: var(--text-secondary, inherit);
+  font-size: 0.9em;
+  margin-right: auto;
+}

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useAppDispatch } from 'store/hooks'
 import { createRoom, removeRoom, updateRoom, requestPrefsPush } from 'store/modules/rooms'
 import { getFormData } from 'lib/util'
@@ -14,15 +14,28 @@ interface EditRoomProps {
   room?: Room
   onClose: () => void
   inline?: boolean // Baylor Lab: a card on the Rooms page instead of a dialog
+  embedded?: boolean // Baylor Lab: the Room tab of the player menu (settings save as they change; no Remove)
 }
 
-const EditRoom = ({ onClose, room, inline = false }: EditRoomProps) => {
+const EditRoom = ({ onClose, room, inline = false, embedded = false }: EditRoomProps) => {
   const formRef = useRef(null)
   const [roomPassword, setRoomPassword] = useState(room && room.hasPassword ? '*'.repeat(32) : '')
   const [prefs, setPrefs] = useState<IRoomPrefs>(room?.prefs || {} as IRoomPrefs)
   const [prevRoom, setPrevRoom] = useState(room)
   const [passwordDirty, setPasswordDirty] = useState(false)
+  const [savedMsg, setSavedMsg] = useState('')
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingSaveRef = useRef<(() => void) | null>(null)
   const dispatch = useAppDispatch()
+
+  // a pending auto-save still goes through if the menu closes first
+  useEffect(() => () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+      pendingSaveRef.current?.()
+    }
+  }, [])
 
   if (room !== prevRoom) {
     setPrevRoom(room)
@@ -37,7 +50,16 @@ const EditRoom = ({ onClose, room, inline = false }: EditRoomProps) => {
 
     if (room) {
       if (!passwordDirty) delete data.password
-      dispatch(updateRoom({ roomId: room.roomId, data }))
+      const saving = dispatch(updateRoom({ roomId: room.roomId, data }))
+      if (embedded) {
+        saving.unwrap()
+          .then(() => {
+            setPasswordDirty(false)
+            setSavedMsg('Saved')
+            return setTimeout(() => setSavedMsg(''), 3000)
+          })
+          .catch((err: Error) => setSavedMsg(err?.message || 'Couldn’t save'))
+      }
     } else {
       if (!data.password) delete data.password
       dispatch(createRoom(data))
@@ -55,6 +77,21 @@ const EditRoom = ({ onClose, room, inline = false }: EditRoomProps) => {
 
     if (room) {
       dispatch(requestPrefsPush(room.roomId, newPrefs))
+
+      // in the player menu, QR and guest settings save as they change (like the other tabs);
+      // the room's saved name and status go with them, and leaving out the password keeps it
+      if (embedded) {
+        const save = () => {
+          pendingSaveRef.current = null
+          dispatch(updateRoom({ roomId: room.roomId, data: { name: room.name, status: room.status, prefs: newPrefs } }))
+        }
+        pendingSaveRef.current = save
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = setTimeout(() => {
+          saveTimerRef.current = null
+          save()
+        }, 600)
+      }
     }
   }
 
@@ -105,19 +142,20 @@ const EditRoom = ({ onClose, room, inline = false }: EditRoomProps) => {
 
       <div className={styles.prefsContainer}>
         <UserPrefs prefs={prefs} onChange={handlePrefsChange} initialExpanded={inline} />
-        <QRPrefs initialExpanded={inline} prefs={prefs} onChange={handlePrefsChange} roomPassword={roomPassword} roomPasswordDirty={passwordDirty} roomId={room?.roomId} roomName={room?.name} />
+        <QRPrefs initialExpanded={inline || embedded} prefs={prefs} onChange={handlePrefsChange} roomPassword={roomPassword} roomPasswordDirty={passwordDirty} roomId={room?.roomId} roomName={room?.name} />
       </div>
 
       <div className={styles.btnContainer}>
+        {embedded && savedMsg && <span className={styles.savedMsg}>{savedMsg}</span>}
         <Button type='submit' variant='primary'>
-          {room ? (inline ? 'Save changes' : 'Update Room') : 'Create Room'}
+          {room ? (embedded ? 'Save name & password' : inline ? 'Save changes' : 'Update Room') : 'Create Room'}
         </Button>
-        {room && (
+        {room && !embedded && (
           <Button onClick={handleRemoveClick} variant='danger'>
             Remove Room
           </Button>
         )}
-        {!inline && (
+        {!inline && !embedded && (
           <Button onClick={handleClose} variant='default'>
             Cancel
           </Button>
@@ -125,6 +163,10 @@ const EditRoom = ({ onClose, room, inline = false }: EditRoomProps) => {
       </div>
     </form>
   )
+
+  if (embedded && room) {
+    return <div className={styles.embedded}>{form}</div>
+  }
 
   if (inline && room) {
     return (
