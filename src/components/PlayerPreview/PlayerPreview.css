@@ -1,0 +1,317 @@
+/* Baylor Lab: live player preview above the queue */
+.wrap {
+  padding: 4px 4px 10px;
+}
+
+.wrap.docked {
+  flex: none;
+  padding: 10px 12px 4px;
+}
+
+.screen {
+  container-type: size;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border-strong);
+  background: #000;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 40%), 0 0 0 1px rgb(125 211 252 / 6%);
+  color: #e6ebf5;
+  user-select: none;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 50%;
+}
+
+.cdg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  canvas {
+    height: 92%;
+    aspect-ratio: 300 / 216;
+    image-rendering: pixelated;
+  }
+}
+
+/* --- screens ------------------------------------------------------------ */
+
+.message,
+.intro,
+.idle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqh;
+  padding: 6cqh 6cqw;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgb(125 211 252 / 14%), transparent 55%),
+    radial-gradient(ellipse at 75% 80%, rgb(167 139 250 / 14%), transparent 55%),
+    #070b16;
+}
+
+.message {
+  color: var(--color-gray-7);
+  font-size: max(11px, 7cqh);
+
+  strong {
+    color: var(--color-gray-9);
+    font-size: max(13px, 9cqh);
+    font-weight: 750;
+  }
+
+  a {
+    color: var(--accent-1);
+    font-weight: 700;
+  }
+
+  svg { color: var(--accent-1); }
+}
+
+.ambient {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--accent-1);
+  font-weight: 650;
+}
+
+.note {
+  font-size: max(20px, 16cqh);
+  line-height: 1;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.playCircle {
+  display: grid;
+  place-items: center;
+  width: max(36px, 20cqh);
+  height: max(36px, 20cqh);
+  border-radius: 50%;
+  color: #fff;
+  background: var(--accent-gradient);
+  box-shadow: 0 0 24px rgb(145 175 251 / 40%);
+}
+
+.intro {
+  gap: 2.5cqh;
+}
+
+.introLabel {
+  color: var(--accent-1);
+  font-size: max(9px, 5.5cqh);
+  font-weight: 800;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+}
+
+.introAvatar {
+  flex: none;
+  width: 26cqh !important;
+  height: 26cqh !important;
+  margin: 0 !important;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1cqh rgb(125 211 252 / 45%);
+
+  > *, img, span {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 50% !important;
+    font-size: 9cqh !important;
+  }
+}
+
+.introSinger {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: max(15px, 11cqh);
+  font-weight: 800;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.introSong {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  color: var(--color-gray-9);
+  font-size: max(11px, 7cqh);
+  font-weight: 700;
+
+  span {
+    color: var(--color-gray-7);
+    font-weight: 500;
+  }
+}
+
+.introSong,
+.introSong span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.idle {
+  gap: 5cqh;
+  color: var(--color-gray-7);
+  font-size: max(11px, 7cqh);
+}
+
+.idleLogo {
+  gap: 2cqh;
+
+  img { width: 30cqh; }
+  span:first-child { font-size: max(16px, 12cqh); }
+  span:last-child { margin-top: 1cqh; font-size: max(8px, 4cqh); }
+}
+
+/* --- overlays ----------------------------------------------------------- */
+
+.paused {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 35%);
+
+  svg {
+    padding: 10px;
+    box-sizing: content-box;
+    border-radius: 50%;
+    background: rgb(10 15 28 / 75%);
+    border: 1px solid var(--glass-border-strong);
+  }
+}
+
+.chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 40px;
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgb(251 191 36 / 45%);
+  background: rgb(10 15 28 / 85%);
+  color: #fcd34d;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  pointer-events: none;
+}
+
+/* the bar always shows; the time on hover (always on touch screens) */
+.time {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  color: #e6ebf5;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 90%);
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.screen:hover .time { opacity: 1; }
+
+@media (hover: none) {
+  .time { opacity: 1; }
+}
+
+.track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgb(255 255 255 / 12%);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--accent-gradient);
+    transition: width .5s linear;
+  }
+}
+
+.hide {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 8px;
+  background: rgb(10 15 28 / 75%);
+  color: var(--color-gray-8);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.screen:hover .hide,
+.hide:focus-visible { opacity: 1; }
+
+@media (hover: none) {
+  .hide { opacity: .85; }
+}
+
+.showBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 8px);
+  margin: 4px 4px 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--glass-border-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-gray-7);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover { color: var(--accent-1); border-color: rgb(125 211 252 / 45%); }
+}
+
+.showBar.docked {
+  flex: none;
+  width: calc(100% - 24px);
+  margin: 10px 12px 4px;
+}

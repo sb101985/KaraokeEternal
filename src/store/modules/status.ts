@@ -63,6 +63,7 @@ export interface StatusState {
   historyJSON: string // queueIds in JSON array
   isAtQueueEnd: boolean
   isErrored: boolean
+  isIntro?: boolean // Baylor Lab: the singer's intro card is showing on the player
   isPitchSupported: boolean
   isPlayerPresent: boolean
   isPlaying: boolean
@@ -93,6 +94,7 @@ const initialState: StatusState = {
   historyJSON: '[]', // queueIds in JSON array
   isAtQueueEnd: false,
   isErrored: false,
+  isIntro: false,
   isPitchSupported: false,
   isPlayerPresent: false,
   isPlaying: false,

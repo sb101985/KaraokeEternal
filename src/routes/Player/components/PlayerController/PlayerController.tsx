@@ -8,7 +8,7 @@ import IntroCard from '../IntroCard/IntroCard'
 import UpdateNotice from '../UpdateNotice/UpdateNotice'
 import PlayerQR from '../PlayerQR/PlayerQR'
 import getRoundRobinQueue from 'routes/Queue/selectors/getRoundRobinQueue'
-import { playerClaim, playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, playerUpdate, type PlayerState } from '../../modules/player'
+import { playerClaim, playerLeave, playerError, playerLoadCurrent, playerPlay, playerStatus, playerCmdPause, playerCmdPlay, type PlayerState } from '../../modules/player'
 import getRoomPrefs from '../../selectors/getRoomPrefs'
 import useMediaSource from './useMediaSource'
 import type { QueueItem } from 'shared/types'
@@ -267,7 +267,7 @@ const PlayerController = (props: PlayerControllerProps) => {
           nextQueueItem={nextQueueItem as QueueItem | undefined}
           seconds={player.extras.introSeconds}
           isPlaying={player.isPlaying}
-          onDone={() => dispatch(playerUpdate({ _introQueueId: null }))}
+          onDone={() => handleStatus({ _introQueueId: null })}
         />
       )}
       {(needsClick || ambientBlocked) && (

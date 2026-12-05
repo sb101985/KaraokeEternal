@@ -8,6 +8,7 @@ import getPendingQueue from '../selectors/getPendingQueue'
 import QueueList from '../components/QueueList/QueueList'
 import Spinner from 'components/Spinner/Spinner'
 import TextOverlay from 'components/TextOverlay/TextOverlay'
+import PlayerPreview from 'components/PlayerPreview/PlayerPreview'
 import styles from './QueueView.css'
 
 const QUEUE_ITEM_HEIGHT = 92
@@ -30,12 +31,12 @@ const QueueView = ({ docked = false }: { docked?: boolean }) => {
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
+  const list = (
     <div
       className={docked ? `${styles.container} ${styles.docked}` : styles.container}
       ref={containerRef}
       style={docked
-        ? { height: '100%' }
+        ? undefined
         : {
             paddingTop: headerHeight,
             paddingBottom: footerHeight,
@@ -57,6 +58,9 @@ const QueueView = ({ docked = false }: { docked?: boolean }) => {
       {/* first, so an empty-queue message can't push the admin menu off screen */}
       {!docked && isInRoom && <QueueHeader className={styles.mobileHeader} />}
 
+      {/* Baylor Lab: live preview of the player screen (admins) */}
+      {!docked && isInRoom && <PlayerPreview />}
+
       {isLoading && <Spinner />}
 
       {!isLoading && queue.result.length === 0 && pending.length === 0 && (
@@ -77,6 +81,16 @@ const QueueView = ({ docked = false }: { docked?: boolean }) => {
       )}
 
       <QueueList />
+    </div>
+  )
+
+  if (!docked) return list
+
+  // desktop column: the preview stays put above the scrolling queue
+  return (
+    <div className={styles.dockedWrap}>
+      {isInRoom && <PlayerPreview docked />}
+      {list}
     </div>
   )
 }

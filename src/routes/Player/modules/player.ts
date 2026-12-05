@@ -117,12 +117,19 @@ export function playerStatus (status: Partial<PlayerState> = {}, isImmediate = f
     dispatch(playerUpdate(status))
 
     // emit full updated status (excluding "private" properties)
+    const merged = {
+      ...player, // previous complete state
+      ...status, // current partial state
+    }
     const emitStatus = Object.fromEntries(
-      Object.entries({
-        ...player, // previous complete state
-        ...status, // current partial state
-      }).filter(([key]) => !key.startsWith('_')),
+      Object.entries(merged).filter(([key]) => !key.startsWith('_')),
     )
+
+    // Baylor Lab: tell the room when the singer's intro card is up (the song is held meanwhile),
+    // so the queue's player preview can show it too
+    emitStatus.isIntro = merged._introQueueId !== null
+      && merged._introQueueId === merged.queueId
+      && !merged.isAtQueueEnd
 
     if (isImmediate) dispatch(playerStatusCancel())
 
