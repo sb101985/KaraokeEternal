@@ -4,7 +4,7 @@ import time
 import shutil
 import collections
 from names import (AUDIO, VIDEO, SIDECAR, JUNK_EXT, KEEP_NAMES, parse_stem, folder_name,
-                   build_name, song_key, brand_rank, loose, fs_safe)
+                   build_name, song_key, brand_rank, loose, fs_safe, strip_junk)
 
 LIB = os.environ.get('LIBRARY', '/library')
 HOLD = os.environ.get('HOLDING', '/holding')
@@ -277,12 +277,19 @@ def summarize(acts):
     return dict(c)
 
 
-def library_index(units):
-    """song_key -> display name, for 'do we already have it' checks."""
+def library_index(units, cleaned=False):
+    """song_key -> display name, for 'do we already have it' checks.
+    cleaned=True: keys for older files whose titles carry uploader clutter ('Wasteland - Karaoke'),
+    so a clean request still finds them (the files themselves are left as they are)."""
     idx = {}
     for u in units:
         if u.kind in ('video', 'cdg', 'zip') and u.parsed:
-            idx[u.key] = f"{u.parsed[0]} - {u.parsed[1]}"
+            if cleaned:
+                t = strip_junk(u.parsed[1])
+                if t != u.parsed[1]:
+                    idx[song_key(u.parsed[0], t)] = f"{u.parsed[0]} - {u.parsed[1]}"
+            else:
+                idx[u.key] = f"{u.parsed[0]} - {u.parsed[1]}"
     return idx
 
 

@@ -5,16 +5,16 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
   {
     "input": "The Beatles - A Day In The Life",
     "output": {
-      "artist": "Beatles, The",
+      "artist": "The Beatles",
       "artistNorm": "Beatles",
-      "title": "Day In The Life, A",
+      "title": "A Day In The Life",
       "titleNorm": "Day In The Life",
     },
   },
   {
     "input": "Beatles, The - Day In The Life, A",
     "output": {
-      "artist": "Beatles, The",
+      "artist": "The Beatles",
       "artistNorm": "Beatles",
       "title": "Day In The Life, A",
       "titleNorm": "Day In The Life",
@@ -23,7 +23,7 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
   {
     "input": "ABC12345-01_-_Lion_King,_The_-_Warthog_Rhapsody",
     "output": {
-      "artist": "Lion King, The",
+      "artist": "The Lion King",
       "artistNorm": "Lion King",
       "title": "Warthog Rhapsody",
       "titleNorm": "Warthog Rhapsody",
@@ -43,8 +43,8 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
     "output": {
       "artist": "Temp",
       "artistNorm": "Temp",
-      "title": "Beat Goes On, The [duet]",
-      "titleNorm": "Beat Goes On The duet",
+      "title": "The Beat Goes On [duet]",
+      "titleNorm": "Beat Goes On duet",
     },
   },
   {
@@ -59,46 +59,46 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
   {
     "input": "Calvin Harris ft. Florence Welch - Sweet Nothing [AZ Karaoke]",
     "output": {
-      "artist": "Calvin Harris ft. Florence Welch",
-      "artistNorm": "Calvin Harris ft Florence Welch",
-      "title": "Sweet Nothing",
-      "titleNorm": "Sweet Nothing",
+      "artist": "Calvin Harris",
+      "artistNorm": "Calvin Harris",
+      "title": "Sweet Nothing (ft. Florence Welch)",
+      "titleNorm": "Sweet Nothing ft Florence Welch",
     },
   },
   {
     "input": "Britney Spears Ft Will.I.Am - It Should Be Easy [AZ Karaoke]",
     "output": {
-      "artist": "Britney Spears ft. Will.I.Am",
-      "artistNorm": "Britney Spears ft WillIAm",
-      "title": "It Should Be Easy",
-      "titleNorm": "It Should Be Easy",
+      "artist": "Britney Spears",
+      "artistNorm": "Britney Spears",
+      "title": "It Should Be Easy (ft. Will.I.Am)",
+      "titleNorm": "It Should Be Easy ft WillIAm",
     },
   },
   {
     "input": "Lloyd Ft Andre 3000 & Lil Wayne - Dedication To My Ex (Miss That) [Karaoke]",
     "output": {
-      "artist": "Lloyd ft. Andre 3000 & Lil Wayne",
-      "artistNorm": "Lloyd ft Andre 3000 and Lil Wayne",
-      "title": "Dedication To My Ex (Miss That)",
-      "titleNorm": "Dedication To My Ex Miss That",
+      "artist": "Lloyd",
+      "artistNorm": "Lloyd",
+      "title": "Dedication To My Ex (Miss That) (ft. Andre 3000 & Lil Wayne)",
+      "titleNorm": "Dedication To My Ex Miss That ft Andre 3000 and Lil Wayne",
     },
   },
   {
     "input": "Britney Spears Feat. G-Eazy - Make Me [AZ Karaoke]",
     "output": {
-      "artist": "Britney Spears ft. G-Eazy",
-      "artistNorm": "Britney Spears ft GEazy",
-      "title": "Make Me",
-      "titleNorm": "Make Me",
+      "artist": "Britney Spears",
+      "artistNorm": "Britney Spears",
+      "title": "Make Me (ft. G-Eazy)",
+      "titleNorm": "Make Me ft GEazy",
     },
   },
   {
     "input": "Charli Xcx Feat Lil Yachty - After The Afterparty [AZ Karaoke]",
     "output": {
-      "artist": "Charli Xcx ft. Lil Yachty",
-      "artistNorm": "Charli Xcx ft Lil Yachty",
-      "title": "After The Afterparty",
-      "titleNorm": "After The Afterparty",
+      "artist": "Charli Xcx",
+      "artistNorm": "Charli Xcx",
+      "title": "After The Afterparty (ft. Lil Yachty)",
+      "titleNorm": "After The Afterparty ft Lil Yachty",
     },
   },
   {
@@ -158,7 +158,7 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
   {
     "input": "The Bird & The Bee - Something & Something (test)",
     "output": {
-      "artist": "Bird & The Bee, The",
+      "artist": "The Bird & The Bee",
       "artistNorm": "Bird and The Bee",
       "title": "Something & Something (test)",
       "titleNorm": "Something and Something test",
@@ -185,8 +185,8 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
   {
     "input": "Ain't Too Proud To Beg in the style of The Rolling Stones - karaoke video with lyrics",
     "output": {
-      "artist": "Rolling Stones - karaoke video with lyrics, The",
-      "artistNorm": "Rolling Stones  karaoke video with lyrics",
+      "artist": "The Rolling Stones",
+      "artistNorm": "Rolling Stones",
       "title": "Ain't Too Proud To Beg",
       "titleNorm": "Aint Too Proud To Beg",
     },
@@ -196,8 +196,8 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
     "output": {
       "artist": "Hello Goodbye",
       "artistNorm": "Hello Goodbye",
-      "title": "Beatles Karaoke with Lyrics, The",
-      "titleNorm": "Beatles Karaoke with Lyrics",
+      "title": "The Beatles",
+      "titleNorm": "Beatles",
     },
   },
   {
@@ -250,7 +250,7 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
     "output": {
       "artist": "Vanessa Carlton",
       "artistNorm": "Vanessa Carlton",
-      "title": "Thousand Miles, A",
+      "title": "A Thousand Miles",
       "titleNorm": "Thousand Miles",
     },
   },
@@ -367,7 +367,7 @@ exports[`MetaParser > should parse: ABC-1234-THE LIFE OF RILEY-LIGHTNING SEEDS, 
 
 exports[`MetaParser > should parse: ABC12345-01_-_Lion_King,_The_-_Warthog_Rhapsody 1`] = `
 {
-  "artist": "Lion King, The",
+  "artist": "The Lion King",
   "artistNorm": "Lion King",
   "title": "Warthog Rhapsody",
   "titleNorm": "Warthog Rhapsody",
@@ -378,7 +378,7 @@ exports[`MetaParser > should parse: ABCD2-1-01 - Vanessa Carlton - A Thousand Mi
 {
   "artist": "Vanessa Carlton",
   "artistNorm": "Vanessa Carlton",
-  "title": "Thousand Miles, A",
+  "title": "A Thousand Miles",
   "titleNorm": "Thousand Miles",
 }
 `;
@@ -403,8 +403,8 @@ exports[`MetaParser > should parse: AZ1234-01 - Van Beethoven, Camper - Take The
 
 exports[`MetaParser > should parse: Ain't Too Proud To Beg in the style of The Rolling Stones - karaoke video with lyrics 1`] = `
 {
-  "artist": "Rolling Stones - karaoke video with lyrics, The",
-  "artistNorm": "Rolling Stones  karaoke video with lyrics",
+  "artist": "The Rolling Stones",
+  "artistNorm": "Rolling Stones",
   "title": "Ain't Too Proud To Beg",
   "titleNorm": "Aint Too Proud To Beg",
 }
@@ -430,7 +430,7 @@ exports[`MetaParser > should parse: Az123-01 - Knight, Gladys & The Pips - Way W
 
 exports[`MetaParser > should parse: Beatles, The - Day In The Life, A 1`] = `
 {
-  "artist": "Beatles, The",
+  "artist": "The Beatles",
   "artistNorm": "Beatles",
   "title": "Day In The Life, A",
   "titleNorm": "Day In The Life",
@@ -448,28 +448,28 @@ exports[`MetaParser > should parse: Blue (Eurovision 2011) - I Can [ABC Karaoke]
 
 exports[`MetaParser > should parse: Britney Spears Feat. G-Eazy - Make Me [AZ Karaoke] 1`] = `
 {
-  "artist": "Britney Spears ft. G-Eazy",
-  "artistNorm": "Britney Spears ft GEazy",
-  "title": "Make Me",
-  "titleNorm": "Make Me",
+  "artist": "Britney Spears",
+  "artistNorm": "Britney Spears",
+  "title": "Make Me (ft. G-Eazy)",
+  "titleNorm": "Make Me ft GEazy",
 }
 `;
 
 exports[`MetaParser > should parse: Britney Spears Ft Will.I.Am - It Should Be Easy [AZ Karaoke] 1`] = `
 {
-  "artist": "Britney Spears ft. Will.I.Am",
-  "artistNorm": "Britney Spears ft WillIAm",
-  "title": "It Should Be Easy",
-  "titleNorm": "It Should Be Easy",
+  "artist": "Britney Spears",
+  "artistNorm": "Britney Spears",
+  "title": "It Should Be Easy (ft. Will.I.Am)",
+  "titleNorm": "It Should Be Easy ft WillIAm",
 }
 `;
 
 exports[`MetaParser > should parse: Calvin Harris ft. Florence Welch - Sweet Nothing [AZ Karaoke] 1`] = `
 {
-  "artist": "Calvin Harris ft. Florence Welch",
-  "artistNorm": "Calvin Harris ft Florence Welch",
-  "title": "Sweet Nothing",
-  "titleNorm": "Sweet Nothing",
+  "artist": "Calvin Harris",
+  "artistNorm": "Calvin Harris",
+  "title": "Sweet Nothing (ft. Florence Welch)",
+  "titleNorm": "Sweet Nothing ft Florence Welch",
 }
 `;
 
@@ -484,10 +484,10 @@ exports[`MetaParser > should parse: Camper Van Beethoven - Take The Skinheads Bo
 
 exports[`MetaParser > should parse: Charli Xcx Feat Lil Yachty - After The Afterparty [AZ Karaoke] 1`] = `
 {
-  "artist": "Charli Xcx ft. Lil Yachty",
-  "artistNorm": "Charli Xcx ft Lil Yachty",
-  "title": "After The Afterparty",
-  "titleNorm": "After The Afterparty",
+  "artist": "Charli Xcx",
+  "artistNorm": "Charli Xcx",
+  "title": "After The Afterparty (ft. Lil Yachty)",
+  "titleNorm": "After The Afterparty ft Lil Yachty",
 }
 `;
 
@@ -513,8 +513,8 @@ exports[`MetaParser > should parse: Hello Goodbye - The Beatles _ Karaoke with L
 {
   "artist": "Hello Goodbye",
   "artistNorm": "Hello Goodbye",
-  "title": "Beatles Karaoke with Lyrics, The",
-  "titleNorm": "Beatles Karaoke with Lyrics",
+  "title": "The Beatles",
+  "titleNorm": "Beatles",
 }
 `;
 
@@ -529,10 +529,10 @@ exports[`MetaParser > should parse: Len Barry - 1-2-3 [Karaoke] 1`] = `
 
 exports[`MetaParser > should parse: Lloyd Ft Andre 3000 & Lil Wayne - Dedication To My Ex (Miss That) [Karaoke] 1`] = `
 {
-  "artist": "Lloyd ft. Andre 3000 & Lil Wayne",
-  "artistNorm": "Lloyd ft Andre 3000 and Lil Wayne",
-  "title": "Dedication To My Ex (Miss That)",
-  "titleNorm": "Dedication To My Ex Miss That",
+  "artist": "Lloyd",
+  "artistNorm": "Lloyd",
+  "title": "Dedication To My Ex (Miss That) (ft. Andre 3000 & Lil Wayne)",
+  "titleNorm": "Dedication To My Ex Miss That ft Andre 3000 and Lil Wayne",
 }
 `;
 
@@ -540,23 +540,23 @@ exports[`MetaParser > should parse: MJM10-01 - Temp - The Beat Goes On [duet] 1`
 {
   "artist": "Temp",
   "artistNorm": "Temp",
-  "title": "Beat Goes On, The [duet]",
-  "titleNorm": "Beat Goes On The duet",
+  "title": "The Beat Goes On [duet]",
+  "titleNorm": "Beat Goes On duet",
 }
 `;
 
 exports[`MetaParser > should parse: The Beatles - A Day In The Life 1`] = `
 {
-  "artist": "Beatles, The",
+  "artist": "The Beatles",
   "artistNorm": "Beatles",
-  "title": "Day In The Life, A",
+  "title": "A Day In The Life",
   "titleNorm": "Day In The Life",
 }
 `;
 
 exports[`MetaParser > should parse: The Bird & The Bee - Something & Something (test) 1`] = `
 {
-  "artist": "Bird & The Bee, The",
+  "artist": "The Bird & The Bee",
   "artistNorm": "Bird and The Bee",
   "title": "Something & Something (test)",
   "titleNorm": "Something and Something test",

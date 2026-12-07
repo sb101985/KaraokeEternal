@@ -82,6 +82,26 @@ describe('MetaParser', () => {
       expect(norms('Unrelated - Name', templated)).toEqual(norms('The Beatles - A Day In The Life'))
     })
 
+    // Baylor Lab
+    it('uses the artist folder to tell where the artist ends and which side it is on', () => {
+      const inDir = (name: string, folder: string) => parser({ name, dir: '/k/' + folder, dirSep: '/' })
+      expect(inDir('10 Years - Wasteland - Karaoke - With Backing Vocals', '10 Years')).toMatchObject({ artist: '10 Years', title: 'Wasteland (With Backing Vocals)' })
+      expect(inDir('Rainbow - Kacey Musgraves', 'Kacey Musgraves')).toMatchObject({ artist: 'Kacey Musgraves', title: 'Rainbow' })
+      expect(inDir('Shakira, Burna Boy - Dai Dai', 'Shakira, Burna Boy')).toMatchObject({ artist: 'Shakira, Burna Boy', title: 'Dai Dai' })
+      expect(inDir('Run-D.M.C. karaoke - Tougher Than Leather (w-video background)', 'Run-D.M.C. karaoke')).toMatchObject({ artist: 'Run-D.M.C.', title: 'Tougher Than Leather' })
+      expect(inDir('AC - DC - Shoot to Thrill', 'AC')).toMatchObject({ artist: 'AC-DC', title: 'Shoot to Thrill' })
+    })
+
+    // Baylor Lab
+    it('moves featured artists into the title and drops uploader clutter', () => {
+      expect(parser({ name: 'Maroon 5 feat. Cardi B - Girls Like You' })).toMatchObject({ artist: 'Maroon 5', title: 'Girls Like You (ft. Cardi B)' })
+      expect(parser({ name: 'Toni Basil - Hey Mickey KARAOKE' }).title).toBe('Hey Mickey')
+      expect(parser({ name: 'Spandau Ballet - Gold with Lyrics On Screen [Zoom Karaoke]' }).title).toBe('Gold')
+      expect(parser({ name: 'Falco - Rock Me Amadeus (Without Backing Vocals) [Karaoke]' }).title).toBe('Rock Me Amadeus')
+      expect(parser({ name: 'The Buggles - Video killed the radio star (chœurs) (1979)' }).title).toBe('Video killed the radio star (With Backing Vocals)')
+      expect(parser({ name: 'Catatonia - Karaoke Queen' }).title).toBe('Karaoke Queen')
+    })
+
     it('passes through a non-string user template value', () => {
       const templated = MetaParser({ title: { $eval: '1999' } })
       expect(norms('Prince - Unrelated', templated).titleNorm).toBe(1999)

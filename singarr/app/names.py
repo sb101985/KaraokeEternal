@@ -108,6 +108,42 @@ def parse_stem(stem):
     return a, t, brand
 
 
+
+# Baylor Lab: uploader clutter in karaoke video titles ("- Karaoke - With Backing Vocals", "KARAOKE",
+# "with Lyrics On Screen", "(KY.88281)", "(1994)"), so new downloads get plain song names. The Baylor Lab
+# Karaoke parser ignores the same things in older file names, which are left as they are.
+_JUNK_SEG = re.compile(r'\bkaraoke\b|\blyrics?\b|^\s*hd\s*$|^\s*[A-Z]{2,5}[ .-]?\d{2,6}\s*$|^\s*instrumental\s*$|'
+                       r'^\s*lead vocals? removed\s*$', re.I)
+
+def strip_junk(title):
+    t = title or ''
+    t = re.sub(r'\s*(?:[-–—]\s*|[(\[{]\s*)?\b(?:without|no|w/o|w-o)\s+(?:some\s+)?backing vocals\b\s*[)\]}]?', '', t, flags=re.I)
+    t2 = re.sub(r'\s*(?:[-–—]\s*|[(\[{]\s*)?(?:\+\s*|\b)(?:(?:with|w/|w-)\s*(?:some\s+)?backing vocals\b|'
+                r'backing vocals(?=\s*[)\]}]))\s*[)\]}]?', '', t, flags=re.I)
+    bv = t2 != t
+    t = t2
+    t = re.sub(r'\s*[(\[{][^()\[\]{}]*(?:karaoke|\blyrics?\b|\binstrumental\b|\bw[-/ ]+video background\b|\bhd\b|'
+               r'\bhq(?: audio)?\b|\b4k\b|\bofficial (?:music )?(?:video|audio|lyric video)\b)[^()\[\]{}]*[)\]}]', '', t, flags=re.I)
+    t = re.sub(r'\s*\((?=[^)]*\d)[A-Z]{2,5}[ .-]?\d{2,6}\)', '', t)
+    t = re.sub(r'\s*\((?:19|20)\d{2}\)', '', t)
+    segs = [re.sub(r'^(?:feat\.?|ft\.?|featuring)\s+(.+)$', r'(feat. \1)', s, flags=re.I)
+            for s in re.split(r'\s+[-–—]\s+', t)]
+    keep = [s for s in segs if not _JUNK_SEG.search(s)]
+    if keep:
+        t = ''.join((' ' + s) if i and s.startswith('(') else ((' - ' if i else '') + s) for i, s in enumerate(keep))
+
+    def strip(s, pat, fl=re.I):
+        r = re.sub(pat, '', s, flags=fl).strip()
+        return r or s
+    t = strip(t, r'\s+with lyrics\b.*$')
+    t = strip(t, r'\s*(?:[•|:–—-]\s*)?\bkaraoke(?: version| official)?\s*$')
+    t = strip(t, r'\s+HD$', 0)
+    t = re.sub(r'\s*[-–—•|]\s*$', '', t)
+    t = re.sub(r'\s{2,}', ' ', t).strip()
+    if bv and 'backing vocals' not in t.lower():
+        t += ' (With Backing Vocals)'
+    return t or title
+
 def main_artist(artist):
     a = re.split(r'\s+(?:feat\.|ft\.|featuring|vs\.?)\s+', artist, maxsplit=1, flags=re.I)[0]
     return a.strip() or artist

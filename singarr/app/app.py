@@ -187,13 +187,15 @@ def refresh_index(units=None):
     if units is None:
         units, _ = org.scan()
     STATE['index'] = org.library_index(units)
+    STATE['index_alt'] = org.library_index(units, cleaned=True)
     STATE['songs'] = len(STATE['index'])
     STATE['artists'] = len({k.split('|')[0] for k in STATE['index']})
     STATE['unparsed'] = sum(1 for u in units if u.kind in ('video', 'cdg', 'zip') and not u.parsed)
 
 
 def have(artist, title):
-    return STATE['index'].get(song_key(artist, title))
+    k = song_key(artist, title)
+    return STATE['index'].get(k) or STATE.get('index_alt', {}).get(k)
 
 
 def on_hold(u, info, held):

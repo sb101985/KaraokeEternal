@@ -5,7 +5,7 @@ import re
 import json
 import shutil
 import subprocess
-from names import tokens, clean_part
+from names import tokens, clean_part, strip_junk
 
 HOLD = os.environ.get('HOLDING', '/holding')
 
@@ -85,7 +85,8 @@ def parse_video_title(vt, channel, want_artist=None):
     if want_artist:
         title_first = _cov(want_artist, b) > _cov(want_artist, a)
     artist, title = (b, a) if title_first else (a, b)
-    artist, title = clean_part(artist), clean_part(title)
+    artist = re.sub(r'\s+karaoke$', '', artist.strip(), flags=re.I) or artist  # channel-style 'Tommy Tutone karaoke'
+    artist, title = clean_part(artist), clean_part(strip_junk(title))
     if not artist or not title:
         return None
     return artist, title
