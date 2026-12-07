@@ -90,6 +90,10 @@ describe('MetaParser', () => {
       expect(inDir('Shakira, Burna Boy - Dai Dai', 'Shakira, Burna Boy')).toMatchObject({ artist: 'Shakira, Burna Boy', title: 'Dai Dai' })
       expect(inDir('Run-D.M.C. karaoke - Tougher Than Leather (w-video background)', 'Run-D.M.C. karaoke')).toMatchObject({ artist: 'Run-D.M.C.', title: 'Tougher Than Leather' })
       expect(inDir('AC - DC - Shoot to Thrill', 'AC')).toMatchObject({ artist: 'AC-DC', title: 'Shoot to Thrill' })
+      expect(inDir('[KaraMetal] Damn Yankees - Come Again', '[KaraMetal] Damn Yankees')).toMatchObject({ artist: 'Damn Yankees', title: 'Come Again' })
+      expect(inDir('Ed Sheeran & Beyonce (Duet) - Perfect (Duet)', 'Ed Sheeran & Beyonce (Duet)')).toMatchObject({ artist: 'Ed Sheeran & Beyonce', title: 'Perfect (Duet)' })
+      expect(inDir('Orchestral Manoeuvres in the Dark (Pretty in Pink) - If You Leave', 'Orchestral Manoeuvres in the Dark (Pretty in Pink)')).toMatchObject({ artist: 'Orchestral Manoeuvres in the Dark', title: 'If You Leave (Pretty in Pink)' })
+      expect(inDir('Sunn O))) - It Took The Night To Believe', 'Sunn O)))')).toMatchObject({ artist: 'Sunn O)))' })
     })
 
     // Baylor Lab

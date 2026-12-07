@@ -3,7 +3,7 @@ const m = new Map()
 export default m
 
 // Baylor Lab: bump when the parsing below changes, so the next scan re-reads every file
-export const PARSER_REV = 5
+export const PARSER_REV = 6
 
 // ----------------------
 // begin middleware stack
@@ -43,6 +43,7 @@ m.set('de-karaoke', (ctx, next) => {
 m.set('de-brand', (ctx, next) => {
   // descriptors like [duet], [live] or [acoustic] are part of the song and stay
   ctx.name = ctx.name.replace(/\s*\[(?![^[\]]*\b(?:duet|live|acoustic|remix|version|edit|explicit|clean|mix)\b)[^[\]]*\]\s*$/i, '')
+  ctx.name = ctx.name.replace(/^\s*\[[^[\]]*\]\s*/, '') // and a leading one: "[KaraMetal] Damn Yankees - ..."
   next()
 })
 
@@ -205,6 +206,13 @@ m.set('clean title', (ctx, next) => {
   t = strip(t, /\s+HD$/)
   t = t.replace(/\s+[-–—•|]$/, '').replace(/ {2,}/g, ' ').trim()
 
+  // a note after the artist belongs with the song: "Bruno Mars & Cardi B (Duet)", "OMD (Pretty in Pink)"
+  const note = ctx.artist.match(/^(.+?)\s+\(([^()]+)\)$/)
+  if (note) {
+    ctx.artist = note[1].trim()
+    if (!t.toLowerCase().includes(`(${note[2].toLowerCase()})`)) t += ` (${note[2].trim()})`
+  }
+
   if (ctx.backingVocals && !/backing vocals/i.test(t)) t += ' (With Backing Vocals)'
   ctx.title = t
 
@@ -260,12 +268,12 @@ function isJunkSegment (s: string) {
   return /karaoke|\blyrics?\b|^\s*hd\s*$|^\s*[A-Z]{2,5}[ .-]?\d{2,6}\s*$|^\s*instrumental\s*$/i.test(s)
 }
 
-// Baylor Lab: the artist folder a file sits in (Artist/Artist - Title), without a stray " karaoke"
+// Baylor Lab: the artist folder a file sits in (Artist/Artist - Title), without a stray " karaoke" or "[KaraMetal]"
 function folderArtist (ctx) {
   if (!ctx.dir) return null
   const folder = ctx.dir.split(ctx.dirSep || '/').filter(Boolean).pop()
   if (!folder) return null
-  return folder.replace(/\s+karaoke$/i, '').trim() || folder
+  return folder.replace(/^\s*\[[^[\]]*\]\s*/, '').replace(/\s+karaoke$/i, '').trim() || folder
 }
 
 function looseName (s: string, articles) {

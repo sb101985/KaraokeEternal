@@ -221,10 +221,10 @@ exports[`MetaParser > should parse all test filenames correctly 1`] = `
   {
     "input": "Blue (Eurovision 2011) - I Can [ABC Karaoke]",
     "output": {
-      "artist": "Blue (Eurovision 2011)",
-      "artistNorm": "Blue Eurovision 2011",
-      "title": "I Can",
-      "titleNorm": "I Can",
+      "artist": "Blue",
+      "artistNorm": "Blue",
+      "title": "I Can (Eurovision 2011)",
+      "titleNorm": "I Can Eurovision 2011",
     },
   },
   {
@@ -439,10 +439,10 @@ exports[`MetaParser > should parse: Beatles, The - Day In The Life, A 1`] = `
 
 exports[`MetaParser > should parse: Blue (Eurovision 2011) - I Can [ABC Karaoke] 1`] = `
 {
-  "artist": "Blue (Eurovision 2011)",
-  "artistNorm": "Blue Eurovision 2011",
-  "title": "I Can",
-  "titleNorm": "I Can",
+  "artist": "Blue",
+  "artistNorm": "Blue",
+  "title": "I Can (Eurovision 2011)",
+  "titleNorm": "I Can Eurovision 2011",
 }
 `;
 
