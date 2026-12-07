@@ -100,6 +100,9 @@ describe('MetaParser', () => {
       expect(parser({ name: 'Falco - Rock Me Amadeus (Without Backing Vocals) [Karaoke]' }).title).toBe('Rock Me Amadeus')
       expect(parser({ name: 'The Buggles - Video killed the radio star (chœurs) (1979)' }).title).toBe('Video killed the radio star (With Backing Vocals)')
       expect(parser({ name: 'Catatonia - Karaoke Queen' }).title).toBe('Karaoke Queen')
+      expect(parser({ name: 'Whitney Houston - I Will Always Love You @StingrayKaraoke' }).title).toBe('I Will Always Love You')
+      expect(parser({ name: 'Plies - Shawty Karaoke 🎤' }).title).toBe('Shawty')
+      expect(parser({ name: 'Mellow Man Ace - Mentirosa - TheKaraokeDJ' }).title).toBe('Mentirosa')
     })
 
     it('passes through a non-string user template value', () => {

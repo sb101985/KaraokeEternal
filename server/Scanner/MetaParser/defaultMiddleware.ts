@@ -3,7 +3,7 @@ const m = new Map()
 export default m
 
 // Baylor Lab: bump when the parsing below changes, so the next scan re-reads every file
-export const PARSER_REV = 4
+export const PARSER_REV = 5
 
 // ----------------------
 // begin middleware stack
@@ -53,6 +53,8 @@ m.set('de-junk', (ctx, next) => {
     .replace(/\s*[([{][^()[\]{}]*(?:karaoke|\blyrics?\b|\binstrumental\b|\bw[-/ ]+video background\b|\bhd\b|\bhq(?: audio)?\b|\b4k\b|\bofficial (?:music )?(?:video|audio|lyric video)\b)[^()[\]{}]*[)\]}]/gi, '')
     .replace(/\s*\((?=[^)]*\d)[A-Z]{2,5}[ .-]?\d{2,6}\)/g, '')
     .replace(/\s*\((?:19|20)\d{2}\)/g, '')
+    .replace(/\s*@\w*karaoke\w*/gi, '') // channel handles: "@StingrayKaraoke"
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '') // emoji: "Shawty Karaoke 🎤"
     .replace(/ {2,}/g, ' ')
     .trim()
   next()
@@ -253,9 +255,9 @@ function cleanParts (patterns) {
 }
 
 // Baylor Lab: a " - " piece of a name that's uploader clutter rather than part of the song
-// ("Karaoke", "NOX Karaoke", "Karaoke-Lyrics", "HD", "SOKC-0136")
+// ("Karaoke", "NOX Karaoke", "TheKaraokeDJ", "Karaoke-Lyrics", "HD", "SOKC-0136")
 function isJunkSegment (s: string) {
-  return /\bkaraoke\b|\blyrics?\b|^\s*hd\s*$|^\s*[A-Z]{2,5}[ .-]?\d{2,6}\s*$|^\s*instrumental\s*$/i.test(s)
+  return /karaoke|\blyrics?\b|^\s*hd\s*$|^\s*[A-Z]{2,5}[ .-]?\d{2,6}\s*$|^\s*instrumental\s*$/i.test(s)
 }
 
 // Baylor Lab: the artist folder a file sits in (Artist/Artist - Title), without a stray " karaoke"
