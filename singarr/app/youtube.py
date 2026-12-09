@@ -8,6 +8,46 @@ import subprocess
 from names import tokens, clean_part, strip_junk
 
 HOLD = os.environ.get('HOLDING', '/holding')
+# YouTube sign-in: a cookies.txt (Netscape format) exported from a browser signed in to a spare account.
+# yt-dlp reads it on every call and writes refreshed values back, which keeps the sign-in alive longer.
+COOKIES = os.path.join(os.environ.get('DATA', '/data'), 'youtube-cookies.txt')
+# Bot-check token helper (bgutil-ytdlp-pot-provider); answers YouTube's "PO token" check without an account
+POT_URL = os.environ.get('POT_URL', '')
+BOT_RE = re.compile(r"confirm you.?re not a bot|Sign in to confirm|HTTP Error 429|This content isn.?t available, try again later", re.I)
+
+
+class BotCheck(Exception):
+    """YouTube refused: it wants a sign-in or thinks this is a bot. Not the song's fault."""
+
+
+def signed_in():
+    """True if the cookies file holds a YouTube/Google sign-in (not just consent cookies)."""
+    try:
+        with open(COOKIES, encoding='utf-8', errors='ignore') as f:
+            names = {ln.split('\t')[5] for ln in f if ln.count('\t') >= 6 and not ln.startswith('# ')}
+        return bool(names & {'LOGIN_INFO', 'SAPISID', '__Secure-3PSID', '__Secure-1PSID', 'SID'})
+    except OSError:
+        return False
+
+
+def _auth(o):
+    if os.path.exists(COOKIES):
+        o['cookiefile'] = COOKIES
+    if POT_URL:
+        o.setdefault('extractor_args', {})['youtubepot-bgutilhttp'] = {'base_url': [POT_URL]}
+    return o
+
+
+def _bot_guard(fn):
+    def wrap(*a, **kw):
+        try:
+            return fn(*a, **kw)
+        except Exception as e:
+            if BOT_RE.search(str(e)):
+                raise BotCheck(str(e).split('\n')[0][:300]) from None
+            raise
+    wrap.__name__ = fn.__name__
+    return wrap
 
 DEFAULT_TRUSTED = [
     # channel name contains -> brand label used in the filename
@@ -54,9 +94,10 @@ def _ydl(extra=None):
          'extract_flat': 'in_playlist', 'socket_timeout': 30}
     if extra:
         o.update(extra)
-    return yt_dlp.YoutubeDL(o)
+    return yt_dlp.YoutubeDL(_auth(o))
 
 
+@_bot_guard
 def search(query, n=20):
     with _ydl() as y:
         info = y.extract_info(f"ytsearch{n}:{query}", download=False)
@@ -171,6 +212,18 @@ def _probe(path):
         return {}
 
 
+def check():
+    """Try one known karaoke video without downloading it. Returns (ok, message)."""
+    try:
+        with _ydl({'extract_flat': False}) as y:
+            y.extract_info('https://www.youtube.com/watch?v=YsDNmRF-E1c', download=False)
+        return True, 'YouTube answered normally'
+    except Exception as e:
+        msg = str(e).split('\n')[0]
+        return False, ('YouTube is still asking to sign in' if BOT_RE.search(msg) else msg[:300])
+
+
+@_bot_guard
 def download(video_id, dest_path, log=None, progress=None):
     """Download a video as H.264/AAC MP4 to dest_path (without extension). Returns final path."""
     import yt_dlp
@@ -183,6 +236,7 @@ def download(video_id, dest_path, log=None, progress=None):
         'retries': 5, 'fragment_retries': 5, 'concurrent_fragment_downloads': 4, 'socket_timeout': 30,
         'overwrites': True,
     }
+    _auth(opts)
     if progress:  # progress(dict): status, downloaded_bytes, total_bytes, speed, eta
         opts['progress_hooks'] = [progress]
     with yt_dlp.YoutubeDL(opts) as y:

@@ -66,6 +66,7 @@ textarea, input[type=text], input[type=number] { width:100%; box-sizing:border-b
 .bar > div { height:100%; border-radius:999px; background:linear-gradient(90deg,#7dd3fc,#91affb,#a78bfa); transition:width .6s; }
 .bar.indet > div { width:30% !important; animation:indet 1.2s ease-in-out infinite; }
 @keyframes indet { from { margin-left:-30%; } to { margin-left:100%; } }
+[hidden] { display:none !important; }
 .kv { display:grid; grid-template-columns:220px 1fr; gap:10px 14px; align-items:center; }
 .kv label { color:var(--mut); font-size:13.5px; }
 h3 { margin:0 0 10px; font-size:15px; font-weight:650; }
@@ -182,6 +183,27 @@ html.embed, html.embed body { background:transparent !important; }
   </section>
 
   <section class="tab" id="t-settings">
+    <div class="card" id="yt-card" style="margin-bottom:14px">
+      <div class="kv">
+        <label>YouTube sign-in<br><span class="m">a spare Google account, so YouTube stops asking “are you a bot?”</span></label>
+        <div>
+          <div id="yt-state" style="margin-bottom:8px">Checking…</div>
+          <div class="row">
+            <input type="file" id="yt-file" accept=".txt,.json,text/plain,application/json" hidden>
+            <button class="b primary" id="yt-upload">Add cookies file…</button>
+            <button class="b" id="yt-paste">Paste instead</button>
+            <button class="b" id="yt-test">Test YouTube</button>
+            <button class="b danger" id="yt-remove" hidden>Remove sign-in</button>
+            <span class="m" id="yt-msg"></span>
+          </div>
+          <textarea id="yt-text" rows="5" hidden placeholder="Paste the exported cookies (cookies.txt or JSON), then press Save sign-in" style="margin-top:8px;width:100%"></textarea>
+          <div class="row" id="yt-text-row" hidden style="margin-top:6px"><button class="b primary" id="yt-text-save">Save sign-in</button></div>
+          <div class="m" style="margin-top:8px">In a private window signed in to the spare account, open youtube.com, export its cookies
+            (cookies.txt or JSON) with a cookie-export extension, then close that window right away so YouTube doesn’t replace them.
+            The same export works for JDownloader’s YouTube account (Settings → Account Manager → Add → youtube.com, cookies in the password box).</div>
+        </div>
+      </div>
+    </div>
     <div class="card">
       <div class="kv">
         <label>Guest requests</label><div><input type="checkbox" id="c-requests_enabled"> accept requests from the Baylor Lab Karaoke page</div>
@@ -242,9 +264,10 @@ function renderActivity(o) {
     el.innerHTML = `<div class="a-main"><div class="a-label">${lbl}</div><div class="a-title">${esc(p.title)}</div>
       <div class="bar ${pct == null || p.phase === 'converting' ? 'indet' : ''}"><div style="width:${pct || 0}%"></div></div><div class="a-sub">${sub}</div></div>`;
   } else {
-    const s = o.settings, capped = o.downloads_today >= s.daily_cap;
+    const s = o.settings, capped = o.downloads_today >= s.daily_cap, y = o.youtube || {};
     const wait = o.next_fill ? o.next_fill - o.now : null;
-    const line = !s.fill_enabled ? 'Gradual fill is off (Settings)' : capped ? `Daily cap of ${s.daily_cap} reached — resumes tomorrow` : o.downloads_today >= (o.fill_allowance ?? Infinity) ? `Pacing ${s.daily_cap} a day evenly — ${o.downloads_today} so far, more shortly` :
+    const line = y.blocked ? `YouTube asked Singarr to sign in — paused until ${new Date(y.blocked_until*1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}${y.cookies && y.cookies.signed_in ? '' : ' (add a sign-in under Settings)'}` :
+      !s.fill_enabled ? 'Gradual fill is off (Settings)' : capped ? `Daily cap of ${s.daily_cap} reached — resumes tomorrow` : o.downloads_today >= (o.fill_allowance ?? Infinity) ? `Pacing ${s.daily_cap} a day evenly — ${o.downloads_today} so far, more shortly` :
       (wait != null && wait > 0 ? `Next search in ${mmss(wait)}` : 'Next search any moment');
     el.innerHTML = `<div class="a-main"><div class="a-label">Waiting</div><div class="a-title">${line}</div>
       <div class="a-sub">${o.up_next ? 'Up next: ' + esc(o.up_next) : 'The wanted list is empty'}</div></div>
@@ -305,8 +328,41 @@ async function loadEvents() {
   const ev = await api('api/events');
   $('#evs').innerHTML = ev.map(e => `<tr><td class="m" style="white-space:nowrap">${ago(e.ts)}</td><td><span class="pill p-${e.op==='error'?'error':'done'}">${e.op}</span></td><td>${esc(e.info)}<div class="m">${esc((e.src||'').replace('/library/',''))}${e.dst ? ' → '+esc(e.dst.replace('/library/','')) : ''}</div></td></tr>`).join('');
 }
+function renderYT(y) {
+  if (!y) return;
+  const c = y.cookies, parts = [];
+  parts.push(c.present ? (c.signed_in ? `<b style="color:#86efac">Signed in</b> · cookies updated ${ago(c.updated)}`
+                                      : `<b style="color:#fcd34d">Cookies added, but not signed in</b> — export again while signed in to YouTube`)
+                       : '<b>Not signed in</b>');
+  parts.push(y.pot_helper ? 'bot-check token helper on' : 'bot-check token helper off');
+  if (y.blocked) parts.push(`<span style="color:#f9a8d4">YouTube is refusing downloads — paused until ${new Date(y.blocked_until*1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}</span>`);
+  if (y.last_download) parts.push('last download ' + ago(y.last_download));
+  $('#yt-state').innerHTML = parts.join(' · ');
+  $('#yt-remove').hidden = !c.present;
+}
+async function ytSave(text) {
+  $('#yt-msg').textContent = 'Saving…';
+  try {
+    const r = await fetch('api/youtube/cookies', {method:'PUT', headers:{'Content-Type':'text/plain'}, body:text});
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Could not save');
+    renderYT(await r.json()); $('#yt-text').value = ''; $('#yt-text').hidden = $('#yt-text-row').hidden = true;
+    $('#yt-msg').textContent = 'Saved — testing…'; await ytTest();
+  } catch (e) { $('#yt-msg').textContent = e.message; }
+}
+async function ytTest() {
+  $('#yt-msg').textContent = 'Testing…';
+  try { const r = await api('api/youtube/test', {method:'POST'}); renderYT(r); $('#yt-msg').textContent = (r.ok ? '✓ ' : '✗ ') + r.message; }
+  catch (e) { $('#yt-msg').textContent = e.message; }
+}
+$('#yt-upload').onclick = () => $('#yt-file').click();
+$('#yt-file').onchange = async () => { const f = $('#yt-file').files[0]; if (f) await ytSave(await f.text()); $('#yt-file').value = ''; };
+$('#yt-paste').onclick = () => { $('#yt-text').hidden = $('#yt-text-row').hidden = false; $('#yt-text').focus(); };
+$('#yt-text-save').onclick = () => ytSave($('#yt-text').value);
+$('#yt-test').onclick = ytTest;
+$('#yt-remove').onclick = async () => { if (!confirm('Remove the YouTube sign-in?')) return; renderYT(await api('api/youtube/cookies', {method:'DELETE'})); $('#yt-msg').textContent = 'Removed'; };
 function loadSettings() {
   const s = S.settings || {};
+  renderYT(S.youtube);
   for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) $('#c-'+k).checked = !!s[k];
   for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) $('#n-'+k).value = s[k];
   $('#trusted').value = (s.trusted||[]).map(t => t.join(' | ')).join('\n');

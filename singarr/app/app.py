@@ -138,7 +138,49 @@ IMAGES = None
 
 STATE = {'index': {}, 'songs': 0, 'artists': 0, 'last_organize': None, 'last_organize_result': None,
          'busy': '', 'scan_due': 0, 'last_lidarr': 0, 'preview': None, 'ytdlp': '', 'last_error': '',
-         'unparsed': 0, 'organizing': False}
+         'unparsed': 0, 'organizing': False, 'yt_block': {'until': 0, 'since': 0, 'count': 0, 'msg': ''}}
+
+
+# ---------------------------------------------------------------- YouTube bot checks
+def yt_blocked():
+    return time.time() < STATE['yt_block']['until']
+
+
+def on_botcheck(e):
+    """YouTube wants a sign-in: stop asking for a while instead of burning through the wanted list.
+    Waits 30 minutes, doubling on each refusal in a row up to 12 hours."""
+    b, now = STATE['yt_block'], time.time()
+    b['count'] += 1
+    b['since'] = b['since'] or now
+    b['msg'] = str(e)[:300]
+    wait = min(12 * 3600, 1800 * 2 ** (b['count'] - 1))
+    b['until'] = now + wait
+    STATE['busy'] = ''
+    STATE['progress'] = None
+    log('youtube', 'YouTube', None, f'YouTube asked Singarr to sign in (bot check, {b["count"]} in a row) — '
+        f'pausing downloads for {round(wait / 60)} minutes' + ('' if yt.signed_in() else
+        '. Add a YouTube sign-in under Settings to stop this.'))
+
+
+def yt_ok():
+    b = STATE['yt_block']
+    if b['count'] or b['until']:
+        log('youtube', 'YouTube', None, 'YouTube is answering again — downloads resumed')
+    STATE['yt_block'] = {'until': 0, 'since': 0, 'count': 0, 'msg': ''}
+
+
+def yt_status():
+    b = STATE['yt_block']
+    try:
+        st = os.stat(yt.COOKIES)
+        cookies = {'present': True, 'updated': st.st_mtime, 'signed_in': yt.signed_in()}
+    except OSError:
+        cookies = {'present': False, 'updated': None, 'signed_in': False}
+    with db() as c:
+        last = c.execute('SELECT MAX(ts) FROM downloads').fetchone()[0]
+    return {'blocked': yt_blocked(), 'blocked_until': b['until'] or None, 'blocked_since': b['since'] or None,
+            'block_count': b['count'], 'block_msg': b['msg'], 'cookies': cookies, 'pot_helper': bool(yt.POT_URL),
+            'last_download': last}
 
 
 # ---------------------------------------------------------------- Karaoke Eternal
@@ -312,6 +354,7 @@ def fetch(entry, artist, title, origin):
         path = yt.download(entry['id'], lib_dest(artist, title, brand), log, on_progress)
     finally:
         STATE['progress'] = None
+    yt_ok()
     with db() as c:
         c.execute('INSERT INTO downloads(ts,video,file,origin) VALUES(?,?,?,?)', (time.time(), entry['id'], path, origin))
     STATE['index'][song_key(artist, title)] = f'{artist} - {title}'
@@ -468,6 +511,17 @@ def fill_tick(wid=None):
     with db() as c:
         c.execute('UPDATE wanted SET last_searched=?, attempts=attempts+1 WHERE id=?', (time.time(), w['id']))
     trusted = setting('trusted')
+    try:
+        return _fill_tick(w, trusted)
+    except yt.BotCheck as e:
+        with db() as c:  # YouTube's refusal, not the song's: put it back where it was in line
+            c.execute('UPDATE wanted SET last_searched=?, attempts=MAX(attempts-1,0) WHERE id=?',
+                      (w['last_searched'], w['id']))
+        on_botcheck(e)
+        return True
+
+
+def _fill_tick(w, trusted):
     STATE['progress'] = {'phase': 'searching', 'title': f"{w['artist']} - {w['title']}" if w['kind'] == 'song'
                          else f"{w['artist']} (any songs)", 'pct': None, 'started': time.time()}
     try:
@@ -565,7 +619,7 @@ def lidarr_sync():
 
 def ytdlp_update():
     import subprocess
-    r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-U', 'yt-dlp[default]'],
+    r = subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-U', 'yt-dlp[default]', 'bgutil-ytdlp-pot-provider'],
                        capture_output=True, text=True)
     return r.returncode == 0
 
@@ -772,10 +826,14 @@ def worker():
     while True:
         try:
             with db() as c:
-                r = c.execute("SELECT * FROM requests WHERE status='pending' ORDER BY created LIMIT 1").fetchone()
+                r = None if yt_blocked() else \
+                    c.execute("SELECT * FROM requests WHERE status='pending' ORDER BY created LIMIT 1").fetchone()
             if r:
                 try:
                     process_request(r)
+                except yt.BotCheck as e:
+                    upd_req(r['id'], status='pending', detail='Waiting for YouTube — it will be tried again automatically')
+                    on_botcheck(e)
                 except Exception as e:
                     upd_req(r['id'], status='failed', detail=str(e)[:300])
                     log('error', f'request {r["artist"]} - {r["title"]}', None, str(e))
@@ -796,7 +854,7 @@ def worker():
                 last_fill = time.time()
                 continue
             STATE['next_fill'] = last_fill + setting('fill_minutes') * 60 if setting('fill_enabled') else None
-            if setting('fill_enabled') and now - last_fill > setting('fill_minutes') * 60 \
+            if setting('fill_enabled') and now - last_fill > setting('fill_minutes') * 60 and not yt_blocked() \
                     and downloads_today() < fill_allowance() and not STATE['organizing']:
                 last_fill = now
                 if not fill_tick():
@@ -990,7 +1048,7 @@ def overview():
             'last_organize_result': STATE['last_organize_result'], 'preview': STATE['preview'],
             'last_error': STATE['last_error'], 'settings': {k: setting(k) for k in DEFAULTS},
             'progress': STATE.get('progress'), 'next_fill': STATE.get('next_fill'), 'now': time.time(),
-            'up_next': _peek_wanted()}
+            'up_next': _peek_wanted(), 'youtube': yt_status()}
 
 
 @app.get('/api/homepage')
@@ -1033,7 +1091,11 @@ async def pick(rid: int, req: Request):
                     org._mv(dst, src)
                 except OSError:
                     pass
-            upd_req(rid, status='failed', detail=str(ex)[:300])
+            if isinstance(ex, yt.BotCheck):
+                on_botcheck(ex)
+                upd_req(rid, status='review', detail='YouTube asked Singarr to sign in — pick again once it is answering')
+            else:
+                upd_req(rid, status='failed', detail=str(ex)[:300])
     threading.Thread(target=go, daemon=True).start()
     return {'ok': True}
 
@@ -1093,6 +1155,76 @@ async def add_wanted(req: Request):
 def fill_now():
     STATE['search_now'] = True
     return {'ok': True}
+
+
+@app.get('/api/youtube')
+def youtube_status():
+    return yt_status()
+
+
+def _to_netscape(text):
+    """Accept a cookies.txt (Netscape) or a JSON export (Cookie-Editor, EditThisCookie). Keep YouTube/Google only."""
+    text = text.strip().lstrip('\ufeff')
+    keep = lambda d: d.lstrip('.').endswith(('youtube.com', 'google.com'))
+    lines = ['# Netscape HTTP Cookie File']
+    if text.startswith('['):
+        try:
+            items = json.loads(text)
+        except ValueError:
+            raise HTTPException(400, 'That looks like JSON but could not be read')
+        for c in items:
+            d = c.get('domain') or ''
+            if not keep(d) or not c.get('name'):
+                continue
+            exp = int(c.get('expirationDate') or c.get('expires') or 0)
+            lines.append('\t'.join([d, 'TRUE' if d.startswith('.') else 'FALSE', c.get('path') or '/',
+                                    'TRUE' if c.get('secure') else 'FALSE', str(exp), c['name'], str(c.get('value', ''))]))
+    else:
+        for ln in text.splitlines():
+            ln = ln.rstrip('\r')
+            if ln.startswith('#HttpOnly_'):
+                parts = ln[len('#HttpOnly_'):].split('\t')
+            elif ln.startswith('#') or not ln.strip():
+                continue
+            else:
+                parts = ln.split('\t')
+            if len(parts) == 7 and keep(parts[0]):
+                lines.append(ln)
+    if len(lines) < 3:
+        raise HTTPException(400, 'No YouTube cookies found — export them from youtube.com while signed in')
+    return '\n'.join(lines) + '\n'
+
+
+@app.put('/api/youtube/cookies')
+async def youtube_cookies(req: Request):
+    text = _to_netscape((await req.body()).decode('utf-8', 'ignore'))
+    tmp = yt.COOKIES + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(text)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, yt.COOKIES)
+    log('youtube', 'YouTube', None, 'YouTube sign-in added' + ('' if yt.signed_in() else
+        ' — but it has no signed-in cookies; export again while signed in to YouTube'))
+    STATE['yt_block']['until'] = 0  # try again now
+    return yt_status()
+
+
+@app.delete('/api/youtube/cookies')
+def youtube_cookies_delete():
+    try:
+        os.remove(yt.COOKIES)
+        log('youtube', 'YouTube', None, 'YouTube sign-in removed')
+    except OSError:
+        pass
+    return yt_status()
+
+
+@app.post('/api/youtube/test')
+def youtube_test():
+    ok, msg = yt.check()
+    if ok:
+        yt_ok()
+    return {'ok': ok, 'message': msg, **yt_status()}
 
 
 @app.post('/api/wanted/{wid}/{action}')
