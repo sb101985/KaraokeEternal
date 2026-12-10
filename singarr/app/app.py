@@ -158,7 +158,8 @@ def on_botcheck(e):
     b['until'] = now + wait
     STATE['busy'] = ''
     STATE['progress'] = None
-    log('youtube', 'YouTube', None, f'YouTube asked Singarr to sign in (bot check, {b["count"]} in a row) — '
+    what = 'refused the download (HTTP 403)' if '403' in b['msg'] else 'asked Singarr to sign in (bot check)'
+    log('youtube', 'YouTube', None, f'YouTube {what}, {b["count"]} in a row — '
         f'pausing downloads for {round(wait / 60)} minutes' + ('' if yt.signed_in() else
         '. Add a YouTube sign-in under Settings to stop this.'))
 

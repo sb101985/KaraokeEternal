@@ -5,6 +5,7 @@ import re
 import json
 import shutil
 import subprocess
+import threading
 from names import tokens, clean_part, strip_junk
 
 HOLD = os.environ.get('HOLDING', '/holding')
@@ -15,7 +16,12 @@ COOKIES = os.path.join(os.environ.get('DATA', '/data'), 'youtube-cookies.txt')
 POT_URL = os.environ.get('POT_URL', '')
 # Send YouTube traffic through a VPN's HTTP proxy (gluetun) so YouTube doesn't see Viper's home address
 YT_PROXY = os.environ.get('YT_PROXY', '')
-BOT_RE = re.compile(r"confirm you.?re not a bot|Sign in to confirm|HTTP Error 429|This content isn.?t available, try again later", re.I)
+BOT_RE = re.compile(r"confirm you.?re not a bot|Sign in to confirm|HTTP Error 429|This content isn.?t available, try again later"
+                    r"|HTTP Error 403|page needs to be reloaded", re.I)
+# The sign-in is the fallback, not the default: through the VPN, YouTube serves full-quality downloads without it,
+# while a signed-in session can get its video links refused (HTTP 403). Each call goes out signed out first and
+# only retries with the cookies if YouTube asks for a sign-in.
+_USE = threading.local()
 
 
 class BotCheck(Exception):
@@ -35,7 +41,7 @@ def signed_in():
 def _auth(o):
     if YT_PROXY:
         o['proxy'] = YT_PROXY
-    if os.path.exists(COOKIES):
+    if getattr(_USE, 'cookies', False) and os.path.exists(COOKIES):
         o['cookiefile'] = COOKIES
     if POT_URL:
         o.setdefault('extractor_args', {})['youtubepot-bgutilhttp'] = {'base_url': [POT_URL]}
@@ -45,7 +51,16 @@ def _auth(o):
 def _bot_guard(fn):
     def wrap(*a, **kw):
         try:
-            return fn(*a, **kw)
+            try:
+                return fn(*a, **kw)
+            except Exception as e:
+                if not (BOT_RE.search(str(e)) and signed_in() and not getattr(_USE, 'cookies', False)):
+                    raise
+                _USE.cookies = True  # signed out was refused: try once more with the sign-in
+                try:
+                    return fn(*a, **kw)
+                finally:
+                    _USE.cookies = False
         except Exception as e:
             if BOT_RE.search(str(e)):
                 raise BotCheck(str(e).split('\n')[0][:300]) from None
@@ -216,11 +231,16 @@ def _probe(path):
         return {}
 
 
+@_bot_guard
+def _check_once():
+    with _ydl({'extract_flat': False}) as y:
+        y.extract_info('https://www.youtube.com/watch?v=YsDNmRF-E1c', download=False)
+
+
 def check():
     """Try one known karaoke video without downloading it. Returns (ok, message)."""
     try:
-        with _ydl({'extract_flat': False}) as y:
-            y.extract_info('https://www.youtube.com/watch?v=YsDNmRF-E1c', download=False)
+        _check_once()
         return True, 'YouTube answered normally'
     except Exception as e:
         msg = str(e).split('\n')[0]
