@@ -13,6 +13,8 @@ HOLD = os.environ.get('HOLDING', '/holding')
 COOKIES = os.path.join(os.environ.get('DATA', '/data'), 'youtube-cookies.txt')
 # Bot-check token helper (bgutil-ytdlp-pot-provider); answers YouTube's "PO token" check without an account
 POT_URL = os.environ.get('POT_URL', '')
+# Send YouTube traffic through a VPN's HTTP proxy (gluetun) so YouTube doesn't see Viper's home address
+YT_PROXY = os.environ.get('YT_PROXY', '')
 BOT_RE = re.compile(r"confirm you.?re not a bot|Sign in to confirm|HTTP Error 429|This content isn.?t available, try again later", re.I)
 
 
@@ -31,6 +33,8 @@ def signed_in():
 
 
 def _auth(o):
+    if YT_PROXY:
+        o['proxy'] = YT_PROXY
     if os.path.exists(COOKIES):
         o['cookiefile'] = COOKIES
     if POT_URL:

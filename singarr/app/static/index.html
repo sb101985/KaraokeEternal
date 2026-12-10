@@ -214,7 +214,6 @@ html.embed, html.embed body { background:transparent !important; }
         <label>Keep the library organized</label><div><input type="checkbox" id="c-auto_organize"> tidy new files automatically</div>
         <label>Search every (minutes)</label><input type="number" id="n-fill_minutes" min="1">
         <label>Fill downloads per day</label><input type="number" id="n-daily_cap" min="0">
-        <label>Songs per Lidarr artist per turn</label><input type="number" id="n-per_artist" min="1">
         <label>Organize every (minutes)</label><input type="number" id="n-organize_minutes" min="5">
         <label>Keep set-aside duplicates (days)</label><input type="number" id="n-holding_days" min="1">
         <label>Requests per guest per hour</label><input type="number" id="n-request_rate_per_hour" min="1">
@@ -267,7 +266,7 @@ function renderActivity(o) {
     const s = o.settings, capped = o.downloads_today >= s.daily_cap, y = o.youtube || {};
     const wait = o.next_fill ? o.next_fill - o.now : null;
     const line = y.blocked ? `YouTube asked Singarr to sign in — paused until ${new Date(y.blocked_until*1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}${y.cookies && y.cookies.signed_in ? '' : ' (add a sign-in under Settings)'}` :
-      !s.fill_enabled ? 'Gradual fill is off (Settings)' : capped ? `Daily cap of ${s.daily_cap} reached — resumes tomorrow` : o.downloads_today >= (o.fill_allowance ?? Infinity) ? `Pacing ${s.daily_cap} a day evenly — ${o.downloads_today} so far, more shortly` :
+      !s.fill_enabled ? 'Gradual fill is off (Settings)' : capped ? `Daily cap of ${s.daily_cap} reached — resumes tomorrow` : o.downloads_today >= (o.fill_allowance ?? Infinity) ? `Spacing ${s.daily_cap} a day one at a time — ${o.downloads_today} so far, next in a few minutes` :
       (wait != null && wait > 0 ? `Next search in ${mmss(wait)}` : 'Next search any moment');
     el.innerHTML = `<div class="a-main"><div class="a-label">Waiting</div><div class="a-title">${line}</div>
       <div class="a-sub">${o.up_next ? 'Up next: ' + esc(o.up_next) : 'The wanted list is empty'}</div></div>
@@ -335,6 +334,7 @@ function renderYT(y) {
                                       : `<b style="color:#fcd34d">Cookies added, but not signed in</b> — export again while signed in to YouTube`)
                        : '<b>Not signed in</b>');
   parts.push(y.pot_helper ? 'bot-check token helper on' : 'bot-check token helper off');
+  parts.push(y.proxy ? 'through the VPN' : 'direct (no VPN)');
   if (y.blocked) parts.push(`<span style="color:#f9a8d4">YouTube is refusing downloads — paused until ${new Date(y.blocked_until*1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}</span>`);
   if (y.last_download) parts.push('last download ' + ago(y.last_download));
   $('#yt-state').innerHTML = parts.join(' · ');
@@ -364,13 +364,13 @@ function loadSettings() {
   const s = S.settings || {};
   renderYT(S.youtube);
   for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) $('#c-'+k).checked = !!s[k];
-  for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) $('#n-'+k).value = s[k];
+  for (const k of ['fill_minutes','daily_cap','organize_minutes','holding_days','request_rate_per_hour']) $('#n-'+k).value = s[k];
   $('#trusted').value = (s.trusted||[]).map(t => t.join(' | ')).join('\n');
   for (const k of ['plex_url','plex_token']) $('#t-'+k).value = s[k] || '';
 }
 $('#save').onclick = async () => {
   const b = {}; for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) b[k] = $('#c-'+k).checked;
-  for (const k of ['fill_minutes','daily_cap','per_artist','organize_minutes','holding_days','request_rate_per_hour']) b[k] = +$('#n-'+k).value;
+  for (const k of ['fill_minutes','daily_cap','organize_minutes','holding_days','request_rate_per_hour']) b[k] = +$('#n-'+k).value;
   for (const k of ['plex_url','plex_token']) b[k] = $('#t-'+k).value.trim();
   b.trusted = $('#trusted').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x[0]).map(x => [x[0], x[1]||x[0]]);
   await api('api/settings', {method:'PUT', body:JSON.stringify(b)}); $('#save-msg').textContent = 'Saved'; setTimeout(() => $('#save-msg').textContent='', 2000); overview();

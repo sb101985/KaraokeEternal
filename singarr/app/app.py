@@ -6,6 +6,7 @@ import re
 import sqlite3
 import sys
 import threading
+import random
 import time
 import traceback
 import urllib.parse
@@ -40,7 +41,7 @@ DEFAULTS = {
     'fill_enabled': True,
     'lidarr_enabled': True,
     'fill_minutes': 4,          # one wanted search every N minutes
-    'daily_cap': 500,           # fill downloads per day, spread evenly (guest requests don't count)
+    'daily_cap': 150,           # fill downloads per day, spaced evenly (guest requests don't count)
     'per_artist': 3,            # songs per Lidarr artist per rotation
     'auto_organize': False,     # turned on after the first full cleanup
     'organize_minutes': 30,
@@ -179,7 +180,7 @@ def yt_status():
     with db() as c:
         last = c.execute('SELECT MAX(ts) FROM downloads').fetchone()[0]
     return {'blocked': yt_blocked(), 'blocked_until': b['until'] or None, 'blocked_since': b['since'] or None,
-            'block_count': b['count'], 'block_msg': b['msg'], 'cookies': cookies, 'pot_helper': bool(yt.POT_URL),
+            'block_count': b['count'], 'block_msg': b['msg'], 'cookies': cookies, 'pot_helper': bool(yt.POT_URL), 'proxy': bool(yt.YT_PROXY),
             'last_download': last}
 
 
@@ -308,14 +309,27 @@ def downloads_today():
         return c.execute("SELECT COUNT(*) FROM downloads WHERE ts>=? AND origin!='request'", (start,)).fetchone()[0]
 
 
+def last_fill_download():
+    with db() as c:
+        return c.execute("SELECT MAX(ts) FROM downloads WHERE origin!='request'").fetchone()[0] or 0
+
+
+def fill_gap():
+    """Seconds between fill downloads: the daily cap spaced evenly over the day, give or take a little
+    so the timing doesn't look machine-regular. Re-rolled after each download."""
+    cap = max(1, setting('daily_cap'))
+    if not STATE.get('fill_gap') or STATE.get('fill_gap_cap') != cap:
+        STATE['fill_gap'], STATE['fill_gap_cap'] = 86400 / cap * random.uniform(0.8, 1.25), cap
+    return STATE['fill_gap']
+
+
 def fill_allowance():
-    """How many fill downloads may have happened by now today: the daily cap spread evenly over the
-    day (plus a little headroom), so it doesn't use the whole day's allowance overnight and then sit
-    idle — and goes easier on YouTube."""
-    t = time.localtime()
-    elapsed = t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec
-    cap = setting('daily_cap')
-    return min(cap, int(cap * elapsed / 86400) + 15)
+    """How many fill downloads may have happened by now today. One at a time, each at least one gap
+    after the last — nothing saved up while paused or blocked, so it never catches up in a burst."""
+    today, cap = downloads_today(), setting('daily_cap')
+    if today >= cap:
+        return cap
+    return today + (1 if time.time() - last_fill_download() >= fill_gap() else 0)
 
 
 def lib_dest(artist, title, brand):
@@ -357,6 +371,8 @@ def fetch(entry, artist, title, origin):
     yt_ok()
     with db() as c:
         c.execute('INSERT INTO downloads(ts,video,file,origin) VALUES(?,?,?,?)', (time.time(), entry['id'], path, origin))
+    if origin != 'request':
+        STATE['fill_gap'] = None  # new spacing before the next fill download
     STATE['index'][song_key(artist, title)] = f'{artist} - {title}'
     STATE['songs'] = len(STATE['index'])
     log('download', entry['id'], path, f'{origin}: {entry["channel"]} — {entry["title"]}')
@@ -565,8 +581,8 @@ def _fill(w, trusted):
         got = 0
         found = yt.find_artist_songs(w['artist'], trusted, allow_other=setting('other_channels'))
         for a, t, e in found:
-            if got >= setting('per_artist') or downloads_today() >= fill_allowance():
-                break
+            if got or downloads_today() >= fill_allowance():
+                break  # one download per turn; the artist stays in the rotation for the rest
             if have(a, t):
                 continue
             if not _rotation_order_ok(a, t, e):
