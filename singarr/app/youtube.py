@@ -22,10 +22,16 @@ BOT_RE = re.compile(r"confirm you.?re not a bot|Sign in to confirm|HTTP Error 42
 # while a signed-in session can get its video links refused (HTTP 403). Each call goes out signed out first and
 # only retries with the cookies if YouTube asks for a sign-in.
 _USE = threading.local()
+# An age-restricted video also says "Sign in to confirm…", but that's about the one video, not a bot check
+AGE_RE = re.compile(r"confirm your age|age.?restricted|inappropriate for some users", re.I)
 
 
 class BotCheck(Exception):
     """YouTube refused: it wants a sign-in or thinks this is a bot. Not the song's fault."""
+
+
+class AgeRestricted(Exception):
+    """This one video is age-restricted and the sign-in can't play it. Skip the video, keep downloading."""
 
 
 def signed_in():
@@ -62,6 +68,8 @@ def _bot_guard(fn):
                 finally:
                     _USE.cookies = False
         except Exception as e:
+            if AGE_RE.search(str(e)):
+                raise AgeRestricted('That YouTube video is age-restricted and can\'t be downloaded — pick another version') from None
             if BOT_RE.search(str(e)):
                 raise BotCheck(str(e).split('\n')[0][:300]) from None
             raise
@@ -178,11 +186,13 @@ def score(e, artist, title, trusted):
     return round(s, 1), auto, brand
 
 
-def find_song(artist, title, trusted, allow_other=True):
-    """Return (best_auto or None, ranked candidates)."""
+def find_song(artist, title, trusted, allow_other=True, skip=()):
+    """Return (best_auto or None, ranked candidates). Videos in skip (age-restricted) are left out."""
     res = search(f"{artist} {title} karaoke", 20)
     ranked = []
     for e in res:
+        if e['id'] in skip:
+            continue
         s, auto, brand = score(e, artist, title, trusted)
         e.update(score=s, auto=auto, brand=brand)
         ranked.append(e)
@@ -193,9 +203,9 @@ def find_song(artist, title, trusted, allow_other=True):
     return best, [e for e in ranked if e['score'] > 20][:8]
 
 
-def find_artist_songs(artist, trusted, n=40, allow_other=True):
-    """Karaoke videos by an artist: [(artist, title, entry)], trusted channels first."""
-    res = search(f"{artist} karaoke", n)
+def find_artist_songs(artist, trusted, n=40, allow_other=True, skip=()):
+    """Karaoke videos by an artist: [(artist, title, entry)], trusted channels first. Videos in skip are left out."""
+    res = [e for e in search(f"{artist} karaoke", n) if e['id'] not in skip]
     res.sort(key=lambda e: trusted_brand(e['channel'], trusted)[0] is None)  # trusted ones first
     out, seen = [], set()
     for e in res:

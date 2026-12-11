@@ -88,6 +88,7 @@ with db() as c:
         ref TEXT, ext_id TEXT, found INTEGER DEFAULT 0, UNIQUE(kind, artist, title, source));
     CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts REAL, op TEXT, src TEXT, dst TEXT, info TEXT);
     CREATE TABLE IF NOT EXISTS downloads(id INTEGER PRIMARY KEY, ts REAL, video TEXT, file TEXT, origin TEXT);
+    CREATE TABLE IF NOT EXISTS skip_videos(video TEXT PRIMARY KEY, ts REAL, why TEXT);
     CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
     CREATE INDEX IF NOT EXISTS w_pick ON wanted(status, last_searched);
     ''')
@@ -162,6 +163,18 @@ def on_botcheck(e):
     log('youtube', 'YouTube', None, f'YouTube {what}, {b["count"]} in a row — '
         f'pausing downloads for {round(wait / 60)} minutes' + ('' if yt.signed_in() else
         '. Add a YouTube sign-in under Settings to stop this.'))
+
+
+def skipped_videos():
+    with db() as c:
+        return {r[0] for r in c.execute('SELECT video FROM skip_videos')}
+
+
+def skip_video(vid, what, why='age-restricted'):
+    """A video YouTube won't hand over (age-restricted): never pick it again. Downloads carry on."""
+    with db() as c:
+        c.execute('INSERT OR REPLACE INTO skip_videos VALUES(?,?,?)', (vid, time.time(), why))
+    log('skip', what, None, f'YouTube video {vid} is {why} — skipped, downloads carry on')
 
 
 def yt_ok():
@@ -561,9 +574,16 @@ def _fill(w, trusted):
                 c.execute("UPDATE wanted SET status='done', detail='Already in library' WHERE id=?", (w['id'],))
             return False
         STATE['busy'] = f'Searching for {w["artist"]} - {w["title"]}'
-        best, cands = yt.find_song(w['artist'], w['title'], trusted, setting('other_channels'))
+        best, cands = yt.find_song(w['artist'], w['title'], trusted, setting('other_channels'), skipped_videos())
         if best:
-            path = fetch(best, w['artist'], w['title'], w['source'])
+            try:
+                path = fetch(best, w['artist'], w['title'], w['source'])
+            except yt.AgeRestricted:
+                skip_video(best['id'], f"{w['artist']} - {w['title']}")
+                with db() as c:  # stays wanted; next time the next-best video is tried
+                    c.execute("UPDATE wanted SET detail=? WHERE id=?", ('Best match was age-restricted; another will be tried', w['id']))
+                STATE['busy'] = ''
+                return True
             for p in json.loads(w['ref'] or '[]'):  # replaced: the lyric-less originals can go
                 try:
                     os.remove(p)
@@ -580,7 +600,7 @@ def _fill(w, trusted):
     else:  # artist rotation (Lidarr)
         STATE['busy'] = f'Looking for {w["artist"]} karaoke'
         got = 0
-        found = yt.find_artist_songs(w['artist'], trusted, allow_other=setting('other_channels'))
+        found = yt.find_artist_songs(w['artist'], trusted, allow_other=setting('other_channels'), skip=skipped_videos())
         for a, t, e in found:
             if got or downloads_today() >= fill_allowance():
                 break  # one download per turn; the artist stays in the rotation for the rest
@@ -589,7 +609,11 @@ def _fill(w, trusted):
             if not _rotation_order_ok(a, t, e):
                 log('skip', f'{a} - {t}', None, f'“{e["title"]}” is a different artist’s song with “{w["artist"]}” in its title')
                 continue
-            fetch(e, a, t, 'lidarr')
+            try:
+                fetch(e, a, t, 'lidarr')
+            except yt.AgeRestricted:
+                skip_video(e['id'], f'{a} - {t}')
+                continue
             got += 1
         missing = sum(1 for a, t, e in found if not have(a, t))
         with db() as c:
