@@ -25,7 +25,6 @@ import images as ai
 import ambient
 import plexlists
 import names
-import soundchoice
 from names import build_name, folder_name, song_key, clean_part
 
 DATA = os.environ.get('DATA', '/data')
@@ -50,7 +49,6 @@ DEFAULTS = {
     'request_rate_per_hour': 12,
     'artist_fix': True,         # standardize artist names (Lidarr, then MusicBrainz)
     'other_channels': True,     # use clear karaoke matches from channels outside the trusted list
-    'replace_sc': True,         # swap Sound Choice CD+G tracks for trusted-channel videos (they stay until one is found)
     'ambient_size': 300,        # background music: songs in the mix
     'ambient_per_artist': 2,    # ...at most this many from one artist
     'ambient_min_rank': 550000, # ...Deezer popularity (0-1,000,000) a song needs
@@ -61,8 +59,7 @@ DEFAULTS = {
     'plex_token': '',
     'jobrunner_url': 'http://192.168.1.29:8899',  # Music Analysis (tempo/energy/mood) on the AI VM
 }
-SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3, 'sound-choice': 4}
-SC = 'sound-choice'  # wanted source for Sound Choice replacements
+SOURCE_RANK = {'request-review': 0, 'no-lyrics': 1, 'manual': 2, 'lidarr': 3}
 
 os.makedirs(DATA, exist_ok=True)
 if os.path.exists(os.path.join(DATA, 'karaokarr.db')) and not os.path.exists(os.path.join(DATA, 'singarr.db')):
@@ -94,7 +91,6 @@ with db() as c:
     CREATE TABLE IF NOT EXISTS skip_videos(video TEXT PRIMARY KEY, ts REAL, why TEXT);
     CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
     CREATE INDEX IF NOT EXISTS w_pick ON wanted(status, last_searched);
-    CREATE TABLE IF NOT EXISTS sc_check(path TEXT PRIMARY KEY, size INTEGER, mtime REAL, sc INTEGER);
     ''')
 
     # 'a different version' requests (the song is already in the library)
@@ -144,7 +140,7 @@ IMAGES = None
 
 STATE = {'index': {}, 'songs': 0, 'artists': 0, 'last_organize': None, 'last_organize_result': None,
          'busy': '', 'scan_due': 0, 'last_lidarr': 0, 'preview': None, 'ytdlp': '', 'last_error': '',
-         'unparsed': 0, 'organizing': False, 'sc': {}, 'yt_block': {'until': 0, 'since': 0, 'count': 0, 'msg': ''}}
+         'unparsed': 0, 'organizing': False, 'yt_block': {'until': 0, 'since': 0, 'count': 0, 'msg': ''}}
 
 
 # ---------------------------------------------------------------- YouTube bot checks
@@ -518,19 +514,13 @@ def process_request(r):
 
 
 def pick_wanted():
-    """Next wanted entry. Sound Choice replacements take every other turn, so new songs keep coming too."""
-    sc_on = bool(setting('replace_sc'))
-    order = [True, False] if (sc_on and STATE.get('sc_turn')) else [False, True] if sc_on else [False]
+    now = time.time()
     with db() as c:
-        for want_sc in order:
-            rows = c.execute("SELECT * FROM wanted WHERE status IN ('wanted','notfound') AND (kind='song' OR ?) "
-                             "AND (source=?) = ? "
-                             "ORDER BY (last_searched IS NOT NULL), last_searched, "
-                             "CASE source WHEN 'no-lyrics' THEN 1 WHEN 'manual' THEN 2 ELSE 3 END, added DESC LIMIT 1",
-                             (1 if setting('lidarr_enabled') else 0, SC, want_sc)).fetchall()
-            if rows:
-                return rows[0]
-    return None
+        rows = c.execute("SELECT * FROM wanted WHERE status IN ('wanted','notfound') AND (kind='song' OR ?) "
+                         "ORDER BY (last_searched IS NOT NULL), last_searched, "
+                         "CASE source WHEN 'no-lyrics' THEN 1 WHEN 'manual' THEN 2 ELSE 3 END, added DESC LIMIT 1",
+                         (1 if setting('lidarr_enabled') else 0,)).fetchall()
+    return rows[0] if rows else None
 
 
 def _peek_wanted():
@@ -548,7 +538,6 @@ def fill_tick(wid=None):
     w = w or pick_wanted()
     if not w:
         return False
-    STATE['sc_turn'] = w['source'] != SC  # the other kind goes next
     with db() as c:
         c.execute('UPDATE wanted SET last_searched=?, attempts=attempts+1 WHERE id=?', (time.time(), w['id']))
     trusted = setting('trusted')
@@ -574,8 +563,6 @@ def _fill_tick(w, trusted):
 
 def _fill(w, trusted):
     """Work on one wanted entry. Returns True if it went to YouTube (so the next one waits its turn)."""
-    if w['source'] == SC:
-        return _replace_sc(w, trusted)
     if w['kind'] == 'song':
         if have(w['artist'], w['title']):
             for p in json.loads(w['ref'] or '[]'):  # a playable copy exists, the lyric-less file can go
@@ -635,139 +622,6 @@ def _fill(w, trusted):
                        f'{len(found)} on YouTube, {missing} still missing', w['id']))
     STATE['busy'] = ''
     return True
-
-
-# ---------------------------------------------------------------- Sound Choice replacements
-def sc_files(artist, title):
-    """The library's Sound Choice copy of a song: [.cdg, .mp3, …] (empty if there's none)."""
-    key = song_key(artist, title)
-    folder = os.path.dirname(lib_dest(artist, title, 'Karaoke'))
-    try:
-        files = sorted(os.listdir(folder))
-    except OSError:
-        return []
-    out = []
-    for f in files:
-        stem, ext = os.path.splitext(f)
-        if ext.lower() != '.cdg':
-            continue
-        parsed = names.parse_stem(stem)
-        if not parsed or song_key(parsed[0], parsed[1]) != key:
-            continue
-        p = os.path.join(folder, f)
-        try:
-            if not soundchoice.is_sound_choice(p):
-                continue
-        except OSError:
-            continue
-        out += [os.path.join(folder, g) for g in files if os.path.splitext(g)[0] == stem]
-    return out
-
-
-def _replace_sc(w, trusted):
-    """Download a trusted-channel video of a Sound Choice song, then set the Sound Choice copy aside."""
-    old = sc_files(w['artist'], w['title'])
-    if not old:
-        with db() as c:
-            c.execute("UPDATE wanted SET status='done', detail='No Sound Choice copy left in the library' WHERE id=?",
-                      (w['id'],))
-        return False
-    STATE['busy'] = f'Looking for a replacement for {w["artist"]} - {w["title"]}'
-    # trusted channels only: other channels are often re-uploads of the same discs
-    best, cands = yt.find_song(w['artist'], w['title'], trusted, False, skipped_videos())
-    if not best:
-        with db() as c:
-            c.execute("UPDATE wanted SET status='notfound', detail=? WHERE id=?",
-                      ('No trusted-channel version yet — the Sound Choice copy stays', w['id']))
-        STATE['busy'] = ''
-        return True
-    try:
-        path = fetch(best, w['artist'], w['title'], SC)
-    except yt.AgeRestricted:
-        skip_video(best['id'], f"{w['artist']} - {w['title']}")
-        with db() as c:
-            c.execute("UPDATE wanted SET detail=? WHERE id=?", ('Best match was age-restricted; another will be tried', w['id']))
-        STATE['busy'] = ''
-        return True
-    for p in old:
-        if os.path.normcase(p) == os.path.normcase(path):
-            continue
-        try:
-            held = org._mv(p, os.path.join(org.HOLD, 'replaced', os.path.basename(p)))
-            log('hold', p, held, 'Sound Choice copy replaced')
-        except OSError as e:
-            log('error', p, None, f'could not set the Sound Choice copy aside: {e}')
-    want_scan()
-    with db() as c:
-        c.execute("UPDATE wanted SET status='done', found=1, detail=? WHERE id=?",
-                  (os.path.relpath(path, org.LIB), w['id']))
-    STATE['busy'] = ''
-    return True
-
-
-def sc_find():
-    """Check every CD+G in the library and put the Sound Choice ones on the wanted list.
-    Results are remembered per file, so later runs only read new or changed files."""
-    st = STATE['sc'] = {'running': True, 'checked': 0, 'found': 0, 'added': 0, 'started': time.time()}
-    with db() as c:
-        known = {r['path']: (r['size'], r['mtime'], r['sc']) for r in c.execute('SELECT * FROM sc_check')}
-    seen, fresh, found = set(), [], []
-    for root, dirs, files in os.walk(org.LIB):
-        dirs[:] = [d for d in dirs if not d.startswith('.')]
-        for f in files:
-            if not f.lower().endswith('.cdg'):
-                continue
-            p = os.path.join(root, f)
-            try:
-                fs = os.stat(p)
-            except OSError:
-                continue
-            seen.add(p)
-            k = known.get(p)
-            if k and k[0] == fs.st_size and k[1] == fs.st_mtime:
-                sc = k[2]
-            else:
-                try:
-                    sc = int(soundchoice.is_sound_choice(p))
-                except OSError:
-                    continue
-                fresh.append((p, fs.st_size, fs.st_mtime, sc))
-                if len(fresh) >= 200:
-                    with db() as c:
-                        c.executemany('INSERT OR REPLACE INTO sc_check VALUES(?,?,?,?)', fresh)
-                    fresh = []
-            st['checked'] += 1
-            if sc:
-                found.append(p)
-    with db() as c:
-        c.executemany('INSERT OR REPLACE INTO sc_check VALUES(?,?,?,?)', fresh)
-        for p in set(known) - seen:  # renamed or removed since
-            c.execute('DELETE FROM sc_check WHERE path=?', (p,))
-        for p in found:
-            parsed = names.parse_stem(os.path.splitext(os.path.basename(p))[0])
-            if not parsed:
-                continue
-            cur = c.execute('INSERT OR IGNORE INTO wanted(kind,artist,title,source,added,ref) VALUES(?,?,?,?,?,?)',
-                            ('song', parsed[0], parsed[1], SC, time.time(), json.dumps([p])))
-            st['added'] += cur.rowcount
-    st.update(running=False, found=len(found), finished=time.time())
-    set_setting('sc_last_find', time.time())
-    log('sound-choice', 'library', None, f"{len(found)} Sound Choice songs found, {st['added']} new on the wanted list")
-    return st
-
-
-def sc_worker():
-    """Look for Sound Choice tracks a few minutes after start, then weekly (new imports)."""
-    time.sleep(300)
-    while True:
-        try:
-            if setting('replace_sc') and time.time() - (setting('sc_last_find') or 0) > 7 * 86400 \
-                    and not STATE['organizing']:
-                sc_find()
-        except Exception:
-            STATE['sc'] = {'running': False, 'error': traceback.format_exc()[-300:]}
-            log('error', 'Sound Choice check', None, traceback.format_exc()[-600:])
-        time.sleep(3600)
 
 
 def lidarr_artists():
@@ -1235,8 +1089,7 @@ def overview():
             'last_organize_result': STATE['last_organize_result'], 'preview': STATE['preview'],
             'last_error': STATE['last_error'], 'settings': {k: setting(k) for k in DEFAULTS},
             'progress': STATE.get('progress'), 'next_fill': STATE.get('next_fill'), 'now': time.time(),
-            'up_next': _peek_wanted(), 'youtube': yt_status(), 'sc': STATE.get('sc') or {},
-            'sc_last_find': setting('sc_last_find')}
+            'up_next': _peek_wanted(), 'youtube': yt_status()}
 
 
 @app.get('/api/homepage')
@@ -1463,15 +1316,6 @@ def scan_now():
     return {'ok': True}
 
 
-@app.post('/api/sound-choice/find')
-def sc_find_now():
-    if (STATE.get('sc') or {}).get('running'):
-        raise HTTPException(409, 'Already checking')
-    STATE['sc'] = {'running': True, 'checked': 0}
-    threading.Thread(target=sc_find, daemon=True).start()
-    return {'started': True}
-
-
 @app.post('/api/lidarr-sync')
 def lidarr_now():
     threading.Thread(target=lidarr_sync, daemon=True).start()
@@ -1569,4 +1413,3 @@ threading.Thread(target=artist_worker, daemon=True).start()
 threading.Thread(target=picture_worker, daemon=True).start()
 threading.Thread(target=ambient_worker, daemon=True).start()
 threading.Thread(target=_daily_features, daemon=True).start()
-threading.Thread(target=sc_worker, daemon=True).start()
