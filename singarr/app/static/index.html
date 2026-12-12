@@ -121,7 +121,7 @@ html.embed, html.embed body { background:transparent !important; }
       <div class="card">
         <h3>How the fill works</h3>
         <div class="m">One search every few minutes, in rotation: songs whose MP3 had no lyrics first, then your list, then Lidarr artists (newest added first). Nothing is searched again until everything else has had a turn. Only trusted karaoke channels are downloaded automatically, up to the daily cap.</div>
-        <div class="row" style="margin-top:10px"><select id="w-src" class="b"><option value="">All sources</option><option>no-lyrics</option><option>manual</option><option>lidarr</option></select>
+        <div class="row" style="margin-top:10px"><select id="w-src" class="b"><option value="">All sources</option><option>no-lyrics</option><option>manual</option><option>lidarr</option><option value="sound-choice">Sound Choice replacements</option></select>
           <select id="w-st" class="b"><option value="">Any status</option><option>wanted</option><option>notfound</option><option>done</option></select>
           <input type="text" id="w-q" placeholder="Filter" style="max-width:180px"></div>
       </div>
@@ -210,6 +210,7 @@ html.embed, html.embed body { background:transparent !important; }
         <label>Gradual fill</label><div><input type="checkbox" id="c-fill_enabled"> search the wanted list in the background</div>
         <label>Lidarr artists</label><div><input type="checkbox" id="c-lidarr_enabled"> add karaoke songs by artists in Lidarr <button class="b" id="lid-sync">Sync now</button></div>
         <label>Other karaoke channels</label><div><input type="checkbox" id="c-other_channels"> when no trusted channel has a song, use a clear karaoke match from another channel</div>
+        <label>Replace Sound Choice</label><div><input type="checkbox" id="c-replace_sc"> swap Sound Choice CD+G tracks for trusted-channel videos, every other download; each Sound Choice copy stays until a replacement is found <button class="b" id="sc-find">Check library now</button> <span class="m" id="sc-msg"></span></div>
         <label>Standardize artist names</label><div><input type="checkbox" id="c-artist_fix"> match artists against Lidarr and MusicBrainz</div>
         <label>Keep the library organized</label><div><input type="checkbox" id="c-auto_organize"> tidy new files automatically</div>
         <label>Search every (minutes)</label><input type="number" id="n-fill_minutes" min="1">
@@ -363,19 +364,26 @@ $('#yt-remove').onclick = async () => { if (!confirm('Remove the YouTube sign-in
 function loadSettings() {
   const s = S.settings || {};
   renderYT(S.youtube);
-  for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) $('#c-'+k).checked = !!s[k];
+  for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels','replace_sc']) $('#c-'+k).checked = !!s[k];
   for (const k of ['fill_minutes','daily_cap','organize_minutes','holding_days','request_rate_per_hour']) $('#n-'+k).value = s[k];
   $('#trusted').value = (s.trusted||[]).map(t => t.join(' | ')).join('\n');
   for (const k of ['plex_url','plex_token']) $('#t-'+k).value = s[k] || '';
+  scMsg();
+}
+function scMsg() {
+  const sc = S.sc || {}, w = S.wanted || {}, n = st => w['sound-choice:'+st] || 0;
+  $('#sc-msg').textContent = sc.running ? `checking… ${sc.checked || 0} CD+G files so far`
+    : S.sc_last_find ? `${n('done')} replaced · ${n('wanted') + n('notfound')} to go (${n('notfound')} with no trusted version yet)` : '';
 }
 $('#save').onclick = async () => {
-  const b = {}; for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) b[k] = $('#c-'+k).checked;
+  const b = {}; for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels','replace_sc']) b[k] = $('#c-'+k).checked;
   for (const k of ['fill_minutes','daily_cap','organize_minutes','holding_days','request_rate_per_hour']) b[k] = +$('#n-'+k).value;
   for (const k of ['plex_url','plex_token']) b[k] = $('#t-'+k).value.trim();
   b.trusted = $('#trusted').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x[0]).map(x => [x[0], x[1]||x[0]]);
   await api('api/settings', {method:'PUT', body:JSON.stringify(b)}); $('#save-msg').textContent = 'Saved'; setTimeout(() => $('#save-msg').textContent='', 2000); overview();
 };
 $('#lid-sync').onclick = () => api('api/lidarr-sync', {method:'POST'});
+$('#sc-find').onclick = async () => { await api('api/sound-choice/find', {method:'POST'}); $('#sc-msg').textContent = 'checking…'; };
 $('#org-preview').onclick = async () => { $('#org-preview').disabled = true; $('#org-preview').textContent = 'Scanning…'; try { renderPreview(await api('api/organize/preview', {method:'POST'})); } finally { $('#org-preview').disabled = false; $('#org-preview').textContent = 'Preview cleanup'; } };
 $('#org-run').onclick = async () => { await api('api/organize/run', {method:'POST'}); overview(); };
 $('#ke-scan').onclick = () => api('api/scan', {method:'POST'});

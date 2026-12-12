@@ -93,6 +93,11 @@ NEGATIVE = re.compile(
     r'vocals? only|8d|slowed|sped up|nightcore|shorts|male key|female key|lower key|higher key|'
     r'key of|\+\d|-\d semitone|semitones?|minus one|backing track only|reverb|loop|hour|1 hour|'
     r'remix|mashup|medley|duet version|parody|cifra|letra|tradução|traduction|sub español)\b', re.I)
+# Sound Choice tracks are being replaced (their discs' backdrop looks bad on the player), so their
+# re-uploads on other channels are never picked either
+SOUND_CHOICE = re.compile(r'sound\s*choice|\bSC\s?-?\d{3,5}\b|\bSCK?\s?\d{4}', re.I)
+# Downloads are capped at 720p: plenty for lyrics on a TV, and about half the size of 1080p
+MAX_HEIGHT = 720
 JUNK_IN_TITLE = re.compile(
     r'\s*(\|.*$|\((?:[^)]*\b(?:karaoke|instrumental|lyrics?|version|hd|4k|official|with lyrics)\b[^)]*)\)|'
     r'\[(?:[^\]]*\b(?:karaoke|instrumental|lyrics?|version|hd|4k)\b[^\]]*)\]|'
@@ -173,13 +178,16 @@ def score(e, artist, title, trusted):
         s += 40 - 2 * pri
     if neg:
         s -= 40
+    sc = bool(SOUND_CHOICE.search(vt + ' ' + (e['channel'] or '')))
+    if sc:
+        s -= 60
     if not (60 <= (e['duration'] or 200) <= 900):
         s -= 40
     s += min(5, math.log10((e['views'] or 0) + 1))
     ok_len = 60 <= (e['duration'] or 200) <= 900
-    auto = pri is not None and tc >= 0.8 and ac >= 0.5 and karaoke and not neg and ok_len
+    auto = pri is not None and tc >= 0.8 and ac >= 0.5 and karaoke and not neg and ok_len and not sc
     # other channels: only real karaoke videos (lyrics on screen) that clearly match
-    if not auto and pri is None and not neg and ok_len and tc >= 0.9 and ac >= 0.5 \
+    if not auto and pri is None and not neg and not sc and ok_len and tc >= 0.9 and ac >= 0.5 \
             and re.search(r'karaoke', vt, re.I) \
             and not re.search(r'instrumental|no lyrics|without lyrics|backing track|lyrics? video|cover', vt, re.I):
         auto = 'other'
@@ -210,7 +218,8 @@ def find_artist_songs(artist, trusted, n=40, allow_other=True, skip=()):
     out, seen = [], set()
     for e in res:
         pri, brand = trusted_brand(e['channel'], trusted)
-        if NEGATIVE.search(e['title']) or not (60 <= (e['duration'] or 200) <= 900):
+        if NEGATIVE.search(e['title']) or SOUND_CHOICE.search(e['title'] + ' ' + (e['channel'] or '')) \
+                or not (60 <= (e['duration'] or 200) <= 900):
             continue
         if pri is None and not (allow_other and re.search(r'karaoke', e['title'], re.I)
                                 and not re.search(r'instrumental|no lyrics|without lyrics|backing track|lyrics? video|cover',
@@ -233,10 +242,12 @@ def find_artist_songs(artist, trusted, n=40, allow_other=True, skip=()):
 
 def _probe(path):
     try:
-        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,codec_name',
+        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,codec_name,height',
                             '-of', 'json', path], capture_output=True, text=True, timeout=60)
         st = json.loads(r.stdout).get('streams', [])
-        return {s['codec_type']: s['codec_name'] for s in st}
+        out = {s['codec_type']: s['codec_name'] for s in st}
+        out['height'] = max((s.get('height') or 0 for s in st if s['codec_type'] == 'video'), default=0)
+        return out
     except Exception:
         return {}
 
@@ -265,7 +276,8 @@ def download(video_id, dest_path, log=None, progress=None):
     os.makedirs(inc, exist_ok=True)
     opts = {
         'quiet': True, 'no_warnings': True, 'noprogress': True,
-        'format': 'bv*[vcodec^=avc1][height<=1080]+ba[acodec^=mp4a]/b[ext=mp4][vcodec^=avc1]/bv*[height<=1080]+ba/b',
+        'format': f'bv*[vcodec^=avc1][height<={MAX_HEIGHT}]+ba[acodec^=mp4a]/b[ext=mp4][vcodec^=avc1][height<={MAX_HEIGHT}]'
+                  f'/bv*[height<={MAX_HEIGHT}]+ba/b[height<={MAX_HEIGHT}]/b',
         'merge_output_format': 'mp4', 'outtmpl': os.path.join(inc, '%(id)s.%(ext)s'),
         'retries': 5, 'fragment_retries': 5, 'concurrent_fragment_downloads': 4, 'socket_timeout': 30,
         'overwrites': True,
@@ -282,21 +294,16 @@ def download(video_id, dest_path, log=None, progress=None):
         progress({'status': 'converting'})
     codecs = _probe(fn)
     final_tmp = os.path.join(inc, video_id + '.final.mp4')
-    if codecs.get('video') == 'h264' and codecs.get('audio') in ('aac', None):
-        if not fn.endswith('.mp4'):
-            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-c', 'copy', '-movflags', '+faststart',
-                            final_tmp], check=True, timeout=600)
-            os.remove(fn)
-        else:
-            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-c', 'copy', '-movflags', '+faststart',
-                            final_tmp], check=True, timeout=600)
-            os.remove(fn)
-    else:
+    if codecs.get('video') == 'h264' and codecs.get('audio') in ('aac', None) and codecs.get('height', 0) <= MAX_HEIGHT:
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-c', 'copy', '-movflags', '+faststart',
+                        final_tmp], check=True, timeout=600)
+        os.remove(fn)
+    else:  # another codec, or only a bigger size was offered: re-encode at 720p at most
         if log:
             log('transcode', fn, None, json.dumps(codecs))
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-c:v', 'libx264', '-preset', 'veryfast',
-                        '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
-                        final_tmp], check=True, timeout=3600)
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-vf', f"scale=-2:'min({MAX_HEIGHT},ih)'",
+                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p',
+                        '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', final_tmp], check=True, timeout=3600)
         os.remove(fn)
     from organizer import mkdirs
     mkdirs(os.path.dirname(dest_path))
