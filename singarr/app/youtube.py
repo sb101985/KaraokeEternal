@@ -96,8 +96,8 @@ NEGATIVE = re.compile(
 # Sound Choice tracks are being replaced (their discs' backdrop looks bad on the player), so their
 # re-uploads on other channels are never picked either
 SOUND_CHOICE = re.compile(r'sound\s*choice|\bSC\s?-?\d{3,5}\b|\bSCK?\s?\d{4}', re.I)
-# Downloads are capped at 720p: plenty for lyrics on a TV, and about half the size of 1080p
-MAX_HEIGHT = 720
+# Downloads are kept at full quality, up to 1080p (the same as before Dec 2026)
+MAX_HEIGHT = 1080
 JUNK_IN_TITLE = re.compile(
     r'\s*(\|.*$|\((?:[^)]*\b(?:karaoke|instrumental|lyrics?|version|hd|4k|official|with lyrics)\b[^)]*)\)|'
     r'\[(?:[^\]]*\b(?:karaoke|instrumental|lyrics?|version|hd|4k)\b[^\]]*)\]|'
@@ -298,12 +298,12 @@ def download(video_id, dest_path, log=None, progress=None):
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-c', 'copy', '-movflags', '+faststart',
                         final_tmp], check=True, timeout=600)
         os.remove(fn)
-    else:  # another codec, or only a bigger size was offered: re-encode at 720p at most
+    else:  # another codec, or only a bigger size was offered: re-encode at 1080p at most
         if log:
             log('transcode', fn, None, json.dumps(codecs))
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', fn, '-vf', f"scale=-2:'min({MAX_HEIGHT},ih)'",
-                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p',
-                        '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', final_tmp], check=True, timeout=3600)
+                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
+                        '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', final_tmp], check=True, timeout=3600)
         os.remove(fn)
     from organizer import mkdirs
     mkdirs(os.path.dirname(dest_path))
