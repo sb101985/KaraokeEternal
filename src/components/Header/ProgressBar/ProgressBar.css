@@ -20,7 +20,7 @@
     height: 3px;
     width: var(--pct, 0%);
     background: var(--accent-gradient);
-    box-shadow: 0 0 10px rgba(125, 211, 252, .6);
+    box-shadow: 0 0 10px rgba(79,212,255, .6);
     transition: width .4s ease-out;
   }
 }

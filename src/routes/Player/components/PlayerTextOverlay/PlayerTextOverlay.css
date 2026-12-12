@@ -39,9 +39,9 @@
   height: 20vh;
   padding-left: 1.5vh;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7dd3fc, #91affb, #a78bfa);
+  background: linear-gradient(135deg, #4fd4ff, #8a9dff, #b36bff);
   color: #0a0f1c;
-  box-shadow: 0 0 60px rgba(145, 175, 251, .45), 0 10px 40px rgba(0, 0, 0, .5);
+  box-shadow: 0 0 60px rgba(138,157,255, .45), 0 10px 40px rgba(0, 0, 0, .5);
   transition: transform .15s;
 
   svg { width: 8vh; height: 8vh; }
@@ -129,7 +129,7 @@
   padding: 5vh 6vw;
   border-radius: 28px;
   background: rgba(10, 15, 28, .55);
-  border: 1px solid rgba(125, 211, 252, .18);
+  border: 1px solid rgba(79,212,255, .18);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   box-shadow: 0 20px 60px rgba(0, 0, 0, .45);

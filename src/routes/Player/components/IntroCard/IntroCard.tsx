@@ -60,8 +60,8 @@ const IntroCard = ({ queueItem, nextQueueItem, seconds, isPlaying, onDone }: Int
         <svg viewBox='0 0 100 100' aria-hidden>
           <defs>
             <linearGradient id='introGrad' x1='0' y1='0' x2='1' y2='1'>
-              <stop offset='0' stopColor='#7dd3fc' />
-              <stop offset='1' stopColor='#a78bfa' />
+              <stop offset='0' stopColor='#4fd4ff' />
+              <stop offset='1' stopColor='#b36bff' />
             </linearGradient>
           </defs>
           <circle cx='50' cy='50' r='44' className={styles.track} />

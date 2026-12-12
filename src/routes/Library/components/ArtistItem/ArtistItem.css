@@ -16,7 +16,7 @@
     &:hover {
       background-color: rgba(148, 163, 184, .08);
 
-      .avatar { border-color: rgba(125, 211, 252, .55); }
+      .avatar { border-color: rgba(79,212,255, .55); }
     }
   }
 }
@@ -32,7 +32,7 @@
   height: 36px;
   border-radius: 10px;
   border: 1px solid rgba(148, 163, 184, .22);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .16), rgba(167, 139, 250, .2)), rgba(10, 15, 28, .6);
+  background: linear-gradient(135deg, rgba(79,212,255, .16), rgba(179,107,255, .2)), rgba(10, 15, 28, .6);
   color: #c7d7fe;
   font-size: 13px;
   font-weight: 800;

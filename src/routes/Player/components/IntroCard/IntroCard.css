@@ -27,7 +27,7 @@
 }
 
 .label {
-  color: #7dd3fc;
+  color: #4fd4ff;
   font-size: 2.4vh;
   font-weight: 800;
   letter-spacing: .3em;
@@ -71,7 +71,7 @@
 
 .singer {
   max-width: 90vw;
-  background: linear-gradient(135deg, #7dd3fc, #91affb, #a78bfa);
+  background: linear-gradient(135deg, #4fd4ff, #8a9dff, #b36bff);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;

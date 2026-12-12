@@ -20,7 +20,7 @@
   h2 {
     margin: 0 0 10px;
     font-size: 22px;
-    color: #91affb;
+    color: #8a9dff;
   }
 
   p {
@@ -33,7 +33,7 @@
     padding: 12px 22px;
     border: 0;
     border-radius: 999px;
-    background: linear-gradient(135deg, #7dd3fc, #91affb 50%, #a78bfa);
+    background: linear-gradient(135deg, #4fd4ff, #8a9dff 50%, #b36bff);
     color: #0a0f1c;
     font: inherit;
     font-weight: 700;

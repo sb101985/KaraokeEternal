@@ -36,10 +36,10 @@
 
 .active {
   color: var(--color-gray-9);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .14), rgba(167, 139, 250, .14));
+  background: linear-gradient(135deg, rgba(79,212,255, .14), rgba(179,107,255, .14));
 
   .icon {
     color: var(--accent-1);
-    filter: drop-shadow(0 0 6px rgba(125, 211, 252, .45));
+    filter: drop-shadow(0 0 6px rgba(79,212,255, .45));
   }
 }

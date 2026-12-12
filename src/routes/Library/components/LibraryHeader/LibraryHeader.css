@@ -93,7 +93,7 @@
 }
 
 .scopeOn {
-  background: linear-gradient(135deg, rgba(125, 211, 252, .2), rgba(167, 139, 250, .22)) !important;
+  background: linear-gradient(135deg, rgba(79,212,255, .2), rgba(179,107,255, .22)) !important;
   color: var(--color-gray-9) !important;
-  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, .4);
+  box-shadow: inset 0 0 0 1px rgba(79,212,255, .4);
 }

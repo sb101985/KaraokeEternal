@@ -62,7 +62,7 @@
 .dot { margin: 0 6px; }
 
 .singer {
-  color: #c4b5fd;
+  color: #ce9fff;
   font-weight: 650;
 }
 
@@ -132,8 +132,8 @@
   height: 40px;
   padding: 0 16px 0 12px;
   border-radius: 12px;
-  border: 1px solid rgba(167, 139, 250, .4);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .12), rgba(167, 139, 250, .16));
+  border: 1px solid rgba(179,107,255, .4);
+  background: linear-gradient(135deg, rgba(79,212,255, .12), rgba(179,107,255, .16));
   color: var(--color-gray-9);
   font: inherit;
   text-align: left;
@@ -147,7 +147,7 @@
     white-space: nowrap;
   }
 
-  &:hover { border-color: rgba(125, 211, 252, .6); }
+  &:hover { border-color: rgba(79,212,255, .6); }
 }
 
 .openPlayer {

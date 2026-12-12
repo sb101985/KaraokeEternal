@@ -24,7 +24,7 @@
   img {
     width: 38px;
     height: 38px;
-    filter: drop-shadow(0 0 10px rgba(145, 175, 251, .35));
+    filter: drop-shadow(0 0 10px rgba(138,157,255, .35));
   }
 }
 
@@ -81,8 +81,8 @@
 
 .active {
   color: var(--color-gray-9);
-  border-color: rgba(125, 211, 252, .45);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .16), rgba(167, 139, 250, .16));
+  border-color: rgba(79,212,255, .45);
+  background: linear-gradient(135deg, rgba(79,212,255, .16), rgba(179,107,255, .16));
 
   svg { color: var(--accent-1); }
 }

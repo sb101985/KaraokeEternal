@@ -29,7 +29,7 @@
   cursor: pointer;
   transition: background-color .15s;
 
-  &:hover { background-color: rgba(125, 211, 252, .08); }
+  &:hover { background-color: rgba(79,212,255, .08); }
 
   button {
     color: inherit;

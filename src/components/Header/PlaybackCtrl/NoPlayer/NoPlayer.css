@@ -6,8 +6,8 @@
   margin: 8px 0 4px;
   padding: 7px 8px 7px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(167, 139, 250, .3);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .08), rgba(167, 139, 250, .12)), rgba(10, 15, 28, .5);
+  border: 1px solid rgba(179,107,255, .3);
+  background: linear-gradient(135deg, rgba(79,212,255, .08), rgba(179,107,255, .12)), rgba(10, 15, 28, .5);
   color: var(--color-gray-7);
   font-size: 14px;
 }

@@ -46,7 +46,7 @@
   font: inherit;
   cursor: pointer;
 
-  &:hover { border-color: var(--accent-1, #7dd3fc); }
+  &:hover { border-color: var(--accent-1, #4fd4ff); }
 
   &[data-online]::before {
     content: '';
@@ -60,15 +60,15 @@
   }
 
   &[data-current] {
-    background: var(--accent-gradient, linear-gradient(135deg, #7dd3fc, #a78bfa));
+    background: var(--accent-gradient, linear-gradient(135deg, #4fd4ff, #b36bff));
     color: #0a0f1c;
     border-color: transparent;
   }
 }
 
 .chip[data-me] {
-  border-color: rgba(125, 211, 252, .55);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .18), rgba(167, 139, 250, .18));
+  border-color: rgba(79,212,255, .55);
+  background: linear-gradient(135deg, rgba(79,212,255, .18), rgba(179,107,255, .18));
 }
 
 .duetToggle {
@@ -83,7 +83,7 @@
   cursor: pointer;
   color: var(--color-gray-9);
 
-  input { width: 18px; height: 18px; margin: 0; accent-color: #7dd3fc; }
+  input { width: 18px; height: 18px; margin: 0; accent-color: #4fd4ff; }
 
   span {
     flex-basis: 100%;
@@ -99,7 +99,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #7dd3fc;
+  color: #4fd4ff;
   font: inherit;
   font-size: var(--font-size-s);
   cursor: pointer;

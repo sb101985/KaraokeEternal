@@ -20,7 +20,7 @@
 
   &:hover {
     color: var(--color-gray-9);
-    border-color: rgba(125, 211, 252, .5);
+    border-color: rgba(79,212,255, .5);
   }
 }
 
@@ -42,7 +42,7 @@
   border: 1px solid rgb(125 211 252 / 40%);
   border-radius: 999px;
   background: none;
-  color: #7dd3fc;
+  color: #4fd4ff;
   font: inherit;
   font-size: 13px;
   cursor: pointer;

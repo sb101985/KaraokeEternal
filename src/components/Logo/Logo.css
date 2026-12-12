@@ -11,7 +11,7 @@
 .mark {
   width: min(150px, 34vw);
   height: auto;
-  filter: drop-shadow(0 0 24px rgba(145, 175, 251, .4));
+  filter: drop-shadow(0 0 24px rgba(138,157,255, .4));
 }
 
 .wordmark {

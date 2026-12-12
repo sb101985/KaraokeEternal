@@ -62,7 +62,7 @@
 }
 
 .active {
-  background: linear-gradient(135deg, rgba(125, 211, 252, .18), rgba(167, 139, 250, .2));
+  background: linear-gradient(135deg, rgba(79,212,255, .18), rgba(179,107,255, .2));
 }
 
 .danger {

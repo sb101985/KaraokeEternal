@@ -23,8 +23,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 const offline = () => new Response(
   '<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Baylor Lab Karaoke</title>'
   + '<body style="margin:0;display:grid;place-items:center;height:100vh;background:#0a0f1c;color:#c7d2e6;font:16px system-ui">'
-  + '<div style="text-align:center"><h2 style="color:#91affb">Can\\u2019t reach Baylor Lab Karaoke</h2>'
-  + '<p>Check your connection, then <a style="color:#7dd3fc" href="">try again</a>.</p></div>',
+  + '<div style="text-align:center"><h2 style="color:#8a9dff">Can\\u2019t reach Baylor Lab Karaoke</h2>'
+  + '<p>Check your connection, then <a style="color:#4fd4ff" href="">try again</a>.</p></div>',
   { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
 )
 

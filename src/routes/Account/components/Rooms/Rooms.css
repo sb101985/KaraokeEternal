@@ -77,7 +77,7 @@
   width: 100%;
   padding: 16px;
   border-radius: 14px;
-  border: 1px dashed rgba(125, 211, 252, .45);
+  border: 1px dashed rgba(79,212,255, .45);
   background: rgba(15, 23, 42, .35);
   color: var(--accent-1);
   font: inherit;
@@ -86,7 +86,7 @@
   cursor: pointer;
 
   &:hover {
-    background: rgba(125, 211, 252, .08);
-    border-color: rgba(125, 211, 252, .7);
+    background: rgba(79,212,255, .08);
+    border-color: rgba(79,212,255, .7);
   }
 }

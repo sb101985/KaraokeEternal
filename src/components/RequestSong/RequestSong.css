@@ -58,10 +58,10 @@
   font-size: .75rem;
   padding: 2px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(125, 211, 252, .4);
+  border: 1px solid rgba(79,212,255, .4);
   color: var(--accent-1);
 }
 
 .ok { color: #3ecf8e; border-color: rgba(62, 207, 142, .4); }
-.wait { color: #c4b5fd; border-color: rgba(196, 181, 253, .45); }
+.wait { color: #ce9fff; border-color: rgba(206,159,255, .45); }
 .bad { color: #f472b6; border-color: rgba(244, 114, 182, .4); }

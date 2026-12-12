@@ -1,7 +1,7 @@
 @import '~modern-normalize/modern-normalize.css';
 @import './variables.css';
 @import './fonts.css';
-@import '~@fontsource-variable/manrope/index.css';
+@import '~@fontsource-variable/exo-2/index.css';
 
 html {
   height: 100%;
@@ -75,7 +75,7 @@ input[type="password"]:focus,
 input[type="search"]:focus,
 input[type="number"]:focus {
   border-color: var(--input-outline-color);
-  box-shadow: 0 0 0 3px rgba(125, 211, 252, .15);
+  box-shadow: 0 0 0 3px rgba(79,212,255, .15);
   outline: none;
 }
 
@@ -98,7 +98,7 @@ select {
   border: 1px solid var(--glass-border-strong);
   border-radius: var(--border-radius);
   background-color: var(--input-bg-color);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' height='1rem' viewBox='0 0 24 24'><path fill='%237dd3fc' d='M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z'/></svg>");
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' height='1rem' viewBox='0 0 24 24'><path fill='%234fd4ff' d='M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z'/></svg>");
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 1.5rem;

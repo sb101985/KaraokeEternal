@@ -1,10 +1,10 @@
 :root {
-  /* Baylor Lab glass theme: navy glass, #7dd3fc → #a78bfa accents */
+  /* Baylor Lab glass theme: navy glass, #4fd4ff → #b36bff accents */
   --hue-blue: 216;
   --hue-pink: 258;
-  --accent-1: #7dd3fc;
-  --accent-mid: #91affb;
-  --accent-2: #a78bfa;
+  --accent-1: #4fd4ff;
+  --accent-mid: #8a9dff;
+  --accent-2: #b36bff;
   --accent-gradient: linear-gradient(135deg, var(--accent-1), var(--accent-mid), var(--accent-2));
   --glass-bg: rgba(18, 27, 46, .62);
   --glass-bg-strong: rgba(10, 15, 28, .72);
@@ -21,8 +21,8 @@
   --color-gray-8: hsl(var(--hue-blue), 18%, 86%);
   --color-gray-9: hsl(var(--hue-blue), 24%, 94%);
 
-  --font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
-  --font-family-custom: 'Manrope Variable', Manrope, system-ui, sans-serif;
+  --font-family: 'Exo 2 Variable', 'Exo 2', system-ui, sans-serif;
+  --font-family-custom: 'Exo 2 Variable', 'Exo 2', system-ui, sans-serif;
   --font-weight-light: 300;
   --font-weight-normal: 400;
   --font-weight-bold: 700;
@@ -56,7 +56,7 @@
   --bg-color: #0a0f1c;
   --text-color: #e6e9ee;
   --link-color: var(--accent-1);
-  --mark-bg-color: rgba(125, 211, 252, .28);
+  --mark-bg-color: rgba(79,212,255, .28);
 
   --text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
   --box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.26);
@@ -69,7 +69,7 @@
   --input-color: var(--text-color);
   --input-placeholder-color: var(--color-gray-5);
   --input-bg-color: rgba(10, 15, 28, .6);
-  --input-outline-color: rgba(125, 211, 252, .7);
+  --input-outline-color: rgba(79,212,255, .7);
   --input-margin: 7px;
 
   --btn-bg-color: hsl(var(--hue-blue), 26%, 42%);
@@ -87,7 +87,7 @@
   --chrome-border-color: var(--glass-border);
   --dock-bg-color: rgba(12, 18, 32, .55);
   --header-notice-color: var(--text-color);
-  --header-notice-bg-color: rgba(125, 211, 252, .18);
+  --header-notice-bg-color: rgba(79,212,255, .18);
 
   /* Library */
   --artist-folder-color: var(--text-color);
@@ -103,7 +103,7 @@
   --song-item-btn-active-filter: var(--btn-active-filter);
 
   --alpha-picker-color: hsl(var(--hue-blue), 40%, 62%);
-  --queued-item-color: #c4b5fd;
+  --queued-item-color: #ce9fff;
   --queued-item-text-shadow: var(--text-shadow-glow);
 
   /* Account panels */
@@ -117,12 +117,12 @@
   --transport-volume-track-active-filter: var(--btn-active-filter);
 
   /* Up Next header/banner */
-  --up-next-bg-color-from: rgba(125, 211, 252, .16);
-  --up-next-bg-color-to: rgba(145, 175, 251, .28);
+  --up-next-bg-color-from: rgba(79,212,255, .16);
+  --up-next-bg-color-to: rgba(138,157,255, .28);
   --up-next-filter: none;
 
-  --up-now-bg-color-from: rgba(167, 139, 250, .3);
-  --up-now-bg-color-to: rgba(167, 139, 250, .55);
+  --up-now-bg-color-from: rgba(179,107,255, .3);
+  --up-now-bg-color-to: rgba(179,107,255, .55);
   --up-now-filter: none;
 
   /* <button> colors */
@@ -134,7 +134,7 @@
   --spring-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
   --animation-text-shadow-glow: glow .25s ease-out;
   --animation-btn-danger-activate: btn-danger-activate 1s var(--activate-1);
-  --text-shadow-glow: 0 0 .35em rgba(167, 139, 250, .75);
+  --text-shadow-glow: 0 0 .35em rgba(179,107,255, .75);
 
   --animation-btn-star: starBounce .5s var(--bounce-1);
   --bounce-1: linear(0, 0.74 5.9%, 0.911 8.5%, 0.954 9.8%, 0.969 11.1%, 0.956 12.4%, 0.919 13.7%, 0.766 16.5%, -0.246 28.6%, -0.382 31.4%, -0.449 34.2%, -0.456 35.4%, -0.452 36.6%, -0.405 39.3%, 0.012 50.9%, 0.09 54.1%, 0.131 57.3%, 0.138 59.7%, 0.127 62.4%, 0.022 72.7%, -0.011 78.2%, -0.016 82.9%, 0);

@@ -49,8 +49,8 @@
 
 .active {
   color: var(--color-gray-9);
-  border-color: rgba(125, 211, 252, .45);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .16), rgba(167, 139, 250, .16));
+  border-color: rgba(79,212,255, .45);
+  background: linear-gradient(135deg, rgba(79,212,255, .16), rgba(179,107,255, .16));
 
   svg { color: var(--accent-1); }
 }
@@ -88,7 +88,7 @@
 
   .active,
   .active:hover {
-    border-color: rgba(125, 211, 252, .4);
-    background: linear-gradient(135deg, rgba(125, 211, 252, .14), rgba(167, 139, 250, .14));
+    border-color: rgba(79,212,255, .4);
+    background: linear-gradient(135deg, rgba(79,212,255, .14), rgba(179,107,255, .14));
   }
 }

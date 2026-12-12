@@ -47,7 +47,7 @@
   text-shadow: var(--text-shadow);
   background-color: var(--btn-danger-bg-color);
   text-shadow: none;
-  background-image: linear-gradient(135deg, #f472b6, #a78bfa);
+  background-image: linear-gradient(135deg, #f472b6, #b36bff);
 }
 
 /* the filled variants only: bare buttons carry no styling to dim, so they say it

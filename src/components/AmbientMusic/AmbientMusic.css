@@ -55,7 +55,7 @@
 }
 
 .switchOn .switch {
-  background: var(--accent-gradient, linear-gradient(135deg, #7dd3fc, #a78bfa));
+  background: var(--accent-gradient, linear-gradient(135deg, #4fd4ff, #b36bff));
 
   i { transform: translateX(20px); }
 }
@@ -133,8 +133,8 @@
 }
 
 .picked {
-  border-color: rgba(125, 211, 252, .5);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .1), rgba(167, 139, 250, .1));
+  border-color: rgba(79,212,255, .5);
+  background: linear-gradient(135deg, rgba(79,212,255, .1), rgba(179,107,255, .1));
 }
 
 .radio {
@@ -145,8 +145,8 @@
   border-radius: 50%;
 
   .picked & {
-    border-color: #7dd3fc;
-    background: radial-gradient(circle, #7dd3fc 45%, transparent 50%);
+    border-color: #4fd4ff;
+    background: radial-gradient(circle, #4fd4ff 45%, transparent 50%);
   }
 }
 
@@ -183,7 +183,7 @@
   gap: 10px;
   cursor: pointer;
 
-  input { width: 18px; height: 18px; margin: 0; accent-color: #7dd3fc; }
+  input { width: 18px; height: 18px; margin: 0; accent-color: #4fd4ff; }
 }
 
 /* ---- bottom-bar icon ---- */
@@ -202,12 +202,12 @@
   color: var(--color-gray-9);
   cursor: pointer;
 
-  &:hover { border-color: rgba(125, 211, 252, .6); }
+  &:hover { border-color: rgba(79,212,255, .6); }
 }
 
 .iconOn {
   border-color: transparent;
-  background: var(--accent-gradient, linear-gradient(135deg, #7dd3fc, #a78bfa));
+  background: var(--accent-gradient, linear-gradient(135deg, #4fd4ff, #b36bff));
   color: #0a0f1c;
   box-shadow: 0 0 14px rgb(125 211 252 / 35%);
 }

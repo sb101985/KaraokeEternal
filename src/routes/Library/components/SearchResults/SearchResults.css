@@ -96,8 +96,8 @@
   padding: 10px 14px;
   box-sizing: border-box;
   border-radius: 14px;
-  border: 1px dashed rgba(167, 139, 250, .45);
-  background: linear-gradient(135deg, rgba(125, 211, 252, .07), rgba(167, 139, 250, .1));
+  border: 1px dashed rgba(179,107,255, .45);
+  background: linear-gradient(135deg, rgba(79,212,255, .07), rgba(179,107,255, .1));
 }
 
 .requestText {

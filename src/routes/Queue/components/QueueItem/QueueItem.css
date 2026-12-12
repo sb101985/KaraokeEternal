@@ -215,7 +215,7 @@
   cursor: pointer;
   text-align: left;
 
-  &:hover { color: var(--accent-1, #7dd3fc); }
+  &:hover { color: var(--accent-1, #4fd4ff); }
 }
 
 .userEdit {

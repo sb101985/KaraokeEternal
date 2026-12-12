@@ -11,7 +11,7 @@ header > h1::before {
   font-size: 22px;
   font-weight: 800;
   letter-spacing: .06em;
-  background: linear-gradient(135deg, #7dd3fc, #91affb, #a78bfa);
+  background: linear-gradient(135deg, #4fd4ff, #8a9dff, #b36bff);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

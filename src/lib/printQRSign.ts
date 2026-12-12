@@ -21,11 +21,11 @@ export default async function printQRSign ({ url, roomName }: { url: string, roo
 <style>
 @page { size: letter portrait; margin: 0; } /* no browser header/footer (URL, date) */
 * { box-sizing: border-box; }
-html, body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #0f172a; font-family: Manrope, "Segoe UI", system-ui, -apple-system, sans-serif; }
+html, body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #0f172a; font-family: "Exo 2", "Segoe UI", system-ui, -apple-system, sans-serif; }
 .sheet { min-height: 11in; padding: 0.5in; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.18in; }
 .logo { width: 1.5in; height: 1.5in; }
 h1 { margin: 0; font-size: 44pt; font-weight: 800; letter-spacing: -0.01em;
-  background: linear-gradient(135deg, #38bdf8, #6366f1, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  background: linear-gradient(135deg, #1fbfff, #6870ff, #9650fa); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .kicker { margin: -0.08in 0 0; font-size: 13pt; font-weight: 800; letter-spacing: 0.5em; text-transform: uppercase; color: #475569; }
 .qr { width: 4.6in; height: 4.6in; padding: 0.12in; border: 3px solid #c7d2fe; border-radius: 0.28in; margin-top: 0.12in; }
 .qr svg { width: 100%; height: 100%; display: block; }

@@ -14,7 +14,7 @@
 
   &:hover {
     color: var(--color-gray-9);
-    border-color: rgba(125, 211, 252, .5);
+    border-color: rgba(79,212,255, .5);
   }
 }
 
