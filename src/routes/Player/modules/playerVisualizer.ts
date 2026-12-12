@@ -39,8 +39,27 @@ export interface PlayerVisualizerState {
   sensitivity: number
 }
 
+// Baylor Lab: the visualizer's busy backdrop behind CD+G lyrics starts off, and the player
+// computer remembers whether it was turned on (Dec 2026)
+const VISUALIZER_KEY = 'bl-visualizer'
+
+const loadIsEnabled = (): boolean => {
+  try {
+    const v = JSON.parse(localStorage.getItem(VISUALIZER_KEY) || 'null')
+    return typeof v === 'boolean' ? v : false
+  } catch {
+    return false
+  }
+}
+
+const saveIsEnabled = (isEnabled: boolean) => {
+  try {
+    localStorage.setItem(VISUALIZER_KEY, JSON.stringify(isEnabled))
+  } catch { /* storage unavailable */ }
+}
+
 const initialState: PlayerVisualizerState = {
-  isEnabled: true,
+  isEnabled: loadIsEnabled(),
   isSupported: true,
   ...getRandomPreset(),
   sensitivity: 1,
@@ -67,6 +86,8 @@ const playerVisualizerReducer = createReducer(initialState, (builder) => {
       } else if (visualizer.randomPreset) {
         preset = getRandomPreset()
       }
+
+      if (typeof visualizer.isEnabled === 'boolean') saveIsEnabled(visualizer.isEnabled)
 
       return {
         ...state,
