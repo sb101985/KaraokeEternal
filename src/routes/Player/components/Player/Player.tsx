@@ -348,6 +348,10 @@ class Player extends React.Component<PlayerProps> {
             <Spinner />
           </div>
         )}
+        {/* Baylor Lab: with the visualizer off, CD+G lyrics sit on plain black, not the page's backdrop */}
+        {!isVisualizerActive && this.props.mediaType === 'cdg' && (
+          <div style={{ position: 'absolute', zIndex: -1, width: this.props.width, height: this.props.height, background: '#000' }} />
+        )}
         {isVisualizerActive && (
           <React.Suspense
             fallback={this.props.isFetching
