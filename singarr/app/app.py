@@ -37,6 +37,9 @@ STATIC = os.path.join(os.path.dirname(__file__), 'static')
 
 DEFAULTS = {
     'trusted': yt.DEFAULT_TRUSTED,
+    # never download from these channels; songs already downloaded from them get replaced (Dec 2026:
+    # KaraokeOnVEVO is Sound Choice's channel, all-caps lyrics over busy stock-video backgrounds)
+    'blocked_channels': ['KaraokeOnVEVO'],
     'requests_enabled': True,
     'fill_enabled': True,
     'lidarr_enabled': True,
@@ -87,11 +90,14 @@ with db() as c:
         added REAL, last_searched REAL, attempts INTEGER DEFAULT 0, status TEXT DEFAULT 'wanted', detail TEXT,
         ref TEXT, ext_id TEXT, found INTEGER DEFAULT 0, UNIQUE(kind, artist, title, source));
     CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts REAL, op TEXT, src TEXT, dst TEXT, info TEXT);
-    CREATE TABLE IF NOT EXISTS downloads(id INTEGER PRIMARY KEY, ts REAL, video TEXT, file TEXT, origin TEXT);
+    CREATE TABLE IF NOT EXISTS downloads(id INTEGER PRIMARY KEY, ts REAL, video TEXT, file TEXT, origin TEXT, channel TEXT);
     CREATE TABLE IF NOT EXISTS skip_videos(video TEXT PRIMARY KEY, ts REAL, why TEXT);
     CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
     CREATE INDEX IF NOT EXISTS w_pick ON wanted(status, last_searched);
     ''')
+
+    if 'channel' not in [r[1] for r in c.execute('PRAGMA table_info(downloads)')]:
+        c.execute('ALTER TABLE downloads ADD COLUMN channel TEXT')
 
     # 'a different version' requests (the song is already in the library)
     if 'other' not in [r[1] for r in c.execute('PRAGMA table_info(requests)')]:
@@ -113,6 +119,9 @@ def setting(k):
     with db() as c:
         r = c.execute('SELECT v FROM settings WHERE k=?', (k,)).fetchone()
     return json.loads(r['v']) if r else DEFAULTS.get(k)
+
+
+yt.BLOCKED = lambda: setting('blocked_channels')
 
 
 def set_setting(k, v):
@@ -384,7 +393,8 @@ def fetch(entry, artist, title, origin):
         STATE['progress'] = None
     yt_ok()
     with db() as c:
-        c.execute('INSERT INTO downloads(ts,video,file,origin) VALUES(?,?,?,?)', (time.time(), entry['id'], path, origin))
+        c.execute('INSERT INTO downloads(ts,video,file,origin,channel) VALUES(?,?,?,?,?)',
+                  (time.time(), entry['id'], path, origin, entry.get('channel') or ''))
     if origin != 'request':
         STATE['fill_gap'] = None  # new spacing before the next fill download
     STATE['index'][song_key(artist, title)] = f'{artist} - {title}'
@@ -412,6 +422,71 @@ def _set_aside(artist, title):
             moved.append((src, org._mv(src, os.path.join(org.HOLD, 'replaced', f))))
             log('hold', src, moved[-1][1], 'replaced by a different version')
     return moved
+
+
+def _replace(w, trusted):
+    """Swap a song downloaded from a blocked channel for a version from another channel.
+    The old copy stays in the library until the new one is in."""
+    old = [p for p in json.loads(w['ref'] or '[]') if os.path.exists(p)]
+    if not old:
+        with db() as c:
+            c.execute("UPDATE wanted SET status='done', detail='The old copy is no longer in the library' WHERE id=?",
+                      (w['id'],))
+        return False
+    STATE['busy'] = f'Looking for another version of {w["artist"]} - {w["title"]}'
+    best, cands = yt.find_song(w['artist'], w['title'], trusted, setting('other_channels'), skipped_videos())
+    if not best:
+        with db() as c:
+            c.execute("UPDATE wanted SET status='notfound', detail=? WHERE id=?",
+                      ('No other version yet — the current copy stays', w['id']))
+        STATE['busy'] = ''
+        return True
+    # set the old copy aside first: the new file may get the same name
+    held = []
+    for p in old:
+        held.append((p, org._mv(p, os.path.join(org.HOLD, 'replaced', os.path.basename(p)))))
+    try:
+        path = fetch(best, w['artist'], w['title'], 'replace')
+    except BaseException as e:
+        for p, h in held:  # put it back
+            try:
+                org._mv(h, p)
+            except OSError:
+                pass
+        if isinstance(e, yt.AgeRestricted):
+            skip_video(best['id'], f"{w['artist']} - {w['title']}")
+            with db() as c:
+                c.execute("UPDATE wanted SET detail=? WHERE id=?", ('Best match was age-restricted; another will be tried', w['id']))
+            STATE['busy'] = ''
+            return True
+        raise
+    for p, h in held:
+        log('hold', p, h, 'downloaded from a blocked channel; replaced')
+    want_scan()
+    with db() as c:
+        c.execute("UPDATE wanted SET status='done', found=1, detail=? WHERE id=?",
+                  (os.path.relpath(path, org.LIB), w['id']))
+    STATE['busy'] = ''
+    return True
+
+
+def queue_blocked_replacements():
+    """Put every song downloaded from a blocked channel on the wanted list. Returns how many were added."""
+    added = 0
+    with db() as c:
+        rows = c.execute("SELECT file, channel FROM downloads WHERE channel IS NOT NULL AND channel != ''").fetchall()
+        for r in rows:
+            if not yt.is_blocked(r['channel']) or not r['file'] or not os.path.exists(r['file']):
+                continue
+            parsed = names.parse_stem(os.path.splitext(os.path.basename(r['file']))[0])
+            if not parsed:
+                continue
+            cur = c.execute('INSERT OR IGNORE INTO wanted(kind,artist,title,source,added,ref) VALUES(?,?,?,?,?,?)',
+                            ('song', parsed[0], parsed[1], 'replace', time.time(), json.dumps([r['file']])))
+            added += cur.rowcount
+    if added:
+        log('replace', 'blocked channels', None, f'{added} songs queued for a version from another channel')
+    return added
 
 
 def upd_req(rid, **kw):
@@ -518,7 +593,8 @@ def pick_wanted():
     with db() as c:
         rows = c.execute("SELECT * FROM wanted WHERE status IN ('wanted','notfound') AND (kind='song' OR ?) "
                          "ORDER BY (last_searched IS NOT NULL), last_searched, "
-                         "CASE source WHEN 'no-lyrics' THEN 1 WHEN 'manual' THEN 2 ELSE 3 END, added DESC LIMIT 1",
+                         "CASE source WHEN 'no-lyrics' THEN 1 WHEN 'replace' THEN 1 WHEN 'manual' THEN 2 ELSE 3 END, "
+                         "added DESC LIMIT 1",
                          (1 if setting('lidarr_enabled') else 0,)).fetchall()
     return rows[0] if rows else None
 
@@ -563,6 +639,8 @@ def _fill_tick(w, trusted):
 
 def _fill(w, trusted):
     """Work on one wanted entry. Returns True if it went to YouTube (so the next one waits its turn)."""
+    if w['source'] == 'replace':
+        return _replace(w, trusted)
     if w['kind'] == 'song':
         if have(w['artist'], w['title']):
             for p in json.loads(w['ref'] or '[]'):  # a playable copy exists, the lyric-less file can go
@@ -1295,6 +1373,8 @@ async def put_settings(req: Request):
     for k, v in b.items():
         if k in DEFAULTS:
             set_setting(k, v)
+    if 'blocked_channels' in b:
+        threading.Thread(target=queue_blocked_replacements, daemon=True).start()
     return {k: setting(k) for k in DEFAULTS}
 
 
@@ -1413,3 +1493,4 @@ threading.Thread(target=artist_worker, daemon=True).start()
 threading.Thread(target=picture_worker, daemon=True).start()
 threading.Thread(target=ambient_worker, daemon=True).start()
 threading.Thread(target=_daily_features, daemon=True).start()
+threading.Thread(target=queue_blocked_replacements, daemon=True).start()

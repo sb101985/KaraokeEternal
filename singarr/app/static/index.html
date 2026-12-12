@@ -121,7 +121,7 @@ html.embed, html.embed body { background:transparent !important; }
       <div class="card">
         <h3>How the fill works</h3>
         <div class="m">One search every few minutes, in rotation: songs whose MP3 had no lyrics first, then your list, then Lidarr artists (newest added first). Nothing is searched again until everything else has had a turn. Only trusted karaoke channels are downloaded automatically, up to the daily cap.</div>
-        <div class="row" style="margin-top:10px"><select id="w-src" class="b"><option value="">All sources</option><option>no-lyrics</option><option>manual</option><option>lidarr</option></select>
+        <div class="row" style="margin-top:10px"><select id="w-src" class="b"><option value="">All sources</option><option>no-lyrics</option><option>manual</option><option>lidarr</option><option value="replace">replacements</option></select>
           <select id="w-st" class="b"><option value="">Any status</option><option>wanted</option><option>notfound</option><option>done</option></select>
           <input type="text" id="w-q" placeholder="Filter" style="max-width:180px"></div>
       </div>
@@ -220,6 +220,7 @@ html.embed, html.embed body { background:transparent !important; }
         <label>Plex server<br><span class="m">for Plex playlists as background music</span></label><input type="text" id="t-plex_url" placeholder="http://192.168.1.223:32400">
         <label>Plex token<br><span class="m">in Plex: any song → ⋯ → Get Info → View XML; copy the X-Plex-Token value from the address bar</span></label><input type="password" id="t-plex_token" autocomplete="off" placeholder="not set">
         <label>Trusted channels<br><span class="m">channel name contains | brand in filename, best first</span></label><textarea id="trusted" rows="9"></textarea>
+        <label>Blocked channels<br><span class="m">one per line; never downloaded from, and songs already downloaded from them are replaced by another channel's version</span></label><textarea id="blocked" rows="3"></textarea>
       </div>
       <div class="row" style="margin-top:12px"><button class="b primary" id="save">Save</button><span class="m" id="save-msg"></span></div>
     </div>
@@ -366,12 +367,14 @@ function loadSettings() {
   for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) $('#c-'+k).checked = !!s[k];
   for (const k of ['fill_minutes','daily_cap','organize_minutes','holding_days','request_rate_per_hour']) $('#n-'+k).value = s[k];
   $('#trusted').value = (s.trusted||[]).map(t => t.join(' | ')).join('\n');
+  $('#blocked').value = (s.blocked_channels||[]).join('\n');
   for (const k of ['plex_url','plex_token']) $('#t-'+k).value = s[k] || '';
 }
 $('#save').onclick = async () => {
   const b = {}; for (const k of ['requests_enabled','fill_enabled','lidarr_enabled','auto_organize','artist_fix','other_channels']) b[k] = $('#c-'+k).checked;
   for (const k of ['fill_minutes','daily_cap','organize_minutes','holding_days','request_rate_per_hour']) b[k] = +$('#n-'+k).value;
   for (const k of ['plex_url','plex_token']) b[k] = $('#t-'+k).value.trim();
+  b.blocked_channels = $('#blocked').value.split('\n').map(x => x.trim()).filter(Boolean);
   b.trusted = $('#trusted').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x[0]).map(x => [x[0], x[1]||x[0]]);
   await api('api/settings', {method:'PUT', body:JSON.stringify(b)}); $('#save-msg').textContent = 'Saved'; setTimeout(() => $('#save-msg').textContent='', 2000); overview();
 };

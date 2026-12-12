@@ -124,6 +124,15 @@ def _ydl(extra=None):
     return yt_dlp.YoutubeDL(_auth(o))
 
 
+# Channels whose videos are never offered or downloaded (set from Singarr's settings)
+BLOCKED = lambda: []  # noqa: E731
+
+
+def is_blocked(channel):
+    ch = (channel or '').lower()
+    return any(b.strip() and b.strip().lower() in ch for b in (BLOCKED() or []))
+
+
 @_bot_guard
 def search(query, n=20):
     with _ydl() as y:
@@ -131,6 +140,8 @@ def search(query, n=20):
     out = []
     for e in info.get('entries') or []:
         if not e or not e.get('id'):
+            continue
+        if is_blocked(e.get('channel') or e.get('uploader')):
             continue
         out.append({'id': e['id'], 'title': e.get('title') or '', 'channel': e.get('channel') or e.get('uploader') or '',
                     'duration': e.get('duration') or 0, 'views': e.get('view_count') or 0,
