@@ -82,7 +82,7 @@
 
 .active {
   color: var(--color-gray-9);
-  border-color: rgba(79,212,255, .45);
+  border-color: rgba(79,212,255,.58);
   background: linear-gradient(135deg, rgba(79,212,255, .16), rgba(179,107,255, .16));
 
   svg { color: var(--accent-1); }

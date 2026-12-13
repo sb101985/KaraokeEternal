@@ -26,7 +26,7 @@
   transition: background-color .15s, border-color .15s, transform .1s;
 
   &:hover {
-    border-color: rgba(79,212,255, .55);
+    border-color: rgba(79,212,255,.71);
     background: rgba(79,212,255, .1);
   }
 
@@ -76,12 +76,12 @@
 
   &:hover {
     color: var(--color-gray-9);
-    border-color: rgba(79,212,255, .55);
+    border-color: rgba(79,212,255,.71);
   }
 
   &[aria-expanded='true'] {
     color: var(--color-gray-9);
-    border-color: rgba(79,212,255, .55);
+    border-color: rgba(79,212,255,.71);
     background: rgba(79,212,255, .1);
   }
 

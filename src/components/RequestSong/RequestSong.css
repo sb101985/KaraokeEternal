@@ -58,7 +58,7 @@
   font-size: .75rem;
   padding: 2px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(79,212,255, .4);
+  border: 1px solid rgba(79,212,255,.51);
   color: var(--accent-1);
 }
 

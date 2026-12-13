@@ -23,7 +23,7 @@
   width: 100%;
   height: 100%;
   border-radius: 10px;
-  border: 1px solid rgba(148, 163, 184, .2);
+  border: 1px solid rgba(148,163,184,.28);
   background: linear-gradient(135deg, rgba(79,212,255, .22), rgba(179,107,255, .26)), rgba(10, 15, 28, .6);
   color: #dbe4ff;
   font-size: 1.15rem;

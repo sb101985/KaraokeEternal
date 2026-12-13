@@ -40,7 +40,7 @@
 .chip {
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid var(--glass-border, rgba(148, 163, 184, .25));
+  border: 1px solid var(--glass-border, rgba(148,163,184,.34));
   background: var(--glass-bg-strong, rgba(10, 15, 28, .55));
   color: var(--text-color);
   font: inherit;
@@ -67,7 +67,7 @@
 }
 
 .chip[data-me] {
-  border-color: rgba(79,212,255, .55);
+  border-color: rgba(79,212,255,.71);
   background: linear-gradient(135deg, rgba(79,212,255, .18), rgba(179,107,255, .18));
 }
 
@@ -78,7 +78,7 @@
   gap: 4px 10px;
   margin: 0 0 var(--space-m);
   padding: 10px 12px;
-  border: 1px solid var(--glass-border, rgba(148, 163, 184, .25));
+  border: 1px solid var(--glass-border, rgba(148,163,184,.34));
   border-radius: 12px;
   cursor: pointer;
   color: var(--color-gray-9);

@@ -147,7 +147,7 @@
     white-space: nowrap;
   }
 
-  &:hover { border-color: rgba(79,212,255, .6); }
+  &:hover { border-color: rgba(79,212,255,.77); }
 }
 
 .openPlayer {

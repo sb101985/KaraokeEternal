@@ -8,8 +8,8 @@
   --accent-gradient: linear-gradient(135deg, var(--accent-1), var(--accent-mid), var(--accent-2));
   --glass-bg: rgba(18, 27, 46, .62);
   --glass-bg-strong: rgba(10, 15, 28, .72);
-  --glass-border: rgba(148, 163, 184, .16);
-  --glass-border-strong: rgba(148, 163, 184, .26);
+  --glass-border: rgba(148,163,184,.22);
+  --glass-border-strong: rgba(148,163,184,.36);
   --glass-shadow: 0 10px 30px rgba(0, 0, 0, .35);
   --color-gray-1: hsl(var(--hue-blue), 18%, 10%);
   --color-gray-2: hsl(var(--hue-blue), 16%, 20%);
