@@ -69,7 +69,7 @@
   --input-color: var(--text-color);
   --input-placeholder-color: var(--color-gray-5);
   --input-bg-color: rgba(10, 15, 28, .6);
-  --input-outline-color: rgba(79,212,255, .7);
+  --input-outline-color: rgba(79,212,255,.9);
   --input-margin: 7px;
 
   --btn-bg-color: hsl(var(--hue-blue), 26%, 42%);
