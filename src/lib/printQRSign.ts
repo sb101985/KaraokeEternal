@@ -25,7 +25,9 @@ html, body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; pri
 .sheet { min-height: 11in; padding: 0.5in; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.18in; }
 .logo { width: 1.5in; height: 1.5in; }
 h1 { margin: 0; font-size: 44pt; font-weight: 800; letter-spacing: -0.01em;
-  background: linear-gradient(135deg, #1fbfff, #6870ff, #9650fa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  background: linear-gradient(135deg, #1fbfff, #6870ff, #9650fa); -webkit-background-clip: text; background-clip: text; color: transparent;
+  /* descender room: keeps the tails of g, j, p, q, y from being cut off (Dec 13 2026) */ padding-bottom: .18em; margin-bottom: -.18em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
 .kicker { margin: -0.08in 0 0; font-size: 13pt; font-weight: 800; letter-spacing: 0.5em; text-transform: uppercase; color: #475569; }
 .qr { width: 4.6in; height: 4.6in; padding: 0.12in; border: 3px solid #c7d2fe; border-radius: 0.28in; margin-top: 0.12in; }
 .qr svg { width: 100%; height: 100%; display: block; }

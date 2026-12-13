@@ -78,6 +78,7 @@
   font-size: 9vh;
   font-weight: 800;
   line-height: 1.05;
+  /* descender room: keeps the tails of g, j, p, q, y from being cut off (Dec 13 2026) */ padding-bottom: .18em; margin-bottom: -.18em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 
 .song {
